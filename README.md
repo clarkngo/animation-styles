@@ -8,6 +8,7 @@ Ten browser prototypes, each built in a different illustration and animation sty
 |---|---|---|
 | [Style lab](style-lab/) | All 17 styles | One agent loop drawn seventeen ways |
 | [Woodblock markets](woodblock-markets/) | Wood block print | GJR-GARCH(1,1)-t volatility and 1% VaR breaches, 1990–2026 (garch-market-risk) |
+| [Screen vs. Plant](screen-vs-plant/) | Comic book | Four real incidents from scripted-ot (TMI-2, Ukraine 2015, Stuxnet, Macondo) as motion comics: the operator screen beside the plant, with a decision point in each |
 | [Shadow theater of incidents](shadow-theater/) | Shadow puppetry | Ukraine 2015, Stuxnet, NotPetya/Maersk, Colonial Pipeline, with Kokoro narration |
 | [The Last Lithoi · opening](lithoi-opening/) | Japanese anime | A 54-second OP in two versions: cut from the project-lithos Act One painted plates, and [drawn entirely in code](lithoi-opening/drawn/) |
 | [Rally comics](rally-comics/) | Comic book | Ball flights from volleyball-cv `tracks.csv` |

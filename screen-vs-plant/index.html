@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Screen vs. Plant · ScriptedOT motion comics</title>
+<meta name="description" content="Motion-comic replays of four real OT incidents from ScriptedOT: what the operators' screen showed, next to what the plant was actually doing.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bangers&family=Comic+Neue:wght@400;700&family=IBM+Plex+Mono:wght@400;600&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--paper:#f4ecd8;--ink:#141414;--mute:#5a5246;--yel:#ffd23f;--red:#d7332a;--blue:#1f6fa3;--grn:#1d7a3c}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;background-image:radial-gradient(rgba(20,20,20,.07) 1.2px,transparent 1.3px);background-size:9px 9px}
+.wrap{max-width:1180px;margin:0 auto;padding:18px clamp(12px,3vw,28px) 60px}
+a{color:var(--blue)}
+.home{font:600 14px Inter;text-decoration:none}
+h1{font:400 clamp(40px,6vw,72px)/.95 Bangers,Impact,sans-serif;letter-spacing:1.5px;margin:10px 0 6px;text-shadow:3px 3px 0 var(--yel)}
+.lede{max-width:70ch;margin:0 0 16px;color:#2c2820}
+.cases{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin:0 0 14px}
+.cases button{all:unset;cursor:pointer;background:#fff;border:3px solid var(--ink);box-shadow:4px 4px 0 var(--ink);padding:10px 12px;border-radius:2px;transition:transform .12s}
+.cases button:hover{transform:translate(-1px,-1px)}
+.cases button:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+.cases button[aria-pressed=true]{background:var(--yel)}
+.cases b{display:block;font:400 24px/1 Bangers,sans-serif;letter-spacing:1px}
+.cases span{display:block;font:600 12px/1.35 Inter;color:var(--mute);margin-top:3px}
+.stage{position:relative;border:4px solid var(--ink);box-shadow:7px 7px 0 var(--ink);background:#fff}
+canvas{display:block;width:100%;height:auto;aspect-ratio:16/9}
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:16px 0 4px}
+.bar button{font:400 20px Bangers,sans-serif;letter-spacing:1px;min-height:44px;padding:0 18px;border:3px solid var(--ink);background:#fff;box-shadow:3px 3px 0 var(--ink);cursor:pointer}
+.bar button:disabled{opacity:.4;cursor:default}
+.bar button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.dots{display:flex;gap:6px;flex-wrap:wrap}
+.dots button{min-height:0;width:30px;height:30px;padding:0;font:400 15px Bangers;box-shadow:2px 2px 0 var(--ink)}
+.dots button[aria-current=step]{background:var(--yel)}
+.dots button.q{background:#fbe1df}
+.dots button.q[aria-current=step]{background:var(--red);color:#fff}
+.beat{margin-top:10px;background:#fff;border:3px solid var(--ink);box-shadow:5px 5px 0 var(--ink);padding:16px 20px}
+.clock{font:600 13px 'IBM Plex Mono',monospace;color:var(--red);letter-spacing:.5px}
+.beat h2{font:400 34px/1 Bangers,sans-serif;letter-spacing:1px;margin:4px 0 10px}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+@media (max-width:760px){.cols{grid-template-columns:1fr}}
+.cols h3{margin:0 0 4px;font:600 12px 'IBM Plex Mono',monospace;text-transform:uppercase;letter-spacing:1px}
+.cols .scr h3{color:var(--grn)}.cols .plt h3{color:var(--red)}
+.cols p{margin:0}
+.decide{margin-top:14px;padding:14px;border:3px dashed var(--red);background:#fff6f5}
+.decide[hidden]{display:none}
+.decide .qq{font:700 18px/1.4 'Comic Neue',sans-serif;margin:0 0 10px}
+.decide .opts{display:grid;gap:8px}
+.decide button{text-align:left;font:600 15px/1.4 Inter;padding:10px 14px;border:3px solid var(--ink);background:#fff;box-shadow:3px 3px 0 var(--ink);cursor:pointer}
+.decide button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.decide button.pick{background:var(--yel)}
+.decide button:disabled{cursor:default;color:var(--ink);opacity:.55}.decide button.pick:disabled{opacity:1}
+.reveal{margin-top:12px;font-size:15px}
+.reveal b{font:400 20px Bangers;letter-spacing:1px;color:var(--red)}
+.lesson{margin-top:12px}
+.lesson ul{margin:6px 0 0 18px;padding:0}
+.lesson li{margin:3px 0}
+.tag{display:inline-block;font:600 12px 'IBM Plex Mono',monospace;background:var(--ink);color:#fff;padding:2px 8px;margin:0 6px 6px 0}
+.src{margin:12px 0 0;font-size:13px;color:var(--mute)}
+.keys{font-size:13px;color:var(--mute);margin-left:auto}
+footer{margin-top:28px;font-size:13px;color:var(--mute);max-width:80ch}
+</style>
+</head>
+<body>
+<div class="wrap">
+<a class="home" href="../">← Animation styles</a>
+<h1>Screen vs. Plant</h1>
+<p class="lede">Motion-comic replays of four real incidents from <a href="https://clarkngo.github.io/scripted-ot/">ScriptedOT</a>. The left panel shows what the operators' screen said. The right panel shows what the plant was actually doing. In each case there is one beat where you make the call from the screen alone, before you see what the real crew did.</p>
+<nav class="cases" id="cases" aria-label="Incidents"></nav>
+<div class="stage"><canvas id="cv" width="1280" height="720" role="img" aria-label="Comic panels for the current beat"></canvas></div>
+<div class="bar">
+ <button id="prev">◀ Back</button>
+ <div class="dots" id="dots" aria-label="Beats"></div>
+ <button id="next">Next ▶</button>
+ <span class="keys">Arrow keys move between beats.</span>
+</div>
+<section class="beat" aria-live="polite">
+ <div class="clock" id="clock"></div>
+ <h2 id="head"></h2>
+ <div class="cols"><div class="scr"><h3>On the screen</h3><p id="scr"></p></div><div class="plt"><h3>In the plant</h3><p id="plt"></p></div></div>
+ <div class="decide" id="decide" hidden></div>
+ <div class="lesson" id="lesson" hidden></div>
+ <p class="src" id="src"></p>
+</section>
+<footer>Every fact here comes from ScriptedOT's "The Plant" sections for Modules 02, 04, 05 and 09, which cite the primary sources named under each case. The art is original and drawn in code. It shows mechanisms, not exact plant layouts. Prototype for the Comic Book style (16) in the <a href="../">animation styles</a> set.</footer>
+</div>
+<script>
+const cv=document.getElementById('cv'),W=1280,H=720,S=Math.min(2,Math.max(1,window.devicePixelRatio||1));cv.width=W*S;cv.height=H*S;const x=cv.getContext('2d');
+const cl=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),lerp=(a,b,t)=>a+(b-a)*t,ease=t=>t<.5?2*t*t:1-((-2*t+2)**2)/2;
+function rng(s){return()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const INK='#141414',YEL='#ffd23f',RED='#d7332a',PAPER='#f4ecd8';
+// ---------- comic helpers ----------
+const PAT={};function dots(col,step=7,r=1.7){const k=col+step+r;if(PAT[k])return PAT[k];const c=document.createElement('canvas');c.width=c.height=Math.round(step*S);const g=c.getContext('2d');g.fillStyle=col;const R=r*S,st=step*S;[[st/4,st/4],[st*3/4,st*3/4]].forEach(([a,b])=>{g.beginPath();g.arc(a,b,R,0,7);g.fill()});const p=x.createPattern(c,'repeat');p.setTransform(new DOMMatrix().scale(1/S));return PAT[k]=p}
+function ink(path,w=4,col=INK){x.lineWidth=w;x.strokeStyle=col;x.lineJoin='round';x.lineCap='round';x.stroke(path)}
+function shape(path,fill,shade,shadePath){x.fillStyle=fill;x.fill(path);if(shade){x.save();x.clip(path);x.fillStyle=dots(shade);x.fill(shadePath||path);x.restore()}ink(path)}
+const R=(a,b,c,d,r=0)=>{const p=new Path2D();r?p.roundRect(a,b,c,d,r):p.rect(a,b,c,d);return p};
+const E=(a,b,rx,ry)=>{const p=new Path2D();p.ellipse(a,b,rx,ry,0,0,7);return p};
+const P=s=>new Path2D(s);
+function txt(s,a,b,font,col=INK,align='left'){x.font=font;x.fillStyle=col;x.textAlign=align;x.textBaseline='alphabetic';x.fillText(s,a,b)}
+function sfx(s,a,b,size,rot=0,fill=YEL,k=1){if(k<=0)return;x.save();x.translate(a,b);x.rotate(rot);const sc=.6+.4*Math.min(1,k*1.4);x.scale(sc,sc);x.globalAlpha=Math.min(1,k*2);x.font=`${size}px Bangers`;x.textAlign='center';x.lineJoin='round';x.lineWidth=size*.16;x.strokeStyle=INK;x.fillStyle=INK;x.fillText(s,5,5);x.strokeText(s,0,0);x.fillStyle=fill;x.fillText(s,0,0);x.restore()}
+function burst(a,b,r1,r2,n,fill,seed=1){const q=rng(seed);const p=new Path2D();for(let i=0;i<n*2;i++){const ang=i/(n*2)*Math.PI*2,rr=i%2?r1*(0.9+q()*.2):r2*(0.85+q()*.3);i?p.lineTo(a+Math.cos(ang)*rr,b+Math.sin(ang)*rr):p.moveTo(a+Math.cos(ang)*rr,b+Math.sin(ang)*rr)}p.closePath();x.fillStyle=fill;x.fill(p);ink(p,4)}
+function wrap(s,maxW){const out=[];let line='';s.split(' ').forEach(w=>{const t=line?line+' '+w:w;if(x.measureText(t).width>maxW&&line){out.push(line);line=w}else line=t});if(line)out.push(line);return out}
+function cap(s,a,b,maxW,bg=YEL,font='700 19px "Comic Neue"'){x.font=font;const lines=wrap(s,maxW-20),lh=23,w=Math.min(maxW,Math.max(...lines.map(l=>x.measureText(l).width))+22),h=lines.length*lh+14;const p=R(a,b,w,h);x.fillStyle=INK;x.fillRect(a+4,b+4,w,h);x.fillStyle=bg;x.fill(p);ink(p,3);x.fillStyle=INK;x.textAlign='left';lines.forEach((l,i)=>x.fillText(l,a+11,b+26+i*lh));return h}
+function speed(cx,cy,n,r0,col,seed,t){const q=rng(seed+Math.floor(t*10));x.strokeStyle=col;for(let i=0;i<n;i++){const a=q()*Math.PI*2,r=r0+q()*120;x.lineWidth=1.5+q()*3;x.beginPath();x.moveTo(cx+Math.cos(a)*r,cy+Math.sin(a)*r);x.lineTo(cx+Math.cos(a)*(r+90+q()*200),cy+Math.sin(a)*(r+90+q()*200));x.stroke()}}
+function stamp(s,a,b,col=RED,rot=-.12,size=40){x.save();x.translate(a,b);x.rotate(rot);x.font=`${size}px Bangers`;const w=x.measureText(s).width+28;x.lineWidth=4;x.strokeStyle=col;x.strokeRect(-w/2,-size*.85,w,size*1.15);x.fillStyle=col;x.textAlign='center';x.fillText(s,0,0);x.restore()}
+function puff(a,b,r,a2=1){x.save();x.globalAlpha=a2;x.fillStyle='#fff';x.beginPath();for(let i=0;i<5;i++){x.moveTo(a+r*.6*Math.cos(i*1.3)+r*.5,b+r*.4*Math.sin(i*1.3));x.arc(a+r*.6*Math.cos(i*1.3),b+r*.4*Math.sin(i*1.3),r*.55,0,7)}x.fill();x.lineWidth=2.5;x.strokeStyle=INK;x.stroke();x.restore()}
+function arrow(a,b,c,d,col,w=8){x.save();x.strokeStyle=col;x.fillStyle=col;x.lineWidth=w;x.lineCap='round';x.beginPath();x.moveTo(a,b);x.lineTo(c,d);x.stroke();const ang=Math.atan2(d-b,c-a);x.beginPath();x.moveTo(c+Math.cos(ang)*w*1.6,d+Math.sin(ang)*w*1.6);x.lineTo(c+Math.cos(ang+2.4)*w*2,d+Math.sin(ang+2.4)*w*2);x.lineTo(c+Math.cos(ang-2.4)*w*2,d+Math.sin(ang-2.4)*w*2);x.fill();x.restore()}
+// ---------- HMI helpers ----------
+const MONO='"IBM Plex Mono",monospace',G='#5fd97a',AMB='#ffc266',HR='#ff5a4e',DIM='#3a5142';
+function hmi(w,h,title,t){x.fillStyle='#0b0f0d';x.fillRect(0,0,w,h);x.fillStyle='#131a16';x.fillRect(0,0,w,44);x.fillStyle=DIM;x.fillRect(0,44,w,2);txt(title,PW-18,29,`600 16px ${MONO}`,G,'right');
+ x.fillStyle='rgba(95,217,122,.035)';for(let y=0;y<h;y+=4)x.fillRect(0,y,w,1.5)}
+function lamp(a,b,label,on,col,blink=0,t=0){const lit=on&&(!blink||Math.sin(t*9)>0);x.beginPath();x.arc(a,b,15,0,7);x.fillStyle=lit?col:'#1c2420';x.fill();x.lineWidth=3;x.strokeStyle='#2c3a32';x.stroke();if(lit){x.save();x.globalAlpha=.35;x.beginPath();x.arc(a,b,26,0,7);x.fillStyle=col;x.fill();x.restore()}txt(label,a+28,b+6,`600 16px ${MONO}`,lit?col:'#8a9b90')}
+function gauge(a,b,r,label,v,min,max,unit,col=G,mark){x.save();x.translate(a,b);x.beginPath();x.arc(0,0,r,Math.PI*.8,Math.PI*2.2);x.lineWidth=10;x.strokeStyle='#1c2420';x.stroke();const f=cl((v-min)/(max-min));x.beginPath();x.arc(0,0,r,Math.PI*.8,Math.PI*.8+f*Math.PI*1.4);x.strokeStyle=col;x.stroke();
+ if(mark!=null){const fm=cl((mark-min)/(max-min)),am=Math.PI*.8+fm*Math.PI*1.4;x.lineWidth=3;x.strokeStyle=HR;x.beginPath();x.moveTo(Math.cos(am)*(r-14),Math.sin(am)*(r-14));x.lineTo(Math.cos(am)*(r+12),Math.sin(am)*(r+12));x.stroke()}
+ const ang=Math.PI*.8+f*Math.PI*1.4;x.lineWidth=4;x.strokeStyle='#e8efe9';x.beginPath();x.moveTo(0,0);x.lineTo(Math.cos(ang)*(r-8),Math.sin(ang)*(r-8));x.stroke();x.beginPath();x.arc(0,0,6,0,7);x.fillStyle='#e8efe9';x.fill();
+ txt(Math.round(v).toLocaleString('en-US'),0,r*.62,`600 ${Math.round(r*.32)}px ${MONO}`,col,'center');txt(unit,0,r*.62+18,`400 13px ${MONO}`,'#8a9b90','center');txt(label,0,-r-16,`600 14px ${MONO}`,'#c9d6cd','center');x.restore()}
+function vbar(a,b,w,h,label,f,col=G,hi){x.fillStyle='#1c2420';x.fillRect(a,b,w,h);x.fillStyle=col;x.fillRect(a,b+h*(1-cl(f)),w,h*cl(f));x.lineWidth=2;x.strokeStyle='#2c3a32';x.strokeRect(a,b,w,h);if(hi!=null){x.fillStyle=HR;x.fillRect(a-8,b+h*(1-hi)-1,w+16,3)}txt(label,a+w/2,b+h+22,`600 14px ${MONO}`,'#c9d6cd','center')}
+function cursor(a,b){x.save();x.translate(a,b);const p=P('M0 0 L0 26 L7 20 L12 31 L17 29 L12 18 L21 18 Z');x.fillStyle='#fff';x.fill(p);x.lineWidth=2;x.strokeStyle='#000';x.stroke(p);x.restore()}
+
+// ================= CASES =================
+const CASES=[
+{id:'tmi',num:'02',title:'Three Mile Island',sub:'Unit 2 · 28 March 1979',sector:'Nuclear',module:'02-china-syndrome.html',modName:'Module 02 · The China Syndrome',bg:'#9fc5d8',
+ src:'Sources cited in ScriptedOT Module 02: Kemeny Commission Report (1979) and NRC NUREG-0600.',
+ beats:[
+ {clock:'28 MARCH 1979 · ABOUT 4 A.M.',head:'Three Mile Island, Unit 2',cover:1,s:{porv:0,cmd:0,vent:0,prz:.5,p:2155,hpi:0,al:0,core:1,dmg:0},
+  scr:'A pressurized-water reactor near Harrisburg, Pennsylvania, running normally. Reactor coolant system pressure is about 2,155 psig.',plt:'Water under pressure carries heat from the core. A tall pressurizer tank holds the pressure steady, with a relief valve, the PORV, on top.'},
+ {clock:'+ SECONDS',head:'Turbine trip',s:{porv:1,cmd:1,vent:1,prz:.62,p:2255,hpi:0,al:6,core:1,dmg:0},sfx:'CLUNK!',
+  scr:'The turbine trips. Pressure climbs to the PORV lift setpoint of about 2,255 psig. The PORV lamp lights: OPEN.',plt:'The PORV opens as designed and vents steam to the relief tank. So far everything is doing its job.'},
+ {clock:'+ SECONDS LATER',head:'Told to close. Stays open.',s:{porv:1,cmd:0,vent:1,prz:.6,p:1900,hpi:0,al:40,core:.95,dmg:0},sfx:'STUCK!',
+  scr:'Pressure drops, the close signal goes out, and the lamp goes dark. The screen now says the PORV is CLOSED.',plt:'The valve is stuck open and coolant keeps escaping. The lamp showed the solenoid command, not where the valve really was, and no sensor measured its position.'},
+ {clock:'OPENING MINUTES',head:'Over 100 alarms',s:{porv:1,cmd:0,vent:1,prz:.86,p:1600,hpi:1,al:110,core:.82,dmg:0},sfx:'BRAAP!',
+  scr:'More than 100 alarms fire in the first minutes, with no priority order. High Pressure Injection starts automatically on low pressure, as designed.',plt:'With pressure falling, coolant flashes to steam. Steam voids push water up into the pressurizer, so its level rises while the system is actually losing water.'},
+ {clock:'DECISION POINT',head:'Your call: the pressurizer is nearly full',q:1,s:{porv:1,cmd:0,vent:1,prz:.95,p:1500,hpi:1,al:110,core:.78,dmg:.05},
+  scr:'The PORV reads CLOSED. Pressurizer level is near the top of its band. High Pressure Injection is pouring water in.',plt:'Hidden from the screen: the valve is open and the core is losing coolant.',
+  decide:{q:'You can only see the screen. What do you do with High Pressure Injection?',opts:[
+   {t:'Throttle it back. The level says the system is nearly full of water ("going solid").',real:1},
+   {t:'Keep it at full flow. Pressure is still falling, so coolant may be leaving somewhere.',safe:1}],
+   real:'The operators throttled back High Pressure Injection, trusting the pressurizer level over the falling pressure. That cut the water the core needed.'}},
+ {clock:'+ 2 H 20 MIN',head:'Partial meltdown',s:{porv:1,cmd:0,vent:1,prz:.98,p:1300,hpi:.2,al:110,core:.42,dmg:.85},sfx:'HSSSSS…',
+  scr:'It takes about 2 hours 20 minutes to recognize the loss of coolant. Nothing on the panel ever showed the PORV open.',plt:'Part of the core is uncovered and melts. It takes about 16 hours from the trip to stabilize the plant.'},
+ {clock:'THE FIX',head:'How the screen should have read',fix:1,s:{porv:1,cmd:0,vent:1,prz:.7,p:1600,hpi:1,al:3,core:.95,dmg:0},
+  scr:'Measured valve position, shown separately from the command. A subcooling margin readout. A few ranked alarms in place of a flood.',plt:'A position sensor on the PORV reports the real state, and the procedure says never to cut High Pressure Injection on pressurizer level alone.',
+  lesson:{cls:'Human Factors / HMI Alarm Interpretation + Process Design',fix:['Independent valve position telemetry on every safety-relevant valve, separate from the command signal.','A computed subcooling margin (the post-TMI Subcooling Margin Monitor) instead of inferring it from pressure and level.','Alarm rationalization: rank and suppress consequential alarms so first-out and safety-critical ones stay visible.','Procedure: never throttle ECCS/HPI on pressurizer level alone during a suspected loss of coolant.'],std:['ISA-18.2','NRC Reg. Guide 1.97','IEC 61511 Cl. 11.5']}}
+ ]},
+{id:'ukr',num:'04',title:'Ukraine grid',sub:'23 December 2015',sector:'Energy',module:'04-die-hard-4.html',modName:'Module 04 · Live Free or Die Hard',bg:'#f3c96a',
+ src:'As summarized in ScriptedOT Module 04 (BlackEnergy/KillDisk, three regional utilities, about 230,000 customers).',
+ beats:[
+ {clock:'2015',head:'Three regional power utilities',cover:1,s:{mode:0,lit:1,open:0,truck:0},
+  scr:'Dispatchers run substations remotely from SCADA and distribution management workstations.',plt:'Three distribution companies serve towns across western Ukraine in winter.'},
+ {clock:'MONTHS EARLIER',head:'An email with an attachment',s:{mode:1,lit:1,open:0,truck:0},sfx:'CLICK',
+  scr:'Spear-phishing emails land in the corporate IT network. Opening one installs BlackEnergy malware.',plt:'Nothing changes yet. The lights stay on.'},
+ {clock:'6 TO 9 MONTHS INSIDE',head:'Valid passwords',s:{mode:2,lit:1,open:0,truck:0},
+  scr:'The attackers steal credentials and log in over VPN like real staff. They map the network and reach the SCADA side, because IT and SCADA are poorly separated.',plt:'Still normal. The attackers learn the system before they touch it.'},
+ {clock:'23 DEC 2015 · AFTERNOON',head:'The cursor moves by itself',s:{mode:3,lit:0,open:1,truck:0},sfx:'CLACK!',
+  scr:'Here the screen tells the truth: operators watch their own mouse cursor move and click breakers OPEN, one after another.',plt:'About 30 substations go dark and roughly 230,000 customers lose power. At each utility the breaker-opening run took under 30 minutes.'},
+ {clock:'DECISION POINT',head:'Your call: remote control is gone',q:1,s:{mode:4,lit:0,open:1,truck:0},
+  scr:'KillDisk wipes the workstations. The remote control path itself is compromised.',plt:'Substations are de-energized across three utilities, in winter.',
+  decide:{q:'How do you get the power back on?',opts:[
+   {t:'Rebuild and clean the SCADA workstations first, then close the breakers remotely.'},
+   {t:'Send crews to the substations and close the breakers by hand.',safe:1,real:1}],
+   real:'The utilities recovered largely by driving to substations and closing breakers by hand. Outages lasted about 1 to 6 hours.'}},
+ {clock:'+ 1 TO 6 HOURS',head:'By hand',s:{mode:4,lit:1,open:0,truck:1},sfx:'KA-CHUNK!',
+  scr:'The screens are still wiped.',plt:'Crews drive out and close the breakers locally. Manual operation, which works without SCADA, gets the lights back on.'},
+ {clock:'THE FIX',head:'Where the stolen password should have stopped',fix:1,s:{mode:5,lit:1,open:0,truck:0},
+  scr:'IT and SCADA sit in separate zones. Remote access goes through a jump host with multi-factor authentication, so a stolen password alone is refused.',plt:'Every substation can still be run locally, without remote SCADA.',
+  lesson:{cls:'Network / Cyber: credential theft + inadequate IT/SCADA segmentation',fix:['Network segmentation and MFA-controlled remote access: isolate corporate IT from SCADA/EMS with jump hosts.','Independent manual or black-start breaker capability at every substation.','Multi-site incident response runbook with manual override procedures staged at each site.'],std:['NERC CIP-005 / CIP-007','NIST SP 800-82 Rev. 3','IEC 62443-3-3 SR 1.x']}}
+ ]},
+{id:'stx',num:'05',title:'Stuxnet',sub:'Discovered 2010',sector:'Nuclear materials',module:'05-mr-robot.html',modName:'Module 05 · Mr. Robot',bg:'#b9d98a',
+ src:'Sources cited in ScriptedOT Module 05, including the Symantec W32.Stuxnet dossier for the 1,064 / 1,410 / 2 Hz figures.',
+ beats:[
+ {clock:'BEFORE 2010',head:'Uranium enrichment centrifuges',cover:1,s:{real:1064,shown:1064,usb:0,plc:0,wob:0,broke:0},
+  scr:'The operator HMI shows rotor speed holding at about 1,064 Hz.',plt:'Cascades of centrifuges spin at high speed, driven by Siemens S7-300 PLCs. The network is air-gapped.'},
+ {clock:'STAGE 1',head:'Across the air gap',s:{real:1064,shown:1064,usb:1,plc:0,wob:0,broke:0},sfx:'CLICK',
+  scr:'Nothing to see.',plt:'The worm arrives on removable USB media, then spreads across the internal network without further help.'},
+ {clock:'STAGE 2',head:'New logic in the PLC',s:{real:1064,shown:1064,usb:0,plc:1,wob:0,broke:0},
+  scr:'Still nothing to see.',plt:'The malware reprograms the S7-300 controllers that set centrifuge speed.'},
+ {clock:'THE ATTACK',head:'Playing back a recording',s:{real:1410,shown:1064,usb:0,plc:1,wob:1,broke:0},sfx:'WHIRRRRR',
+  scr:'The HMI shows 1,064 Hz: steady and normal. It is a replay of earlier data recorded by the malware.',plt:'The rotors are briefly driven to about 1,410 Hz, past safe mechanical limits.'},
+ {clock:'DECISION POINT',head:'Your call: everything reads normal',q:1,s:{real:2,shown:1064,usb:0,plc:1,wob:.6,broke:2},
+  scr:'Speed nominal. No over-speed trip. No alarms.',plt:'Now the rotors are cycled down to about 2 Hz. Damage builds up quietly.',
+  decide:{q:'The HMI is green, but centrifuges keep wearing out. What do you do?',opts:[
+   {t:'Trust the HMI. Every reading is inside the normal band, so look for a hardware quality problem.',real:1},
+   {t:'Measure rotor speed with an independent sensor that does not go through the PLC or HMI.',safe:1}],
+   real:'The sabotage stayed invisible to plant staff for an extended period. The screen showed recorded "normal" data, and the speed changes stayed inside the range that avoided tripping the over-speed protection.'}},
+ {clock:'OVER MONTHS',head:'Slow on purpose',s:{real:1410,shown:1064,usb:0,plc:1,wob:1,broke:4},sfx:'KRRK!',
+  scr:'Normal, every day.',plt:'The damage was built to accumulate gradually over months instead of in one dramatic failure, so it looked like ordinary wear.'},
+ {clock:'THE FIX',head:'A second witness',fix:1,s:{real:1410,shown:1064,usb:0,plc:1,wob:1,broke:0},
+  scr:'An out-of-band sensor reports its own speed. When it disagrees with the HMI, a MISMATCH alarm fires.',plt:'An independent speed pickup, wired outside the PLC path. USB ports are locked and the devices are inventoried.',
+  lesson:{cls:'Network / Cyber: air-gap bypass + telemetry spoofing to the HMI',fix:['HMI/telemetry integrity validation: cross-check reported values against an independent, out-of-band sensor path.','Physical access control and device inventory, with port security for removable media.','Independent hardwired protection that a network-issued change cannot override.'],std:['IEC 62443-3-3 SR 1.1–1.2','IEC 62443-4-2','NIST SP 800-82 Rev. 3']}}
+ ]},
+{id:'mac',num:'09',title:'Macondo well',sub:'Deepwater Horizon · 20 April 2010',sector:'Oil & gas',module:'09-deepwater-horizon.html',modName:'Module 09 · Deepwater Horizon',bg:'#f2a07b',
+ src:'Sources cited in ScriptedOT Module 09: U.S. Chemical Safety Board report (2016) and the National Commission on the BP Deepwater Horizon Spill (2011).',
+ beats:[
+ {clock:'20 APRIL 2010',head:'Deepwater Horizon, Gulf of Mexico',cover:1,s:{dp:0,kl:0,gas:0,pit:0,blow:0,zoom:0},
+  scr:'The crew is finishing the Macondo well and running a negative-pressure test on the cement seal at the bottom.',plt:'A mile of riser runs from the rig down to the blowout preventer (BOP) on the seabed. The well goes far below that.'},
+ {clock:'NEGATIVE-PRESSURE TEST',head:'Two gauges that should agree',s:{dp:1400,kl:0,gas:.12,pit:0,blow:0,zoom:0},
+  scr:'Drill pipe: about 1,400 psi. Kill line: 0 psi. In a passing test, the drill pipe bleeds to 0 and holds.',plt:'Hydrocarbons are already getting past the cement at the bottom of the well.'},
+ {clock:'DECISION POINT',head:'Your call: 1,400 psi against 0',q:1,s:{dp:1400,kl:0,gas:.18,pit:0,blow:0,zoom:0},
+  scr:'Someone offers an explanation: a "bladder effect" could make the drill pipe read high while the well is fine.',plt:'Any sustained non-zero reading is a well-control warning sign.',
+  decide:{q:'Do you accept the test?',opts:[
+   {t:'Accept it. The kill line reads 0, and the bladder effect explains the drill pipe.',real:1},
+   {t:'Treat it as a failed test. Repeat it or escalate before going on.',safe:1}],
+   real:'The anomalous reading was explained away with the unverified "bladder effect" theory, and the test was accepted. The CSB calls this confirmation bias.'}},
+ {clock:'40 TO 50 MINUTES BEFORE',head:'Nobody watching the pits',s:{dp:1400,kl:0,gas:.7,pit:1,blow:0,zoom:0},
+  scr:'Mud pit volume creeps up by several barrels. A concurrent displacement operation has the crew\u2019s attention, and rig alarms were reportedly inhibited to avoid nuisance night-time alerts.',plt:'Hydrocarbon flow has started up the well, undetected, roughly 40 to 50 minutes before the first explosion.'},
+ {clock:'20 APRIL 2010 · NIGHT',head:'Mud on the rig floor',s:{dp:1400,kl:0,gas:1,pit:1,blow:1,zoom:0},sfx:'WHOOOM',
+  scr:'The crew sees mud spraying onto the rig floor at almost the last moment.',plt:'Gas reaches the rig and ignites. Eleven workers were killed.'},
+ {clock:'THE LAST LAYER',head:'The BOP does not seal',s:{dp:1400,kl:0,gas:1,pit:1,blow:1,zoom:1},sfx:'CLANG',
+  scr:'Manual and automatic BOP activation is attempted. The deadman/autoshear does not act as intended: one control pod has a low-voltage, dead-battery condition.',plt:'Well flow has buckled the drill pipe off-center, so the blind shear ram cannot fully seal. That load case was outside the BOP\u2019s tested design envelope.'},
+ {clock:'THE FIX',head:'Fail the test, watch the pits',fix:1,s:{dp:1400,kl:0,gas:.12,pit:0,blow:0,zoom:0},
+  scr:'Fixed acceptance criteria: a sustained 1,400 psi means FAIL, so escalate. Pit volume has its own watcher, and no safety alarm is inhibited.',plt:'The well stays shut in while the cement problem is investigated. BOP pods get scheduled battery proof-tests.',
+  lesson:{cls:'Human Factors / Alarm Management + Process Design',fix:['Standard negative-pressure test acceptance criteria: anomalous readings are repeated or escalated, never explained away.','Continuous, dedicated mud-pit and return-flow monitoring, independent of concurrent rig activities.','BOP design verification against off-center pipe loading.','Independent power/battery verification for SIS control pods on a defined interval.','Never inhibit safety-relevant alarms for operational convenience.'],std:['IEC 61511','ISA-18.2','API RP 53 / RP 96','NIST SP 800-82 Rev. 3']}}
+ ]}];
+
+// ================= PLANT + SCREEN RENDERERS (panel box 604 x 672) =================
+const PW=604,PH=672;
+function cover(c,t){x.fillStyle=c.bg;x.fillRect(0,0,PW,PH);x.fillStyle=dots('rgba(20,20,20,.22)',9,2.3);x.fillRect(0,0,PW,PH);
+ burst(PW-110,120,56,92,14,'#fff',c.num*3);txt('#'+c.num,PW-110,138,'48px Bangers',RED,'center');
+ x.save();x.translate(40,250);x.rotate(-.05);x.font='86px Bangers';x.textAlign='left';const lines=c.title.toUpperCase().split(' ');lines.forEach((l,i)=>{x.lineWidth=12;x.strokeStyle=INK;x.lineJoin='round';x.fillStyle=INK;x.fillText(l,6,i*86+6);x.strokeText(l,0,i*86);x.fillStyle='#fff';x.fillText(l,0,i*86)});x.restore();
+ const y0=250+lines.length*86+10;cap(c.sub,40,y0,520,'#fff','700 24px "Comic Neue"');
+ txt('SCREEN VS. PLANT',40,70,'34px Bangers',INK);txt('A SCRIPTEDOT MOTION COMIC · '+c.sector.toUpperCase(),40,96,`600 14px ${MONO}`,INK);
+ cap('Based on ScriptedOT '+c.modName+', "The Plant"',40,PH-90,520,YEL,'700 18px "Comic Neue"')}
+
+// ---- TMI ----
+function tmiScreen(s,t,b){hmi(PW,PH,'TMI-2 · CONTROL ROOM',t);
+ if(b.fix){lamp(46,96,'PORV POSITION (MEASURED): OPEN',1,HR,1,t);lamp(46,140,'PORV COMMAND: CLOSE',1,'#8a9b90')}else lamp(46,110,s.cmd>.5?'PORV  OPEN':'PORV  CLOSED',1,s.cmd>.5?HR:G);
+ gauge(150,300,92,'RCS PRESSURE',s.p,1000,2500,'psig',s.p<1800?AMB:G,2255);
+ vbar(300,210,56,200,'PRZR LEVEL',s.prz,s.prz>.9?AMB:G,.92);
+ lamp(400,236,'HPI',s.hpi>.5,G);txt(Math.round(s.hpi*100)+'% FLOW',428,276,`600 15px ${MONO}`,'#c9d6cd');
+ if(b.fix){txt('SUBCOOLING MARGIN',400,330,`600 14px ${MONO}`,'#c9d6cd');txt('2°F  LOW',400,362,`600 26px ${MONO}`,HR)}
+ // alarm board
+ const n=Math.round(s.al),y0=440;x.fillStyle='#101612';x.fillRect(20,y0,PW-40,PH-y0-20);txt(b.fix?'ALARMS · PRIORITIZED':'ALARMS · '+n+' ACTIVE',34,y0+26,`600 15px ${MONO}`,n>20&&!b.fix?HR:G);
+ if(b.fix){['P1  PORV OPEN · RCS INVENTORY LOSS','P1  SUBCOOLING MARGIN LOW','P2  RELIEF TANK PRESSURE HIGH'].forEach((l,i)=>{x.fillStyle=i<2?'rgba(255,90,78,.25)':'rgba(255,194,102,.2)';x.fillRect(34,y0+42+i*40,PW-68,32);txt(l,46,y0+64+i*40,`600 15px ${MONO}`,i<2?HR:AMB)})}
+ else{const q=rng(5);for(let i=0;i<Math.min(n,120);i++){const col=i%12,row=Math.floor(i/12),bl=Math.sin(t*8+i*1.7)>-.2;x.fillStyle=bl?(q()<.5?HR:AMB):'#2a1e12';x.fillRect(34+col*45,y0+42+row*17,40,12)}}
+ if(b.fix)stamp('MEASURED, NOT COMMANDED',PW/2,PH-24,G,-.04,26)}
+function tmiPlant(s,t,b){x.fillStyle='#cfe0e8';x.fillRect(0,0,PW,PH);x.fillStyle=dots('rgba(31,111,163,.25)',8,2);x.fillRect(0,0,PW,PH);
+ // containment arch
+ ink(P('M20 672 L20 150 Q302 -40 584 150 L584 672'),5);
+ // reactor vessel
+ const ves=P('M70 330 Q70 290 150 290 Q230 290 230 330 L230 560 Q230 620 150 620 Q70 620 70 560 Z');x.fillStyle='#fff';x.fill(ves);
+ x.save();x.clip(ves);const wl=620-(330*s.core);x.fillStyle='#69b7e3';x.fillRect(60,wl,180,700);x.fillStyle=dots('rgba(20,60,120,.35)');x.fillRect(60,wl,180,700);
+ for(let i=0;i<6;i++){const rx=96+i*20;x.fillStyle=s.dmg>.3&&i>0&&i<5?`rgb(${200+55*s.dmg|0},${120-60*s.dmg|0},40)`:'#7a7a7a';x.fillRect(rx,420,12,170);x.strokeStyle=INK;x.lineWidth=2;x.strokeRect(rx,420,12,170)}
+ if(s.core<1){const q=rng(3);for(let i=0;i<14;i++){const bx=80+q()*140,by=wl+20+((q()*200-t*60)%200+200)%200;x.beginPath();x.arc(bx,by,4+q()*5,0,7);x.fillStyle='#fff';x.fill();x.lineWidth=1.5;x.strokeStyle=INK;x.stroke()}}
+ if(s.dmg>.3){x.save();x.globalAlpha=s.dmg*.5*(0.7+0.3*Math.sin(t*5));x.fillStyle='#ff6a2a';x.fillRect(90,440,120,140);x.restore()}
+ x.restore();ink(ves,5);txt('REACTOR',150,650,'24px Bangers',INK,'center');
+ // surge line
+ ink(P('M230 520 L330 520 L330 470'),12);ink(P('M230 520 L330 520 L330 470'),6,'#fff');
+ // pressurizer
+ const prz=P('M300 170 Q300 130 350 130 Q400 130 400 170 L400 440 Q400 478 350 478 Q300 478 300 440 Z');x.fillStyle='#fff';x.fill(prz);x.save();x.clip(prz);const pl=478-348*s.prz;x.fillStyle='#69b7e3';x.fillRect(290,pl,120,400);x.fillStyle=dots('rgba(20,60,120,.35)');x.fillRect(290,pl,120,400);x.beginPath();x.moveTo(290,pl);for(let k=0;k<=12;k++)x.lineTo(290+k*10,pl+Math.sin(t*4+k)*3);x.lineTo(410,pl-20);x.lineTo(290,pl-20);x.fillStyle='#fff';x.fill();x.restore();ink(prz,5);
+ txt('PRESSURIZER',350,506,'22px Bangers',INK,'center');
+ // PORV + line to relief tank
+ ink(P('M350 130 L350 92 L500 92 L500 540'),12);ink(P('M350 130 L350 92 L500 92 L500 540'),6,'#fff');
+ x.save();x.translate(420,92);const v=P('M-26 -20 L26 20 L26 -20 L-26 20 Z');x.fillStyle=s.porv>.5?RED:'#9a9a9a';x.fill(v);ink(v,4);x.fillStyle=INK;x.fillRect(-3,-46,6,26);ink(R(-20,-56,40,12),3);
+ if(b.fix){const sn=R(22,-64,44,30,4);x.fillStyle=YEL;x.fill(sn);ink(sn,3);txt('POS',44,-43,`600 13px ${MONO}`,INK,'center');ink(P('M44 -64 Q60 -90 90 -96'),2.5)}
+ x.restore();txt('PORV',420,52,'26px Bangers',INK,'center');
+ // relief tank
+ const tk=R(440,540,128,80,30);shape(tk,'#ddd','rgba(0,0,0,.35)',R(440,590,128,40));txt('RELIEF TANK',504,650,'20px Bangers',INK,'center');
+ if(s.vent>.1){for(let i=0;i<6;i++){const f=((t*1.2+i/6)%1);const px=f<.4?lerp(350,500,f/.4):500,py=f<.4?92:lerp(92,530,(f-.4)/.6);puff(px,py,14+6*Math.sin(i),s.vent*(1-f*.5))}}
+ // HPI pump
+ const hx=60,hy=230;shape(E(hx,hy,30,30),'#fff','rgba(0,0,0,.3)',R(30,hy,60,40));txt('HPI',hx,hy+7,'22px Bangers',INK,'center');ink(P(`M${hx} ${hy+30} L${hx} 300`),8);
+ if(s.hpi>.05){const n=Math.round(1+s.hpi*4);for(let i=0;i<n;i++)arrow(hx+40,hy-30+((t*80+i*30)%60)*0,hx+40,hy+50,'#1f6fa3',4+s.hpi*4)}
+ if(b.sfx&&b.sfx.startsWith('STUCK'))sfx(b.sfx,440,190,64,-.1,YEL,b.k);if(b.sfx==='CLUNK!')sfx('CLUNK!',430,200,60,.1,YEL,b.k);if(b.sfx==='BRAAP!')sfx('BRAAP!',170,210,62,-.12,'#ff9a3d',b.k);if(b.sfx&&b.sfx.startsWith('HSS'))sfx('HSSSSS…',300,600,54,-.05,'#fff',b.k);
+ if(b.fix)stamp('POSITION SENSOR ON THE VALVE',300,200,INK,-.05,26)}
+
+// ---- Ukraine ----
+function ukrScreen(s,t,b){hmi(PW,PH,['DISPATCH · SCADA','MAIL · CORPORATE IT','VPN GATEWAY · LOGS','DISPATCH · SCADA','DISPATCH · SCADA','ZONES · REMOTE ACCESS'][s.mode],t);
+ const m=s.mode;
+ if(m===0||m===3){// one-line breaker mimic
+  txt('110 kV',PW/2,96,`600 15px ${MONO}`,'#c9d6cd','center');x.fillStyle=G;x.fillRect(60,108,PW-120,6);
+  const N=8,bt=b.bt;let cx=0,cy=0;for(let i=0;i<N;i++){const bx=78+i*((PW-156)/(N-1)),open=m===3&&bt>i*.55+.6;x.fillStyle=G;x.fillRect(bx-2,114,4,70);const br=R(bx-18,184,36,36);x.fillStyle=open?'#1c2420':G;x.fill(br);x.lineWidth=3;x.strokeStyle=open?HR:G;x.stroke(br);txt(open?'OPEN':'CLSD',bx,244,`600 12px ${MONO}`,open?HR:G,'center');x.fillStyle=open?'#2c3a32':G;x.fillRect(bx-2,220,4,80);txt('S'+(i+1),bx,320,`600 13px ${MONO}`,'#8a9b90','center')}
+  x.fillStyle='#101612';x.fillRect(20,360,PW-40,PH-380);txt('EVENT LOG',34,388,`600 14px ${MONO}`,G);
+  const ev=m===3?Math.min(8,Math.floor((b.bt-.6)/.55)+1):0;for(let i=0;i<Math.max(0,ev);i++)txt(`S${i+1}  BREAKER OPEN  (REMOTE COMMAND)`,34,416+i*28,`600 15px ${MONO}`,HR);
+  if(m===3){const i=Math.min(7,Math.max(0,Math.floor((bt-.2)/.55))),f=cl(((bt-.2)%.55)/.4),bx=78+i*((PW-156)/(N-1)),px=78+Math.max(0,i-1)*((PW-156)/(N-1));cursor(lerp(px,bx,ease(f)),lerp(260,196,ease(f)));if(f>.95)sfx('CLICK',bx+30,170,26,.1,'#fff',1)}
+  if(m===0)txt('ALL FEEDERS NORMAL',34,416,`600 15px ${MONO}`,G)}
+ if(m===1){const rows=[['IT Dept','Password policy update','09:12'],['Ministry','Re: grid regulation (attachment)','10:47'],['Facilities','Parking schedule','11:03']];rows.forEach((r,i)=>{const y=86+i*64,hi=i===1;x.fillStyle=hi?'rgba(255,194,102,.16)':'#121815';x.fillRect(24,y,PW-48,54);txt(r[0],40,y+22,`600 15px ${MONO}`,hi?AMB:'#c9d6cd');txt(r[1],40,y+44,`400 15px ${MONO}`,'#c9d6cd');txt(r[2],PW-40,y+22,`400 13px ${MONO}`,'#8a9b90','right')});
+  const dy=310;x.fillStyle='#121815';x.fillRect(24,dy,PW-48,300);txt('ATTACHMENT  regulation.xls',44,dy+40,`600 16px ${MONO}`,AMB);txt('Enable content to view this document.',44,dy+80,`400 15px ${MONO}`,'#c9d6cd');const bt=R(44,dy+106,200,44,4);x.fillStyle=AMB;x.fill(bt);txt('ENABLE CONTENT',144,dy+134,`600 15px ${MONO}`,'#111','center');cursor(150+Math.sin(t*2)*6,dy+128);
+  txt('(illustrative message)',44,dy+270,`400 13px ${MONO}`,'#5c6b62')}
+ if(m===2){const L=['VPN  auth OK   user=dispatcher02  src=external','VPN  auth OK   user=dispatcher02  src=external','RDP  session   -> SCADA-HMI-1','SCAN host discovery 10.x.x.0/24','VPN  auth OK   user=engineer05   src=external','RDP  session   -> DMS-SERVER','FW   allowed   corp -> scada   (no rule)','VPN  auth OK   user=dispatcher02  src=external'];const n=Math.min(L.length,Math.floor(b.bt*2.2)+2);L.slice(0,n).forEach((l,i)=>txt(l,28,90+i*34,`400 15px ${MONO}`,i===6?AMB:G));txt('Every login uses a real, stolen password.',28,PH-58,`600 15px ${MONO}`,AMB);txt('(illustrative log)',28,PH-30,`400 13px ${MONO}`,'#5c6b62')}
+ if(m===4){x.fillStyle='#000';x.fillRect(0,46,PW,PH);const fl=Math.sin(t*3)>0;txt('Operating system not found',40,140,`400 20px ${MONO}`,'#bbb');if(fl)x.fillRect(40,156,12,3);txt('KillDisk wiped this workstation.',40,220,`400 15px ${MONO}`,'#777');txt('Remote control: unavailable',40,260,`400 15px ${MONO}`,'#777')}
+ if(m===5){const z=[['CORPORATE IT',40],['DMZ · JUMP HOST',220],['SCADA / EMS',400]];z.forEach(([n,a],i)=>{const r=R(a,100,164,220,6);x.fillStyle=['#121815','#18201b','#121815'][i];x.fill(r);x.lineWidth=3;x.strokeStyle=i===1?AMB:G;x.stroke(r);txt(n,a+82,132,`600 13px ${MONO}`,i===1?AMB:G,'center')});
+  txt('MFA',302,230,`600 28px ${MONO}`,AMB,'center');x.fillStyle=G;x.fillRect(204,210,16,6);x.fillStyle=HR;x.fillRect(384,210,16,6);
+  x.fillStyle='#101612';x.fillRect(24,360,PW-48,250);txt('VPN  user=dispatcher02  password=OK',40,400,`400 15px ${MONO}`,'#c9d6cd');txt('MFA  push to registered token ... no response',40,436,`400 15px ${MONO}`,AMB);txt('DENY  session refused at jump host',40,472,`600 16px ${MONO}`,HR);txt('ALERT  repeated login with valid password, failed MFA',40,508,`400 15px ${MONO}`,AMB);stamp('PASSWORD ALONE: DENIED',PW/2,PH-30,G,-.04,26)}}
+function ukrPlant(s,t,b){x.fillStyle='#1b2550';x.fillRect(0,0,PW,PH);x.fillStyle=dots('rgba(255,255,255,.08)',10,1.6);x.fillRect(0,0,PW,PH);
+ const q=rng(9);for(let i=0;i<40;i++){x.fillStyle='rgba(255,255,255,.7)';x.fillRect(q()*PW,q()*260,2,2)}
+ x.beginPath();x.arc(500,80,34,0,7);x.fillStyle='#f4ecd8';x.fill();ink(E(500,80,34,34),3);
+ // hills + snow
+ const hill=P('M0 430 Q150 360 300 420 Q450 470 604 400 L604 672 L0 672 Z');x.fillStyle='#eef2f6';x.fill(hill);x.save();x.clip(hill);x.fillStyle=dots('rgba(31,60,120,.25)',8,2);x.fillRect(0,520,PW,200);x.restore();ink(hill,4);
+ // tower + lines
+ const tw=P('M70 430 L95 210 L120 430 M80 330 L110 330 M86 270 L104 270 M60 230 L130 230');ink(tw,5);
+ [[150,300],[330,320],[500,290]].forEach(([a,b2])=>ink(P(`M95 230 Q${(95+a)/2} ${250} ${a} ${b2}`),2.5,'#c8c8c8'));
+ // three towns, lights by stage
+ const lit=s.lit,openSeq=b.beat.s.open&&!b.beat.s.truck?b.bt:99;
+ [[150,300,0],[330,320,1],[500,290,2]].forEach(([a,b2,k])=>{// substation box
+  const sb=R(a-26,b2,52,40,3);shape(sb,'#c9c9c9','rgba(0,0,0,.35)',R(a-26,b2+20,52,20));
+  const off=b.beat.s.mode===3?openSeq>k*1.4+.8:lit<.5;
+  const houses=[[-70,120],[-30,140],[10,118],[50,138],[-50,190],[0,200],[46,186]];houses.forEach(([hx,hy],i)=>{const X=a+hx,Y=b2+hy;const h=P(`M${X-18} ${Y} L${X} ${Y-18} L${X+18} ${Y} L${X+18} ${Y+26} L${X-18} ${Y+26} Z`);shape(h,'#6b5a4a','rgba(0,0,0,.4)');const on=!off&&(lit>.5||b.beat.s.mode===3)&&(b.beat.s.truck?b.bt>1+k*.5:true);x.fillStyle=on?YEL:'#23293a';x.fillRect(X-8,Y+6,16,12);x.lineWidth=2;x.strokeStyle=INK;x.strokeRect(X-8,Y+6,16,12);if(on){x.save();x.globalAlpha=.25;x.fillStyle=YEL;x.beginPath();x.arc(X,Y+12,24,0,7);x.fill();x.restore()}});
+  txt('UTILITY '+(k+1),a,b2+262,'20px Bangers',off?'#9aa':'#fff','center')});
+ if(b.beat.s.mode===3)sfx('CLACK!',300,220,60,-.1,YEL,b.k);
+ if(b.beat.s.mode===1){burst(300,190,30,48,10,'#fff',4);txt('@',300,202,'40px Bangers',INK,'center')}
+ if(b.beat.s.mode===2){x.save();x.globalAlpha=.85;const e=E(300,200,70,30);x.fillStyle='#fff';x.fill(e);ink(e,4);x.beginPath();x.arc(300,200,20,0,7);x.fillStyle=INK;x.fill();x.restore();cap('Someone is watching',200,250,220,'#fff','700 18px "Comic Neue"')}
+ if(b.beat.s.truck){const f=cl(b.bt/1.2),tx=lerp(-120,90,ease(f));const tr=P(`M${tx} 600 h110 v-40 h-30 l-14 -22 h-66 Z`);shape(tr,'#e2a23a','rgba(0,0,0,.3)');[tx+22,tx+86].forEach(w=>{x.beginPath();x.arc(w,604,14,0,7);x.fillStyle=INK;x.fill()});txt('CREW',tx+50,592,'18px Bangers',INK,'center');if(f>.98)sfx('KA-CHUNK!',220,250,56,.08,YEL,cl((b.bt-1.2)*2))}
+ if(b.fix){const lp=R(110,300,80,46,4);x.fillStyle=YEL;x.fill(lp);ink(lp,3);txt('LOCAL',150,330,'20px Bangers',INK,'center');stamp('RUNS WITHOUT SCADA',300,620,INK,-.04,30)}}
+
+// ---- Stuxnet ----
+function stxScreen(s,t,b){hmi(PW,PH,'CASCADE HMI · OPERATOR VIEW',t);
+ gauge(170,250,110,'ROTOR SPEED (HMI)',s.shown,0,1600,'Hz',G,1500);
+ if(b.fix){gauge(440,250,110,'INDEPENDENT SENSOR',s.real*(0.97+.03*Math.sin(t*6)),0,1600,'Hz',HR,1500)}
+ else{txt('STATUS',380,180,`600 15px ${MONO}`,'#8a9b90');txt('NORMAL',380,214,`600 30px ${MONO}`,G);txt('OVER-SPEED TRIP',380,270,`600 15px ${MONO}`,'#8a9b90');txt('NOT ACTIVE',380,300,`600 20px ${MONO}`,G);txt('ALARMS',380,350,`600 15px ${MONO}`,'#8a9b90');txt('0',380,382,`600 26px ${MONO}`,G)}
+ // trend
+ const ty=430,th=170;x.fillStyle='#101612';x.fillRect(24,ty,PW-48,th);txt('SPEED TREND · 24 H',36,ty+24,`600 13px ${MONO}`,'#8a9b90');
+ x.beginPath();for(let i=0;i<=100;i++){const px=36+i*(PW-72)/100,v=1064+Math.sin(i*.7)*6;x.lineTo(px,ty+th-14-(v/1600)*(th-40))}x.lineWidth=2.5;x.strokeStyle=G;x.stroke();x.fillStyle='rgba(255,90,78,.6)';x.fillRect(36,ty+th-14-(1500/1600)*(th-40),PW-72,1.5);
+ if(b.fix){x.beginPath();for(let i=0;i<=100;i++){const px=36+i*(PW-72)/100,v=i<40?1064:i<55?1410:i<70?2:1064+((i*37)%9);x.lineTo(px,ty+th-14-(v/1600)*(th-40))}x.lineWidth=2.5;x.strokeStyle=HR;x.stroke();const bl=Math.sin(t*8)>0;x.fillStyle=bl?HR:'#3a1512';x.fillRect(24,PH-58,PW-48,40);txt('ALARM  HMI / SENSOR MISMATCH  Δ 346 Hz',PW/2,PH-31,`600 17px ${MONO}`,bl?'#111':HR,'center')}
+ if(b.beat.s.real!==b.beat.s.shown&&!b.fix){cap('(a recording)',PW-210,110,190,'#fff','700 18px "Comic Neue"')}}
+function stxPlant(s,t,b){x.fillStyle='#d9e6c9';x.fillRect(0,0,PW,PH);x.fillStyle=dots('rgba(29,122,60,.22)',8,2);x.fillRect(0,0,PW,PH);
+ x.fillStyle='#b9c4ad';x.fillRect(0,560,PW,112);ink(P('M0 560 L604 560'),4);
+ ink(P('M170 140 L590 140'),12);ink(P('M170 140 L590 140'),6,'#fff');
+ const over=s.real>1200,slow=s.real<100;
+ for(let i=0;i<5;i++){const cx=210+i*86,broken=i<s.broke&&!b.fix;const wob=(over||slow)&&!broken?Math.sin(t*(over?30:6)+i)*s.wob*5:0;x.save();x.translate(cx+wob,0);
+  const body=R(-24,170,48,370,22);shape(body,broken?'#a7a7a7':'#e8ecef','rgba(0,0,0,.32)',R(8,170,20,370));
+  if(!broken){const sp=s.real/1064;for(let k=0;k<9;k++){const yy=190+((k*40+t*sp*400)%360);x.fillStyle=INK;x.fillRect(-24,yy,48,4)}
+   if(over){x.save();x.globalAlpha=.6;x.fillStyle='#fff';x.fillRect(-24,180,48,350);x.restore();for(let k=0;k<6;k++)ink(P(`M-40 ${200+k*55} Q0 ${190+k*55} 40 ${200+k*55}`),2)}}
+  else{ink(P('M-24 330 L-6 350 L-18 372 L4 392 L-10 420'),3,RED);sfx('KRRK',0,300,26,.2,'#fff',1)}
+  ink(P('M0 140 L0 170'),6);x.restore()}
+ // PLC cabinet
+ const pc=R(26,250,118,220,4);shape(pc,'#5f6b78','rgba(0,0,0,.35)',R(26,360,118,110));for(let k=0;k<4;k++){const m=R(38+k*26,280,20,90,2);x.fillStyle=s.plc>.5?(Math.sin(t*6+k)>0?RED:'#6a1a14'):'#2f3a2f';x.fill(m);ink(m,2)}txt('S7-300',85,400,'22px Bangers','#fff','center');txt('PLC',85,428,'22px Bangers','#fff','center');ink(P('M144 300 Q170 300 170 140'),5);
+ if(s.plc>.5&&!b.fix){x.save();x.globalAlpha=.9;cap('new logic',30,196,140,'#fff','700 18px "Comic Neue"');x.restore()}
+ if(s.usb>.5){const lp=P('M300 600 L460 600 L480 640 L280 640 Z');shape(lp,'#ccc','rgba(0,0,0,.3)');const sc=R(316,500,128,100,4);shape(sc,'#1b2a20');const ux=lerp(560,462,ease(cl(b.bt*1.4)));const u=R(ux,604,70,28,4);shape(u,'#2f6db5');x.fillStyle='#bbb';x.fillRect(ux-16,610,16,16);txt('USB',ux+35,624,'18px Bangers','#fff','center');sfx('CLICK',470,580,34,-.1,YEL,cl(b.bt*1.4-.8));cap('Air-gapped network',300,436,220,'#fff','700 18px "Comic Neue"')}
+ if(over&&!b.fix)sfx('WHIRRRRR',380,110,56,-.06,YEL,b.k);if(b.sfx==='KRRK!')sfx('KRRK!',420,610,46,.06,'#fff',b.k);
+ if(s.broke>0&&!b.fix){txt(`RUINED ROTORS: ${Math.round(s.broke)}`,560,640,'22px Bangers',RED,'right')}
+ if(b.fix){x.save();x.translate(554,360);const sn=R(-30,-24,60,48,6);x.fillStyle=YEL;x.fill(sn);ink(sn,3);txt('RPM',0,7,`600 15px ${MONO}`,INK,'center');x.restore();ink(P('M554 384 Q560 520 600 560'),3,RED);stamp('OUT-OF-BAND SENSOR',300,640,INK,-.03,26);const lk=R(40,500,60,40,4);shape(lk,'#ddd');txt('USB',70,527,`600 14px ${MONO}`,INK,'center');ink(P('M58 500 Q70 478 82 500'),4)}}
+
+// ---- Macondo ----
+function macScreen(s,t,b){hmi(PW,PH,s.zoom>.5?'BOP CONTROL':'DRILL FLOOR · DATA',t);
+ if(s.zoom>.5){lamp(46,110,'BLIND SHEAR RAM: CLOSE COMMANDED',1,AMB);lamp(46,160,'WELLBORE: NOT SEALED',1,HR,1,t);lamp(46,210,'AUTOSHEAR / DEADMAN: NO ACTION',1,HR);
+  const by=290;x.fillStyle='#101612';x.fillRect(24,by,PW-48,180);txt('CONTROL POD BATTERY',44,by+34,`600 15px ${MONO}`,'#c9d6cd');const bb=R(44,by+56,260,70,6);x.lineWidth=4;x.strokeStyle=HR;x.stroke(bb);x.fillStyle=HR;x.fillRect(304,by+76,14,30);x.fillRect(52,by+64,30,54);txt('LOW VOLTAGE',336,by+102,`600 22px ${MONO}`,HR);return}
+ gauge(150,230,100,'DRILL PIPE',s.dp,0,2000,'psi',s.dp>50?(b.fix?HR:AMB):G);gauge(440,230,100,'KILL LINE',s.kl,0,2000,'psi',G);
+ if(b.fix){x.fillStyle='rgba(255,90,78,.22)';x.fillRect(24,360,PW-48,46);txt('NEG. TEST: FAIL · 1,400 psi sustained · ESCALATE',PW/2,390,`600 16px ${MONO}`,HR,'center')}
+ else txt('NEG. TEST: drill pipe should bleed to 0 and hold',PW/2,390,`400 15px ${MONO}`,'#8a9b90','center');
+ const ty=430,th=170;x.fillStyle='#101612';x.fillRect(24,ty,PW-48,th);txt('MUD PIT VOLUME',36,ty+24,`600 13px ${MONO}`,'#8a9b90');
+ x.beginPath();for(let i=0;i<=100;i++){const px=36+i*(PW-72)/100,v=i<60?0:s.pit*Math.pow((i-60)/40,1.6);x.lineTo(px,ty+th-24-v*90)}x.lineWidth=2.5;x.strokeStyle=s.pit>.3?AMB:G;x.stroke();
+ const inhib=!b.fix&&b.beat.s.pit>0;txt(b.fix?'PIT GAIN ALARM: ARMED':inhib?'PIT GAIN ALARM: INHIBITED':'PIT GAIN ALARM: ARMED',PW-40,ty+24,`600 13px ${MONO}`,inhib?HR:G,'right');
+ if(inhib)cap('Nobody looking',40,ty+40,190,'#fff','700 18px "Comic Neue"');
+ if(b.q&&!b.fix)cap('"Bladder effect"?',PW/2-110,320,240,'#fff','700 20px "Comic Neue"')}
+function macPlant(s,t,b){if(s.zoom>.5){macBOP(s,t,b);return}
+ x.fillStyle='#ffd9a8';x.fillRect(0,0,PW,110);x.fillStyle='#2f78a8';x.fillRect(0,110,PW,330);x.fillStyle=dots('rgba(10,40,80,.35)',8,2.2);x.fillRect(0,110,PW,330);x.fillStyle='#8a6a48';x.fillRect(0,440,PW,232);x.fillStyle=dots('rgba(40,20,10,.35)',7,2);x.fillRect(0,440,PW,232);
+ x.fillStyle='#4b3420';x.fillRect(0,610,PW,62);
+ ink(P('M0 110 Q150 100 302 110 T604 110'),4);ink(P('M0 440 L604 440'),4);
+ // rig
+ const rig=P('M200 100 L420 100 L400 70 L220 70 Z');shape(rig,'#d0d0d0','rgba(0,0,0,.35)',R(200,85,220,15));ink(P('M290 70 L310 0 L330 70 M298 40 L322 40'),4);[[215,100],[405,100]].forEach(([a,b2])=>ink(P(`M${a} ${b2} L${a} 128`),8));
+ // riser
+ ink(P('M310 100 L310 400'),10);ink(P('M310 100 L310 400'),4,'#eee');
+ const bop=R(284,400,52,44,4);shape(bop,YEL,'rgba(0,0,0,.35)',R(310,400,26,44));txt('BOP',310,428,'18px Bangers',INK,'center');
+ // well
+ ink(P('M296 444 L296 640 M324 444 L324 640'),4);x.fillStyle='#3d2a1a';x.fillRect(298,444,24,196);
+ const cem=R(296,600,28,40);x.fillStyle='#b0b0b0';x.fill(cem);ink(cem,3);if(!b.fix&&s.gas>0){ink(P('M300 606 L312 618 L304 630 L318 638'),2.5,INK)}
+ x.fillStyle='#e8892a';x.fillRect(0,640,PW,32);x.fillStyle=dots('rgba(90,30,0,.4)',6,1.6);x.fillRect(0,640,PW,32);txt('HYDROCARBONS',PW-20,664,'18px Bangers',INK,'right');
+ if(s.gas>0&&!b.fix){const top=lerp(640,100,s.gas);x.fillStyle='#e8892a';x.fillRect(300,Math.max(444,top),20,640-Math.max(444,top));if(top<444)x.fillRect(305,top,10,444-top);
+  const q=rng(2);for(let i=0;i<10;i++){const by=lerp(640,top,((q()+t*.3)%1));x.beginPath();x.arc(310+(q()-.5)*10,by,4,0,7);x.fillStyle='#fff3c4';x.fill()}}
+ if(b.fix){stamp('SHUT IN',430,560,INK,-.06,34)}
+ if(s.blow>.5){glow2(310,60,180);burst(310,50,60,110,16,'#ff9a3d',8);burst(310,50,34,64,12,YEL,9);sfx('WHOOOM',310,250,74,-.08,YEL,b.k)}
+ txt('RIG',440,60,'22px Bangers',INK,'left');txt('RISER',330,260,'18px Bangers','#fff','left');txt('SEABED',20,470,'18px Bangers','#fff','left')}
+function glow2(a,b,r){const g=x.createRadialGradient(a,b,0,a,b,r);g.addColorStop(0,'rgba(255,200,80,.8)');g.addColorStop(1,'rgba(255,120,40,0)');x.fillStyle=g;x.fillRect(a-r,b-r,r*2,r*2)}
+function macBOP(s,t,b){x.fillStyle='#2f78a8';x.fillRect(0,0,PW,PH);x.fillStyle=dots('rgba(10,40,80,.35)',8,2.2);x.fillRect(0,0,PW,PH);speed(PW/2,PH/2,26,250,'rgba(255,255,255,.35)',3,t);
+ const st=R(150,120,300,440,10);shape(st,YEL,'rgba(0,0,0,.3)',R(300,120,150,440));
+ // bore
+ x.fillStyle='#3d2a1a';x.fillRect(270,120,60,440);ink(R(270,120,60,440),4);
+ // buckled pipe off-center
+ const wb=Math.sin(t*6)*3;ink(P(`M300 120 Q300 220 ${318+wb} 300 Q338 360 ${322+wb} 440 Q300 500 300 560`),14,'#9a9a9a');ink(P(`M300 120 Q300 220 ${318+wb} 300 Q338 360 ${322+wb} 440 Q300 500 300 560`),3);
+ // rams closing
+ const c=.5+.5*Math.sin(t*1.5)*.3+.2;[[150,1],[450,-1]].forEach(([a,d])=>{const rx=d>0?lerp(150,262,c):lerp(338,450,1-c)-0;const ram=R(d>0?rx-110:rx,300,110,50,4);shape(ram,'#c0c0c0','rgba(0,0,0,.3)')});
+ x.fillStyle='rgba(232,137,42,.85)';for(let i=0;i<8;i++){const yy=560-((t*160+i*60)%440);x.beginPath();x.arc(286+((i*13)%30),yy,6,0,7);x.fill()}
+ cap('The pipe is buckled off-center. The shear ram cannot close on it.',24,24,330,'#fff','700 18px "Comic Neue"');
+ const bt=R(470,470,90,46,6);shape(bt,'#ddd');x.fillStyle=RED;x.fillRect(478,478,14,30);x.fillStyle=INK;x.fillRect(560,484,8,18);txt('POD',515,540,'20px Bangers','#fff','center');
+ sfx('CLANG',470,240,54,.12,YEL,b.k)}
+
+const R2={tmi:[tmiScreen,tmiPlant],ukr:[ukrScreen,ukrPlant],stx:[stxScreen,stxPlant],mac:[macScreen,macPlant]};
+
+// ================= page state =================
+let ci=0,bi=0,beatT=0,prevS=null,choices={};
+const $=id=>document.getElementById(id);
+function lerpS(a,b,k){const o={};for(const key in b)o[key]=typeof b[key]==='number'&&a&&typeof a[key]==='number'?lerp(a[key],b[key],k):b[key];return o}
+let lastNow=0;function frame(now){const c=CASES[ci],beat=c.beats[bi];beatT+=lastNow?Math.min(.1,(now-lastNow)/1000):0;lastNow=now;const k=ease(cl(beatT/.9)),st=lerpS(prevS||beat.s,beat.s,k),t=now/1000;
+ x.setTransform(S,0,0,S,0,0);x.fillStyle=PAPER;x.fillRect(0,0,W,H);x.fillStyle=dots('rgba(20,20,20,.12)',9,1.4);x.fillRect(0,0,W,H);
+ const info={beat,bt:beatT,k:cl(beatT*2.2),fix:beat.fix,q:beat.q,sfx:beat.sfx};
+ const panels=[[24,24,-.006],[652,24,.006]];panels.forEach(([px,py,rot],i)=>{x.save();x.translate(px+PW/2,py+PH/2);x.rotate(rot);x.translate(-PW/2,-PH/2);x.fillStyle=INK;x.fillRect(7,7,PW,PH);x.save();x.beginPath();x.rect(0,0,PW,PH);x.clip();
+  if(i===0&&beat.cover)cover(c,t);else R2[c.id][i](st,t,info);x.restore();x.lineWidth=6;x.strokeStyle=INK;x.strokeRect(0,0,PW,PH);
+  const lab=i?'THE PLANT':'THE SCREEN';x.font='24px Bangers';const lw=x.measureText(lab).width+24;const tab=R(-6,-12,lw,34);x.fillStyle=i?YEL:'#5fd97a';x.fill(tab);ink(tab,3);txt(lab,6,13,'24px Bangers',INK);x.restore()});
+ if(beat.q&&!choices[c.id+bi]){x.save();x.translate(W/2,H/2);x.rotate(-.05);burst(0,0,70,108,16,RED,7);txt('YOUR',0,-6,'38px Bangers','#fff','center');txt('CALL',0,30,'38px Bangers','#fff','center');x.restore()}
+ if(beat.q&&choices[c.id+bi]){const ch=choices[c.id+bi],o=beat.decide.opts[ch-1];x.save();x.translate(W/2,H/2);stamp(o.real?'SAME CALL AS THE CREW':'NOT WHAT THEY DID',0,10,o.real?RED:'#1d7a3c',-.08,36);x.restore()}
+ // clock caption across the gutter
+ x.font='700 16px "IBM Plex Mono"';const cw=x.measureText(beat.clock).width+28;const cb=R(W/2-cw/2,H-50,cw,34);x.fillStyle=INK;x.fill(cb);txt(beat.clock,W/2,H-27,'600 16px "IBM Plex Mono"','#fff','center');
+ requestAnimationFrame(frame)}
+
+function renderCases(){const n=$('cases');n.innerHTML='';CASES.forEach((c,i)=>{const b=document.createElement('button');b.setAttribute('aria-pressed',i===ci);b.innerHTML=`<b>${c.title}</b><span>${c.sub} · ${c.sector}</span>`;b.onclick=()=>{ci=i;go(0,true)};n.appendChild(b)})}
+function go(i,reset){const c=CASES[ci];const cur=c.beats[bi];prevS=reset?null:(cur&&cur.s);bi=Math.max(0,Math.min(c.beats.length-1,i));beatT=0;const beat=c.beats[bi];
+ renderCases();const d=$('dots');d.innerHTML='';c.beats.forEach((bt,j)=>{const b=document.createElement('button');b.textContent=bt.q?'?':(bt.fix?'✓':j+1);if(bt.q)b.className='q';if(j===bi)b.setAttribute('aria-current','step');b.setAttribute('aria-label',`Beat ${j+1}: ${bt.head}`);b.onclick=()=>go(j);d.appendChild(b)});
+ $('clock').textContent=beat.clock;$('head').textContent=beat.head;$('scr').textContent=beat.scr;$('plt').textContent=beat.plt;$('src').textContent=c.src;
+ $('prev').disabled=bi===0;$('next').disabled=bi===c.beats.length-1||(beat.q&&!choices[c.id+bi]);$('next').textContent=bi===c.beats.length-1?'End':'Next ▶';
+ const dz=$('decide');if(beat.q){dz.hidden=false;const ch=choices[c.id+bi];dz.innerHTML=`<p class="qq">${beat.decide.q}</p><div class="opts">${beat.decide.opts.map((o,j)=>`<button data-j="${j+1}" ${ch?'disabled':''} class="${ch===j+1?'pick':''}">${o.t}</button>`).join('')}</div>`+(ch?`<div class="reveal"><b>What the real crew did</b><br>${beat.decide.real}<br><br>${beat.decide.opts[ch-1].safe?'Your choice was the safer call. On the real day, the screen pointed the other way.':(beat.decide.opts[ch-1].real?'You made the same call they did, and from this screen it looked reasonable. That is the lesson.':'The crew made the other call.')}</div>`:'');
+  dz.querySelectorAll('button').forEach(b=>b.onclick=()=>{choices[c.id+bi]=+b.dataset.j;go(bi);$('next').focus()})}else dz.hidden=true;
+ const ls=$('lesson');if(beat.lesson){ls.hidden=false;const L=beat.lesson;ls.innerHTML=`<span class="tag">ROOT CAUSE</span>${L.cls}<ul>${L.fix.map(f=>`<li>${f}</li>`).join('')}</ul><p style="margin:10px 0 0">${L.std.map(s=>`<span class="tag">${s}</span>`).join('')}</p><p style="margin:6px 0 0">Full case: <a href="https://clarkngo.github.io/scripted-ot/modules/${c.module}">ScriptedOT ${c.modName}</a>${ci<CASES.length-1?` · <a href="#" id="nextcase">Next incident: ${CASES[ci+1].title} →</a>`:''}</p>`;const nc=$('nextcase');if(nc)nc.onclick=e=>{e.preventDefault();ci++;go(0,true)}}else ls.hidden=true;
+ cv.setAttribute('aria-label',`${c.title}, beat ${bi+1}: ${beat.head}. Screen: ${beat.scr} Plant: ${beat.plt}`)}
+$('prev').onclick=()=>go(bi-1);$('next').onclick=()=>go(bi+1);
+addEventListener('keydown',e=>{if(e.target.closest&&e.target.closest('input,textarea'))return;if(e.key==='ArrowRight'&&!$('next').disabled)go(bi+1);if(e.key==='ArrowLeft')go(bi-1)});
+const h=location.hash.slice(1);const fi=CASES.findIndex(c=>c.id===h);if(fi>=0)ci=fi;
+window.__svp={go:(c,b)=>{ci=c;go(b,true)},pick:j=>{choices[CASES[ci].id+bi]=j;go(bi)}};
+document.fonts.ready.then(()=>{go(0,true);requestAnimationFrame(frame)});
+</script>
+</body>
+</html>
