@@ -66,7 +66,7 @@ h2{font:700 26px/1.1 Cinzel,serif;margin:0 0 12px}
 </section>
 <script>
 {
-const cv=document.getElementById('cv'),x=cv.getContext('2d'),W=1280,H=720;
+const cv=document.getElementById('cv'),x=cv.getContext('2d'),W=1280,H=720;const S=Math.min(2,Math.max(1,window.devicePixelRatio||1));cv.width=W*S;cv.height=H*S;
 const SH=[
  {d:5,n:'Deep strata',s:'Black rock slides past. One amber glow waits in the dark.'},
  {d:5,n:'The shaft',s:'A Guild lantern swings down the shaft between drill struts.'},
@@ -185,7 +185,7 @@ const DRAW=[s0,s1,s2,s3,s4,s5,s6,s7,s8];
 const seek=document.getElementById('seek'),tm=document.getElementById('time'),pb=document.getElementById('play');
 seek.max=TOTAL;document.getElementById('shots').innerHTML=SH.map((s,i)=>`<li data-i="${i}"><b>${i+1}. ${s.n} · ${START[i]}s</b><span>${s.s}</span></li>`).join('');
 let T=0,playing=false,lastNow=0,cur=-1;
-function frameAt(t){let i=SH.length-1;for(let k=0;k<SH.length;k++)if(t<START[k]+SH[k].d){i=k;break}const lt=t-START[i];x.save();DRAW[i](lt);x.restore();
+function frameAt(t){let i=SH.length-1;for(let k=0;k<SH.length;k++)if(t<START[k]+SH[k].d){i=k;break}const lt=t-START[i];x.setTransform(S,0,0,S,0,0);x.save();DRAW[i](lt);x.restore();
  const fi=cl(lt/.25),fo=cl((SH[i].d-lt)/.25);if(fi<1||fo<1){x.fillStyle=`rgba(0,0,0,${1-Math.min(fi,fo)})`;x.fillRect(0,0,W,H)}
  x.fillStyle='rgba(0,0,0,.06)';for(let y=0;y<H;y+=4)x.fillRect(0,y,W,1);
  if(i!==cur){cur=i;document.querySelectorAll('.shots li').forEach((l,k)=>l.classList.toggle('on',k===i))}
