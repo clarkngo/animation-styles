@@ -15,7 +15,7 @@ Ten browser prototypes, each built in a different illustration and animation sty
 | [Prompt injection escape room](escape-room/) | Dark pixel grunge | agent-poison scenarios and no-defense attack success rates |
 | [Voxel port twin](voxel-port/) | 3D voxel art | A container terminal digital twin (ai440, maritime) |
 | [Felt office hours](felt-office-hours/) | Felt puppet | AI 410 start-here FAQs, with Kokoro voices |
-| [Clay dim sum](clay-dim-sum/) | Stop motion clay | wok-and-talk's dim sum restaurant phrases |
+| [Clay dim sum](clay-dim-sum/) | Stop motion clay | wok-and-talk's dim sum phrases, as a lit 3D plasticine miniature ([flat first draft](clay-dim-sum/v1/)) |
 
 ## Run locally
 

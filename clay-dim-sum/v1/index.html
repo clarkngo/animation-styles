@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clay dim sum · first draft</title>
+<meta name="claude:search" content="A stop-motion clay mini-game for learning restaurant Mandarin at a dim sum teahouse. Pick the right Chinese phrase to get seated, order tea, read the finger tap, flag down the cart, order dumplings and egg tarts, ask for hot water and call for the bill; each correct order sculpts the dish in wobbling clay on your table. Shows characters, pinyin and English.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Noto+Sans+SC:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#f4e1c6;--ink:#3b2a20;--red:#c8402a;--jade:#3f8f7a;--mute:#7a5f4c;--card:#fff6e6}
+:root[data-theme=dark]{color-scheme:dark;--bg:#2a1d16;--ink:#f4e1c6;--mute:#cdb39c;--card:#3a2a20}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#2a1d16;--ink:#f4e1c6;--mute:#cdb39c;--card:#3a2a20}}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:17px/1.55 Fredoka,'Noto Sans SC',system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(16px,3vw,32px) max(5vw,16px);max-width:1200px;margin:0 auto}
+.home{color:var(--mute);font-size:14px}
+h1{font:700 clamp(34px,5vw,52px)/1.05 Fredoka,sans-serif;margin:4px 0 6px}
+h1 span{font-family:'Noto Sans SC';font-weight:700;color:var(--red)}
+.lede{margin:0;max-width:62ch;color:var(--mute)}
+.game{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:18px;align-items:start}
+@media(max-width:860px){.game{grid-template-columns:minmax(0,1fr)}}
+.stage{border-radius:22px;overflow:hidden;aspect-ratio:4/3;background:#e9c9a2}
+.stage svg{display:block;width:100%;height:100%}
+.card{background:var(--card);border-radius:18px;padding:16px 18px;display:grid;gap:12px}
+.goal{font-weight:600;color:var(--mute);font-size:15px}
+.goal b{color:var(--ink);font-size:18px;display:block}
+.line{font-family:'Noto Sans SC';font-size:24px;font-weight:700;line-height:1.35}
+.py{font-size:16px;color:var(--mute);font-family:Fredoka}
+.en{font-size:15px;color:var(--mute);font-style:italic}
+.opts{display:grid;gap:10px}
+button{font:600 16px Fredoka,sans-serif;min-height:44px;padding:8px 14px;border-radius:14px;border:3px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer;text-align:left}
+button .zh{font-family:'Noto Sans SC';font-size:20px;font-weight:700;display:block}
+button.ok{background:#bfe3c9;color:#1e4632;border-color:#3f8f7a}
+button.no{background:#f6c7bf;color:#6b1d12;border-color:#c8402a}
+button:disabled{cursor:default}
+button:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.row button{text-align:center}
+.fb{min-height:1.6em;font-weight:600}
+.stamps{display:flex;gap:6px;flex-wrap:wrap}
+.stamps i{width:30px;height:30px;border-radius:50%;border:2px dashed var(--mute);display:grid;place-items:center;font:700 14px 'Noto Sans SC';font-style:normal}
+.stamps i.on{background:var(--red);border:2px solid var(--red);color:#fff6e6}
+.small{font-size:14px;color:var(--mute);margin:0}
+</style>
+</head>
+<body>
+<section class="band">
+  <a class="home" href="../">← Clay dim sum (3D version)</a>
+  <h1>Clay dim sum <span>饮茶</span> · first draft</h1>
+  <p class="lede">A morning at the Golden Dragon Teahouse, in stop-motion clay. Say the right thing and the dish gets sculpted onto your table. Phrases come from Wok &amp; Talk's dim sum restaurant.</p>
+</section>
+<section class="band" style="padding-top:0">
+  <div class="game">
+    <div class="stage"><svg id="sv" viewBox="0 0 800 600" aria-hidden="true"></svg></div>
+    <div class="card" aria-live="polite">
+      <div class="stamps" id="stamps" aria-label="Stamp card"></div>
+      <div class="goal" id="goal"></div>
+      <div><div class="line" id="line"></div><div class="py" id="lpy"></div><div class="en" id="len"></div></div>
+      <div class="opts" id="opts"></div>
+      <div class="fb" id="fb"></div>
+      <div class="row"><button id="listen">Listen</button><button id="pyt" aria-pressed="true">Pinyin on</button><button id="next" disabled>Next</button></div>
+      <p class="small">Listen uses your browser's Chinese voice if it has one.</p>
+    </div>
+  </div>
+</section>
+<script>
+{
+const ROUNDS=[
+ {who:'host',goal:'Tell the host: two people, no reservation.',zh:'早上好！欢迎光临！请问几位？有预订吗？',py:'Zǎoshang hǎo! Huānyíng guānglín! Qǐngwèn jǐ wèi? Yǒu yùdìng ma?',en:'Good morning, welcome! How many of you, and do you have a reservation?',
+  o:[['两位，没有预订。','Liǎng wèi, méiyǒu yùdìng.','Two, no reservation.',1],['我要虾饺！','Wǒ yào xiājiǎo!','I want shrimp dumplings!',0,'You haven’t sat down yet! The host laughs and asks again.'],['太慢了！我不等！','Tài màn le! Wǒ bù děng!','Too slow! I’m not waiting!',0,'Nobody even said there was a wait.']],dish:'table'},
+ {who:'server',goal:'Order a pot of pu’er tea.',zh:'你们好！喝什么茶？我们有普洱、铁观音和菊花茶。',py:'Nǐmen hǎo! Hē shénme chá? Wǒmen yǒu pǔ’ěr, tiěguānyīn hé júhuā chá.',en:'Hi! What tea would you like? We have pu’er, Tieguanyin, and chrysanthemum.',
+  o:[['菊花茶，谢谢。','Júhuā chá, xièxie.','Chrysanthemum tea, thanks.',0,'Lovely tea, but you wanted pu’er.'],['来一壶普洱吧。','Lái yì hú pǔ’ěr ba.','A pot of pu’er, please.',1],['我不要茶，给我可乐。','Wǒ bú yào chá, gěi wǒ kělè.','No tea, give me a cola.',0,'At a teahouse? The server blinks.']],dish:'teapot'},
+ {who:'friend',goal:'Your friend taps the table with two fingers while you pour. What does it mean?',zh:'这是什么意思？',py:'Zhè shì shénme yìsi?',en:'What does that mean?',
+  o:[['意思是“还要茶”。','Yìsi shì “hái yào chá”.','It means “more tea”.',0,'Close, but the tap is a quiet thank-you.'],['意思是“快点儿”。','Yìsi shì “kuài diǎnr”.','It means “hurry up”.',0,'Not that rude! It’s a thank-you.'],['意思是“谢谢”。','Yìsi shì “xièxie”.','It means “thank you”.',1]],dish:'cups'},
+ {who:'cart',goal:'The cart auntie rolls by. Ask for one basket of shrimp dumplings.',zh:'虾饺、烧卖，刚出笼的！要不要？',py:'Xiājiǎo, shāomài, gāng chū lóng de! Yào bu yào?',en:'Shrimp dumplings, siu mai, fresh out of the steamer! Want some?',
+  o:[['给我一个虾饺。','Gěi wǒ yí ge xiājiǎo.','Give me one shrimp dumpling.',0,'One single dumpling? They come by the basket: 一笼.'],['要一笼虾饺，谢谢！','Yào yì lóng xiājiǎo, xièxie!','One basket of shrimp dumplings, please!',1],['不用了，谢谢。','Bú yòng le, xièxie.','No thanks.',0,'The cart rolls on without you.']],dish:'hargow'},
+ {who:'server',goal:'Tick the order sheet: one basket of siu mai.',zh:'还想加点什么？',py:'Hái xiǎng jiā diǎn shénme?',en:'Anything else?',
+  o:[['要一笼烧卖。','Yào yì lóng shāomài.','One basket of siu mai.',1],['要一笼叉烧包。','Yào yì lóng chāshāo bāo.','One basket of BBQ pork buns.',0,'Tasty, but you wanted 烧卖 shāomài.'],['要一份萝卜糕。','Yào yí fèn luóbo gāo.','One order of turnip cake.',0,'That’s 萝卜糕, turnip cake.']],dish:'siumai'},
+ {who:'server',goal:'And something sweet: egg tarts.',zh:'甜点要吗？',py:'Tiándiǎn yào ma?',en:'Any dessert?',
+  o:[['来一份芝麻球。','Lái yí fèn zhīma qiú.','An order of sesame balls.',0,'Those are 芝麻球, sesame balls.'],['来一份芒果布丁。','Lái yí fèn mángguǒ bùdīng.','A mango pudding.',0,'That’s mango pudding.'],['来一份蛋挞。','Lái yí fèn dàntà.','An order of egg tarts.',1]],dish:'tarts'},
+ {who:'friend',goal:'The teapot is empty. How do you ask for more hot water? (Two answers work.)',zh:'吃了一会儿，茶壶空了。怎么加水？',py:'Chī le yíhuìr, cháhú kōng le. Zěnme jiā shuǐ?',en:'After a while, the teapot is empty. How do you get more hot water?',
+  o:[['把壶盖打开，放在一边。','Bǎ húgài dǎkāi, fàng zài yì biān.','Lift the lid and set it to one side.',1,'','The silent signal. A server tops it up without a word.'],['服务员，麻烦加点水！','Fúwùyuán, máfan jiā diǎn shuǐ!','Excuse me, could we have more water, please?',1],['把茶壶倒过来。','Bǎ cháhú dào guòlái.','Turn the teapot upside down.',0,'That just makes a puddle.']],dish:'steam'},
+ {who:'server',goal:'Time to pay. Call the server. (Two answers work.)',zh:'你想结账。怎么叫服务员？',py:'Nǐ xiǎng jiézhàng. Zěnme jiào fúwùyuán?',en:'You want to pay. How do you call the server?',
+  o:[['服务员，埋单！','Fúwùyuán, máidān!','Excuse me, the bill!',1,'','埋单 is the Cantonese-flavoured way, perfect at a teahouse.'],['我们走吧。','Wǒmen zǒu ba.','Let’s go.',0,'Leaving without paying? Not today.'],['服务员，结账！','Fúwùyuán, jiézhàng!','Excuse me, we’d like to pay!',1]],dish:'bill'}
+];
+const END={zh:'谢谢，慢走！欢迎再来饮茶！',py:'Xièxie, màn zǒu! Huānyíng zài lái yǐnchá!',en:'Thank you, take care! Come back for dim sum again!'};
+const $=id=>document.getElementById(id);
+let round=0,stamps=0,showPy=true,placed=[],anim=null,reaction=null,mood='happy',tries=0;
+// ---- clay drawing
+function rng(s){return()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+let boil=0;
+function blob(cx,cy,rx,ry,col,seed,wob=.07,n=12){const q=rng(seed*31+(boil%3)*7);const P=Array.from({length:n},(_,i)=>{const a=i/n*Math.PI*2,k=1+(q()-.5)*wob*2;return[cx+rx*k*Math.cos(a),cy+ry*k*Math.sin(a)]});let d='';for(let i=0;i<n;i++){const p0=P[(i-1+n)%n],p1=P[i],p2=P[(i+1)%n],p3=P[(i+2)%n];if(!i)d+=`M${p1[0].toFixed(1)} ${p1[1].toFixed(1)}`;const c1=[p1[0]+(p2[0]-p0[0])/6,p1[1]+(p2[1]-p0[1])/6],c2=[p2[0]-(p3[0]-p1[0])/6,p2[1]-(p3[1]-p1[1])/6];d+=`C${c1[0].toFixed(1)} ${c1[1].toFixed(1)} ${c2[0].toFixed(1)} ${c2[1].toFixed(1)} ${p2[0].toFixed(1)} ${p2[1].toFixed(1)}`}
+ return`<path d="${d}Z" fill="${col}"/>`}
+function shine(cx,cy,r){return`<ellipse cx="${cx-r*.35}" cy="${cy-r*.35}" rx="${r*.28}" ry="${r*.16}" fill="#fff" opacity=".35" transform="rotate(-25 ${cx} ${cy})"/>`}
+function thumb(cx,cy,r){return`<path d="M${cx-r} ${cy}q${r} ${-r*.6} ${r*2} 0" stroke="#000" stroke-opacity=".12" stroke-width="2" fill="none"/>`}
+function shadow(cx,cy,rx){return`<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${rx*.22}" fill="#5a3a22" opacity=".25"/>`}
+function steamer(cx,cy,s){return shadow(cx,cy+30*s,70*s)+blob(cx,cy+8*s,70*s,26*s,'#b98a4c',cx,.04)+blob(cx,cy,70*s,24*s,'#d9a866',cx+1,.04)+`<ellipse cx="${cx}" cy="${cy}" rx="${58*s}" ry="${17*s}" fill="#efd9a8"/>`+[0,1,2].map(i=>`<path d="M${cx-60*s} ${cy+(6+i*7)*s}q${60*s} ${12*s} ${120*s} 0" stroke="#8a5f2c" stroke-width="2" fill="none" opacity=".5"/>`).join('')}
+const DISH={
+ table:(cx,cy,k)=>blob(cx,cy,60*k,20*k,'#c8402a',3)+`<text x="${cx}" y="${cy+6}" text-anchor="middle" font-family="Noto Sans SC" font-weight="700" font-size="${18*k}" fill="#fff6e6">2位</text>`,
+ teapot:(cx,cy,k)=>shadow(cx,cy+46*k,56*k)+blob(cx+52*k,cy+4*k,16*k,8*k,'#7a4a2e',5)+blob(cx-52*k,cy+4*k,10*k,20*k,'#7a4a2e',6)+blob(cx,cy+8*k,50*k,40*k,'#8c5a38',7)+shine(cx,cy+8*k,44*k)+blob(cx,cy-30*k,26*k,8*k,'#6e4228',8)+blob(cx,cy-40*k,7*k,7*k,'#6e4228',9)+thumb(cx-10*k,cy+20*k,10*k),
+ cups:(cx,cy,k)=>[-36,36].map((dx,i)=>shadow(cx+dx*k,cy+22*k,24*k)+blob(cx+dx*k,cy+4*k,22*k,18*k,'#f1ebe0',20+i)+`<ellipse cx="${cx+dx*k}" cy="${cy-8*k}" rx="${17*k}" ry="${5*k}" fill="#b5652c"/>`).join(''),
+ hargow:(cx,cy,k)=>steamer(cx,cy,k)+[[-24,-4],[22,-6],[0,6]].map(([dx,dy],i)=>blob(cx+dx*k,cy+(dy-8)*k,20*k,14*k,'#f3e6d6',30+i)+`<path d="M${cx+(dx-12)*k} ${cy+(dy-14)*k}q${12*k} ${-8*k} ${24*k} 0" stroke="#e2bfa8" stroke-width="2" fill="none"/>`+blob(cx+dx*k,cy+(dy-8)*k,8*k,5*k,'#f4a38a',40+i,.1)).join(''),
+ siumai:(cx,cy,k)=>steamer(cx,cy,k)+[[-26,-2],[24,-4],[0,8]].map(([dx,dy],i)=>blob(cx+dx*k,cy+(dy-8)*k,17*k,16*k,'#f2c14e',50+i)+blob(cx+dx*k,cy+(dy-16)*k,12*k,6*k,'#d08a5a',60+i)+`<circle cx="${cx+dx*k}" cy="${cy+(dy-18)*k}" r="${3.5*k}" fill="#e8743b"/>`).join(''),
+ tarts:(cx,cy,k)=>shadow(cx,cy+22*k,70*k)+blob(cx,cy+6*k,70*k,22*k,'#f6f1e7',70)+[[-30,0],[28,-2],[0,10]].map(([dx,dy],i)=>blob(cx+dx*k,cy+(dy-2)*k,22*k,12*k,'#d99a4e',71+i)+blob(cx+dx*k,cy+(dy-5)*k,16*k,8*k,'#f7d04a',74+i)+shine(cx+dx*k,cy+(dy-5)*k,14*k)).join(''),
+ steam:(cx,cy,k)=>[0,1,2].map(i=>`<path d="M${cx-20*k+i*20*k} ${cy}q${-10*k} ${-20*k} 0 ${-40*k}t0 ${-40*k}" stroke="#fff" stroke-width="${6*k}" fill="none" stroke-linecap="round" opacity=".55"/>`).join(''),
+ bill:(cx,cy,k)=>`<g transform="rotate(-8 ${cx} ${cy})">${blob(cx,cy,40*k,26*k,'#fff6e6',90,.05)}<path d="M${cx-22*k} ${cy-8*k}h${44*k}M${cx-22*k} ${cy+2*k}h${30*k}M${cx-22*k} ${cy+12*k}h${38*k}" stroke="#3b2a20" stroke-width="2.5" opacity=".5"/>${blob(cx+24*k,cy+14*k,10*k,10*k,'#c8402a',91)}</g>`
+};
+const SPOT={table:[400,520],teapot:[150,440],cups:[310,470],hargow:[520,430],siumai:[660,470],tarts:[440,520],steam:[150,350],bill:[690,545]};
+function person(who,mood){const x=who==='cart'?250:who==='friend'?640:180,y=300;const col={host:'#c8402a',server:'#3f8f7a',cart:'#e09a3a',friend:'#5a7fb8'}[who];let g='';
+ if(who==='cart')g+=blob(520,300,120,60,'#a36a3a',2,.04)+steamer(470,240,.8)+steamer(570,236,.8)+blob(440,370,18,18,'#3b2a20',3)+blob(600,370,18,18,'#3b2a20',4);
+ g+=shadow(x,y+150,70)+blob(x,y+60,62,90,col,11)+thumb(x-20,y+30,14)+blob(x,y+75,40,50,'#fff6e6',12,.06);
+ g+=blob(x,y-60,52,50,'#f0c7a0',13)+shine(x,y-60,46);
+ g+=blob(x,y-112,40,16,'#3b2a20',14)+(who==='cart'?blob(x+34,y-112,18,18,'#3b2a20',15):'')+(who==='host'?blob(x,y-118,46,10,'#c8402a',16):'');
+ const blink=boil%9===0;g+=blink?`<path d="M${x-22} ${y-62}h12M${x+10} ${y-62}h12" stroke="#3b2a20" stroke-width="4" stroke-linecap="round"/>`:blob(x-16,y-62,6,8,'#3b2a20',17,.1,8)+blob(x+16,y-62,6,8,'#3b2a20',18,.1,8);
+ g+=mood==='sad'?`<path d="M${x-14} ${y-30}q14 -12 28 0" stroke="#3b2a20" stroke-width="5" fill="none" stroke-linecap="round"/>`:`<path d="M${x-16} ${y-36}q16 16 32 0" stroke="#3b2a20" stroke-width="5" fill="none" stroke-linecap="round"/>`;
+ g+=blob(x-30,y-44,9,5,'#e8907a',19,.1,8)+blob(x+30,y-44,9,5,'#e8907a',20,.1,8);
+ return g}
+function room(){let g=`<rect width="800" height="600" fill="#e9c9a2"/><rect width="800" height="330" fill="#d98f6a"/>`;
+ [[110,70],[400,50],[690,70]].forEach(([x,y],i)=>{g+=`<path d="M${x} 0v${y-30}" stroke="#3b2a20" stroke-width="3"/>`+blob(x,y,44,36,'#c8402a',100+i)+blob(x,y-34,20,7,'#e9b44c',110+i)+blob(x,y+34,20,7,'#e9b44c',120+i)+`<path d="M${x} ${y+40}v26" stroke="#e9b44c" stroke-width="4"/>`+shine(x,y,40)});
+ g+=blob(400,620,520,240,'#b8793f',130,.02,20)+blob(400,612,500,220,'#cf9152',131,.02,20)+`<path d="M60 430q340 -40 680 0" stroke="#a86a34" stroke-width="3" fill="none" opacity=".5"/>`;return g}
+function draw(){const sv=$('sv');let g=room();const r=ROUNDS[Math.min(round,ROUNDS.length-1)];if(round<ROUNDS.length)g+=person(r.who,mood);else g+=person('server','happy');
+ placed.forEach(p=>{const[cx,cy]=SPOT[p];g+=DISH[p](cx,cy,1)});
+ if(anim){const t=anim.t;const[cx,cy]=SPOT[anim.d];const drop=Math.min(1,t/6),sq=t>=6&&t<9?(1-(t-6)/3)*.3:0;const yy=cy-(1-drop)*260;g+=`<g transform="translate(${cx} ${yy}) scale(${1+sq} ${1-sq}) translate(${-cx} ${-cy})">${DISH[anim.d](cx,cy,1)}</g>`;
+  for(let i=0;i<6&&t>6&&t<12;i++){const a=i/6*Math.PI*2,d=(t-6)*12;g+=`<circle cx="${cx+Math.cos(a)*(40+d)}" cy="${cy+20+Math.sin(a)*(10+d*.3)}" r="${6-(t-6)*.6}" fill="#cf9152"/>`}}
+ sv.innerHTML=g}
+setInterval(()=>{boil++;if(anim){anim.t++;if(anim.t>12){placed.push(anim.d);anim=null}}draw()},1000/12);
+// ---- game
+function stampCard(){$('stamps').innerHTML=ROUNDS.map((_,i)=>`<i class="${i<stamps?'on':''}">${i<stamps?'章':''}</i>`).join('')}
+function show(){const r=ROUNDS[round];mood='happy';tries=0;$('fb').textContent='';$('next').disabled=true;
+ if(!r){$('goal').innerHTML=`<b>Fed, paid, and stamped: ${stamps} of ${ROUNDS.length} on the first try.</b>`;$('line').textContent=END.zh;$('lpy').textContent=showPy?END.py:'';$('len').textContent=END.en;$('opts').innerHTML=`<button id="again">Eat again</button>`;$('again').onclick=()=>{round=0;stamps=0;placed=[];stampCard();show()};return}
+ $('goal').innerHTML=`<b>${r.goal}</b>Round ${round+1} of ${ROUNDS.length}`;$('line').textContent=r.zh;$('lpy').textContent=showPy?r.py:'';$('len').textContent=r.en;
+ $('opts').innerHTML=r.o.map((o,i)=>`<button data-i="${i}"><span class="zh">${o[0]}</span>${showPy?`<span class="py">${o[1]}</span>`:''}</button>`).join('')}
+$('opts').onclick=e=>{const b=e.target.closest('button[data-i]');if(!b||b.disabled)return;const r=ROUNDS[round],o=r.o[+b.dataset.i];speak(o[0]);
+ if(o[3]){b.classList.add('ok');[...$('opts').children].forEach(x=>x.disabled=true);if(!tries)stamps++;stampCard();mood='happy';$('fb').textContent=`${o[2]} ${o[5]||'Coming right up!'}`;if(anim)placed.push(anim.d);anim={d:r.dish,t:0};$('next').disabled=false;$('next').focus()}
+ else{tries++;b.classList.add('no');b.disabled=true;mood='sad';$('fb').textContent=`“${o[2]}” ${o[4]||''}`;setTimeout(()=>{mood='happy'},1600)}};
+$('next').onclick=()=>{round++;show()};
+$('pyt').onclick=e=>{showPy=!showPy;e.target.textContent=showPy?'Pinyin on':'Pinyin off';e.target.setAttribute('aria-pressed',showPy);const done=$('next').disabled===false;if(!done)show();else $('lpy').textContent=showPy?(ROUNDS[round]||END).py:''};
+function speak(t){try{const u=new SpeechSynthesisUtterance(t);u.lang='zh-CN';u.rate=.85;const v=speechSynthesis.getVoices().find(v=>/zh[-_]CN/i.test(v.lang));if(v)u.voice=v;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}}
+$('listen').onclick=()=>speak((ROUNDS[round]||END).zh);
+stampCard();show();draw();
+}
+</script>
+</body>
+</html>
