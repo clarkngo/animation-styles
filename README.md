@@ -9,7 +9,7 @@ Ten browser prototypes, each built in a different illustration and animation sty
 | [Style lab](style-lab/) | All 17 styles | One agent loop drawn seventeen ways |
 | [Woodblock markets](woodblock-markets/) | Wood block print | GJR-GARCH(1,1)-t volatility and 1% VaR breaches, 1990–2026 (garch-market-risk) |
 | [Shadow theater of incidents](shadow-theater/) | Shadow puppetry | Ukraine 2015, Stuxnet, NotPetya/Maersk, Colonial Pipeline, with Kokoro narration |
-| [The Last Lithoi · opening](lithoi-opening/) | Japanese anime | A 54-second OP cut from the project-lithos Act One painted-cel plates |
+| [The Last Lithoi · opening](lithoi-opening/) | Japanese anime | A 54-second OP in two versions: cut from the project-lithos Act One painted plates, and [drawn entirely in code](lithoi-opening/drawn/) |
 | [Rally comics](rally-comics/) | Comic book | Ball flights from volleyball-cv `tracks.csv` |
 | [Mo and Harney](rubber-hose-harness/) | Rubber hose cartoon | Model + Harness = Agent (the-harness-era) |
 | [Prompt injection escape room](escape-room/) | Dark pixel grunge | agent-poison scenarios and no-defense attack success rates |
