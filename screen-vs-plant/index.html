@@ -10,80 +10,104 @@
 <style>
 :root{--paper:#f4ecd8;--ink:#141414;--mute:#5a5246;--yel:#ffd23f;--red:#d7332a;--blue:#1f6fa3;--grn:#1d7a3c}
 *{box-sizing:border-box}
-body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;background-image:radial-gradient(rgba(20,20,20,.07) 1.2px,transparent 1.3px);background-size:9px 9px}
-.wrap{max-width:1180px;margin:0 auto;padding:18px clamp(12px,3vw,28px) 60px}
+html,body{height:100%}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;background-image:radial-gradient(rgba(20,20,20,.07) 1.2px,transparent 1.3px);background-size:9px 9px;display:grid;grid-template-rows:auto minmax(0,1fr);height:100dvh;overflow:hidden}
 a{color:var(--blue)}
-.home{font:600 14px Inter;text-decoration:none}
-h1{font:400 clamp(40px,6vw,72px)/.95 Bangers,Impact,sans-serif;letter-spacing:1.5px;margin:10px 0 6px;text-shadow:3px 3px 0 var(--yel)}
-.lede{max-width:70ch;margin:0 0 16px;color:#2c2820}
-.cases{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin:0 0 14px}
-.cases button{all:unset;cursor:pointer;background:#fff;border:3px solid var(--ink);box-shadow:4px 4px 0 var(--ink);padding:10px 12px;border-radius:2px;transition:transform .12s}
-.cases button:hover{transform:translate(-1px,-1px)}
-.cases button:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+.top{display:flex;align-items:center;gap:12px 16px;flex-wrap:wrap;padding:10px clamp(10px,2vw,20px);border-bottom:3px solid var(--ink);background:var(--paper)}
+.home{font:600 13px Inter;text-decoration:none;white-space:nowrap}
+h1{font:400 30px/1 Bangers,Impact,sans-serif;letter-spacing:1px;margin:0;text-shadow:2px 2px 0 var(--yel);white-space:nowrap}
+.cases{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;flex:1 1 auto;padding:3px 4px 6px}
+.cases::-webkit-scrollbar{display:none}
+.cases button{all:unset;cursor:pointer;flex:0 0 auto;background:#fff;border:2px solid var(--ink);box-shadow:3px 3px 0 var(--ink);padding:4px 10px;font:400 18px/1.1 Bangers,sans-serif;letter-spacing:.8px}
+.cases button span{display:none}
 .cases button[aria-pressed=true]{background:var(--yel)}
-.cases b{display:block;font:400 24px/1 Bangers,sans-serif;letter-spacing:1px}
-.cases span{display:block;font:600 12px/1.35 Inter;color:var(--mute);margin-top:3px}
-.stage{position:relative;border:4px solid var(--ink);box-shadow:7px 7px 0 var(--ink);background:#fff}
-canvas{display:block;width:100%;height:auto;aspect-ratio:16/9}
-.bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:16px 0 4px}
-.bar button{font:400 20px Bangers,sans-serif;letter-spacing:1px;min-height:44px;padding:0 18px;border:3px solid var(--ink);background:#fff;box-shadow:3px 3px 0 var(--ink);cursor:pointer}
-.bar button:disabled{opacity:.4;cursor:default}
-.bar button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
-.dots{display:flex;gap:6px;flex-wrap:wrap}
-.dots button{min-height:0;width:30px;height:30px;padding:0;font:400 15px Bangers;box-shadow:2px 2px 0 var(--ink)}
+.cases button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+details.about{position:relative;font-size:13px}
+details.about summary{cursor:pointer;font:600 13px Inter;list-style:none;border:2px solid var(--ink);padding:4px 10px;background:#fff;white-space:nowrap}
+details.about summary::-webkit-details-marker{display:none}
+details.about[open] summary{background:var(--yel)}
+details.about .pop{position:absolute;right:0;top:calc(100% + 8px);width:min(420px,88vw);background:#fff;border:3px solid var(--ink);box-shadow:5px 5px 0 var(--ink);padding:12px 14px;z-index:5}
+details.about p{margin:0 0 8px}
+.app{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,380px);gap:16px;padding:14px clamp(10px,2vw,20px);min-height:0}
+.stage{min-width:0;min-height:0;display:flex;align-items:center;justify-content:center}
+canvas{display:block;border:4px solid var(--ink);box-shadow:6px 6px 0 var(--ink);background:#fff;max-width:100%}
+.side{display:flex;flex-direction:column;min-height:0;background:#fff;border:3px solid var(--ink);box-shadow:5px 5px 0 var(--ink)}
+.body{flex:1 1 auto;min-height:0;overflow-y:auto;padding:14px 16px;overscroll-behavior:contain}
+.clock{font:600 12px 'IBM Plex Mono',monospace;color:var(--red);letter-spacing:.5px}
+.body h2{font:400 28px/1.02 Bangers,sans-serif;letter-spacing:1px;margin:2px 0 10px}
+.col h3{margin:0 0 2px;font:600 11px 'IBM Plex Mono',monospace;text-transform:uppercase;letter-spacing:1px}
+.col.scr h3{color:var(--grn)}.col.plt h3{color:var(--red)}
+.col p{margin:0 0 10px}
+.decide{margin-top:4px;padding:12px;border:3px dashed var(--red);background:#fff6f5}
+.decide[hidden],.lesson[hidden]{display:none}
+.decide .qq{font:700 17px/1.35 'Comic Neue',sans-serif;margin:0 0 8px}
+.decide .opts{display:grid;gap:8px}
+.decide button{text-align:left;font:600 14px/1.4 Inter;padding:9px 12px;border:3px solid var(--ink);background:#fff;box-shadow:3px 3px 0 var(--ink);cursor:pointer;color:var(--ink)}
+.decide button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.decide button.pick{background:var(--yel)}
+.decide button:disabled{cursor:default;opacity:.55}.decide button.pick:disabled{opacity:1}
+.reveal{margin-top:10px;font-size:14px}
+.reveal b{font:400 19px Bangers;letter-spacing:1px;color:var(--red)}
+.lesson{margin-top:6px;font-size:14px}
+.lesson ul{margin:6px 0 0 18px;padding:0}
+.lesson li{margin:3px 0}
+.tag{display:inline-block;font:600 11px 'IBM Plex Mono',monospace;background:var(--ink);color:#fff;padding:2px 7px;margin:0 5px 5px 0}
+.src{margin:10px 0 0;font-size:12px;color:var(--mute)}
+.nav{flex:0 0 auto;border-top:3px solid var(--ink);padding:10px 12px;display:grid;grid-template-columns:auto 1fr auto;grid-template-areas:'dots dots dots' 'prev hint next';gap:8px;align-items:center;background:var(--paper)}#prev{grid-area:prev}#next{grid-area:next}.dots{grid-area:dots}
+.nav>button{font:400 19px Bangers,sans-serif;letter-spacing:1px;min-height:42px;padding:0 14px;border:3px solid var(--ink);background:#fff;box-shadow:3px 3px 0 var(--ink);cursor:pointer;color:var(--ink)}
+.nav>button#next{background:var(--yel)}
+.nav>button:disabled{opacity:.35;cursor:default;background:#fff}
+.nav button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.dots{display:flex;gap:5px;justify-content:center;flex-wrap:wrap}
+.dots button{width:24px;height:24px;padding:0;font:400 13px Bangers;border:2px solid var(--ink);background:#fff;cursor:pointer;color:var(--ink)}
 .dots button[aria-current=step]{background:var(--yel)}
 .dots button.q{background:#fbe1df}
 .dots button.q[aria-current=step]{background:var(--red);color:#fff}
-.beat{margin-top:10px;background:#fff;border:3px solid var(--ink);box-shadow:5px 5px 0 var(--ink);padding:16px 20px}
-.clock{font:600 13px 'IBM Plex Mono',monospace;color:var(--red);letter-spacing:.5px}
-.beat h2{font:400 34px/1 Bangers,sans-serif;letter-spacing:1px;margin:4px 0 10px}
-.cols{display:grid;grid-template-columns:1fr 1fr;gap:18px}
-@media (max-width:760px){.cols{grid-template-columns:1fr}}
-.cols h3{margin:0 0 4px;font:600 12px 'IBM Plex Mono',monospace;text-transform:uppercase;letter-spacing:1px}
-.cols .scr h3{color:var(--grn)}.cols .plt h3{color:var(--red)}
-.cols p{margin:0}
-.decide{margin-top:14px;padding:14px;border:3px dashed var(--red);background:#fff6f5}
-.decide[hidden]{display:none}
-.decide .qq{font:700 18px/1.4 'Comic Neue',sans-serif;margin:0 0 10px}
-.decide .opts{display:grid;gap:8px}
-.decide button{text-align:left;font:600 15px/1.4 Inter;padding:10px 14px;border:3px solid var(--ink);background:#fff;box-shadow:3px 3px 0 var(--ink);cursor:pointer}
-.decide button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
-.decide button.pick{background:var(--yel)}
-.decide button:disabled{cursor:default;color:var(--ink);opacity:.55}.decide button.pick:disabled{opacity:1}
-.reveal{margin-top:12px;font-size:15px}
-.reveal b{font:400 20px Bangers;letter-spacing:1px;color:var(--red)}
-.lesson{margin-top:12px}
-.lesson ul{margin:6px 0 0 18px;padding:0}
-.lesson li{margin:3px 0}
-.tag{display:inline-block;font:600 12px 'IBM Plex Mono',monospace;background:var(--ink);color:#fff;padding:2px 8px;margin:0 6px 6px 0}
-.src{margin:12px 0 0;font-size:13px;color:var(--mute)}
-.keys{font-size:13px;color:var(--mute);margin-left:auto}
-footer{margin-top:28px;font-size:13px;color:var(--mute);max-width:80ch}
+.hint{grid-area:hint;font-size:12px;line-height:1.3;color:var(--red);font-weight:600;text-align:center;margin:0}
+.hint[hidden]{display:none}
+@media (max-width:900px){
+ .app{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr);gap:10px;padding:8px 8px 10px}
+ .stage{max-height:46dvh}
+ canvas{border-width:3px;box-shadow:4px 4px 0 var(--ink)}
+ h1{font-size:24px}
+ .top{gap:8px 10px;padding:8px 10px}
+ .cases{order:3;flex-basis:100%}
+ .body{padding:10px 12px}
+ .body h2{font-size:24px}
+}
 </style>
 </head>
 <body>
-<div class="wrap">
-<a class="home" href="../">← Animation styles</a>
-<h1>Screen vs. Plant</h1>
-<p class="lede">Motion-comic replays of four real incidents from <a href="https://clarkngo.github.io/scripted-ot/">ScriptedOT</a>. The left panel shows what the operators' screen said. The right panel shows what the plant was actually doing. In each case there is one beat where you make the call from the screen alone, before you see what the real crew did.</p>
-<nav class="cases" id="cases" aria-label="Incidents"></nav>
-<div class="stage"><canvas id="cv" width="1280" height="720" role="img" aria-label="Comic panels for the current beat"></canvas></div>
-<div class="bar">
- <button id="prev">◀ Back</button>
- <div class="dots" id="dots" aria-label="Beats"></div>
- <button id="next">Next ▶</button>
- <span class="keys">Arrow keys move between beats.</span>
-</div>
-<section class="beat" aria-live="polite">
- <div class="clock" id="clock"></div>
- <h2 id="head"></h2>
- <div class="cols"><div class="scr"><h3>On the screen</h3><p id="scr"></p></div><div class="plt"><h3>In the plant</h3><p id="plt"></p></div></div>
- <div class="decide" id="decide" hidden></div>
- <div class="lesson" id="lesson" hidden></div>
- <p class="src" id="src"></p>
-</section>
-<footer>Every fact here comes from ScriptedOT's "The Plant" sections for Modules 02, 04, 05 and 09, which cite the primary sources named under each case. The art is original and drawn in code. It shows mechanisms, not exact plant layouts. Prototype for the Comic Book style (16) in the <a href="../">animation styles</a> set.</footer>
-</div>
+<header class="top">
+ <a class="home" href="../">← Styles</a>
+ <h1>Screen vs. Plant</h1>
+ <nav class="cases" id="cases" aria-label="Incidents"></nav>
+ <details class="about"><summary>About</summary><div class="pop">
+  <p>Motion-comic replays of four real incidents from <a href="https://clarkngo.github.io/scripted-ot/">ScriptedOT</a>. The left panel shows what the operators' screen said. The right panel shows what the plant was actually doing. In each case there is one beat where you make the call from the screen alone, before you see what the real crew did.</p>
+  <p>Every fact comes from ScriptedOT's "The Plant" sections for Modules 02, 04, 05 and 09, which cite the primary sources named under each case. The art is original and drawn in code. It shows mechanisms, not exact plant layouts.</p>
+  <p style="margin:0">Use the arrow keys or the Back and Next buttons to move between beats. Prototype for the Comic Book style (16) in the <a href="../">animation styles</a> set.</p>
+ </div></details>
+</header>
+<main class="app">
+ <div class="stage" id="stage"><canvas id="cv" width="1280" height="720" role="img" aria-label="Comic panels for the current beat"></canvas></div>
+ <aside class="side" aria-label="Beat">
+  <div class="body" id="body" aria-live="polite">
+   <div class="clock" id="clock"></div>
+   <h2 id="head"></h2>
+   <div class="col scr"><h3>On the screen</h3><p id="scr"></p></div>
+   <div class="col plt"><h3>In the plant</h3><p id="plt"></p></div>
+   <div class="decide" id="decide" hidden></div>
+   <div class="lesson" id="lesson" hidden></div>
+   <p class="src" id="src"></p>
+  </div>
+  <div class="nav">
+   <button id="prev" aria-label="Previous beat">◀ Back</button>
+   <div class="dots" id="dots" aria-label="Beats"></div>
+   <button id="next">Next ▶</button>
+   <p class="hint" id="hint" hidden>Make your call above to continue.</p>
+  </div>
+ </aside>
+</main>
 <script>
 const cv=document.getElementById('cv'),W=1280,H=720,S=Math.min(2,Math.max(1,window.devicePixelRatio||1));cv.width=W*S;cv.height=H*S;const x=cv.getContext('2d');
 const cl=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),lerp=(a,b,t)=>a+(b-a)*t,ease=t=>t<.5?2*t*t:1-((-2*t+2)**2)/2;
@@ -391,15 +415,16 @@ let lastNow=0;function frame(now){const c=CASES[ci],beat=c.beats[bi];beatT+=last
  x.font='700 16px "IBM Plex Mono"';const cw=x.measureText(beat.clock).width+28;const cb=R(W/2-cw/2,H-50,cw,34);x.fillStyle=INK;x.fill(cb);txt(beat.clock,W/2,H-27,'600 16px "IBM Plex Mono"','#fff','center');
  requestAnimationFrame(frame)}
 
-function renderCases(){const n=$('cases');n.innerHTML='';CASES.forEach((c,i)=>{const b=document.createElement('button');b.setAttribute('aria-pressed',i===ci);b.innerHTML=`<b>${c.title}</b><span>${c.sub} · ${c.sector}</span>`;b.onclick=()=>{ci=i;go(0,true)};n.appendChild(b)})}
+function renderCases(){const n=$('cases');n.innerHTML='';CASES.forEach((c,i)=>{const b=document.createElement('button');b.setAttribute('aria-pressed',i===ci);b.innerHTML=`<b>${c.title}</b><span>${c.sub} · ${c.sector}</span>`;b.title=`${c.sub} · ${c.sector}`;b.onclick=()=>{ci=i;go(0,true)};n.appendChild(b)})}
 function go(i,reset){const c=CASES[ci];const cur=c.beats[bi];prevS=reset?null:(cur&&cur.s);bi=Math.max(0,Math.min(c.beats.length-1,i));beatT=0;const beat=c.beats[bi];
  renderCases();const d=$('dots');d.innerHTML='';c.beats.forEach((bt,j)=>{const b=document.createElement('button');b.textContent=bt.q?'?':(bt.fix?'✓':j+1);if(bt.q)b.className='q';if(j===bi)b.setAttribute('aria-current','step');b.setAttribute('aria-label',`Beat ${j+1}: ${bt.head}`);b.onclick=()=>go(j);d.appendChild(b)});
  $('clock').textContent=beat.clock;$('head').textContent=beat.head;$('scr').textContent=beat.scr;$('plt').textContent=beat.plt;$('src').textContent=c.src;
- $('prev').disabled=bi===0;$('next').disabled=bi===c.beats.length-1||(beat.q&&!choices[c.id+bi]);$('next').textContent=bi===c.beats.length-1?'End':'Next ▶';
+ $('body').scrollTop=0;$('hint').hidden=!(beat.q&&!choices[c.id+bi]);$('prev').disabled=bi===0;$('next').disabled=bi===c.beats.length-1||(beat.q&&!choices[c.id+bi]);$('next').textContent=bi===c.beats.length-1?'End':'Next ▶';
  const dz=$('decide');if(beat.q){dz.hidden=false;const ch=choices[c.id+bi];dz.innerHTML=`<p class="qq">${beat.decide.q}</p><div class="opts">${beat.decide.opts.map((o,j)=>`<button data-j="${j+1}" ${ch?'disabled':''} class="${ch===j+1?'pick':''}">${o.t}</button>`).join('')}</div>`+(ch?`<div class="reveal"><b>What the real crew did</b><br>${beat.decide.real}<br><br>${beat.decide.opts[ch-1].safe?'Your choice was the safer call. On the real day, the screen pointed the other way.':(beat.decide.opts[ch-1].real?'You made the same call they did, and from this screen it looked reasonable. That is the lesson.':'The crew made the other call.')}</div>`:'');
-  dz.querySelectorAll('button').forEach(b=>b.onclick=()=>{choices[c.id+bi]=+b.dataset.j;go(bi);$('next').focus()})}else dz.hidden=true;
+  dz.querySelectorAll('button').forEach(b=>b.onclick=()=>{choices[c.id+bi]=+b.dataset.j;go(bi);const rv=dz.querySelector('.reveal');if(rv)rv.scrollIntoView({block:'nearest'});$('next').focus({preventScroll:true})})}else dz.hidden=true;
  const ls=$('lesson');if(beat.lesson){ls.hidden=false;const L=beat.lesson;ls.innerHTML=`<span class="tag">ROOT CAUSE</span>${L.cls}<ul>${L.fix.map(f=>`<li>${f}</li>`).join('')}</ul><p style="margin:10px 0 0">${L.std.map(s=>`<span class="tag">${s}</span>`).join('')}</p><p style="margin:6px 0 0">Full case: <a href="https://clarkngo.github.io/scripted-ot/modules/${c.module}">ScriptedOT ${c.modName}</a>${ci<CASES.length-1?` · <a href="#" id="nextcase">Next incident: ${CASES[ci+1].title} →</a>`:''}</p>`;const nc=$('nextcase');if(nc)nc.onclick=e=>{e.preventDefault();ci++;go(0,true)}}else ls.hidden=true;
  cv.setAttribute('aria-label',`${c.title}, beat ${bi+1}: ${beat.head}. Screen: ${beat.scr} Plant: ${beat.plt}`)}
+function fit(){const st=$('stage'),r=st.getBoundingClientRect(),bw=8,narrow=matchMedia('(max-width:900px)').matches,w=Math.max(200,Math.min(r.width-bw-6,((narrow?innerHeight*.44:r.height)-bw-6)*16/9));cv.style.width=w+'px';cv.style.height=(w*9/16)+'px'}new ResizeObserver(fit).observe($('stage'));addEventListener('resize',fit);
 $('prev').onclick=()=>go(bi-1);$('next').onclick=()=>go(bi+1);
 addEventListener('keydown',e=>{if(e.target.closest&&e.target.closest('input,textarea'))return;if(e.key==='ArrowRight'&&!$('next').disabled)go(bi+1);if(e.key==='ArrowLeft')go(bi-1)});
 const h=location.hash.slice(1);const fi=CASES.findIndex(c=>c.id===h);if(fi>=0)ci=fi;
