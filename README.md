@@ -9,7 +9,7 @@ Ten browser prototypes, each built in a different illustration and animation sty
 | [Style lab](style-lab/) | All 17 styles | One agent loop drawn seventeen ways |
 | [Woodblock markets](woodblock-markets/) | Wood block print | GJR-GARCH(1,1)-t volatility and 1% VaR breaches, 1990–2026 (garch-market-risk) |
 | [Shadow theater of incidents](shadow-theater/) | Shadow puppetry | Ukraine 2015, Stuxnet, NotPetya/Maersk, Colonial Pipeline, with Kokoro narration |
-| [The Last Lithoi · opening](lithoi-opening/) | Japanese anime | A 54-second cel-anime OP following the project-lithos art bible |
+| [The Last Lithoi · opening](lithoi-opening/) | Japanese anime | A 54-second OP cut from the project-lithos Act One painted-cel plates |
 | [Rally comics](rally-comics/) | Comic book | Ball flights from volleyball-cv `tracks.csv` |
 | [Mo and Harney](rubber-hose-harness/) | Rubber hose cartoon | Model + Harness = Agent (the-harness-era) |
 | [Prompt injection escape room](escape-room/) | Dark pixel grunge | agent-poison scenarios and no-defense attack success rates |
@@ -28,3 +28,7 @@ Then open http://localhost:8000/. The Woodblock and Rally pages fetch JSON or CS
 ## Audio
 
 The narration in `shadow-theater/audio/` and `felt-office-hours/audio/` was generated with [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) at speed 1.05: `am_michael` for the narrator, `af_bella` for Pip and `am_fenrir` for Moss. If a clip fails to load, the pages fall back to timed captions.
+
+## Art rights
+
+The paintings in `lithoi-opening/art/` come from *The Last Lithoi* project and are © Clark Ngo, all rights reserved. They are not covered by any license for reuse.
