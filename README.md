@@ -1,0 +1,30 @@
+# Animation styles
+
+Ten browser prototypes, each built in a different illustration and animation style and each tied to an existing project. Every page is a single static HTML file drawn live with SVG, canvas or Three.js. There is no build step.
+
+**Live:** https://clarkngo.github.io/animation-styles/
+
+| Prototype | Style | Built from |
+|---|---|---|
+| [Style lab](style-lab/) | All 17 styles | One agent loop drawn seventeen ways |
+| [Woodblock markets](woodblock-markets/) | Wood block print | GJR-GARCH(1,1)-t volatility and 1% VaR breaches, 1990–2026 (garch-market-risk) |
+| [Shadow theater of incidents](shadow-theater/) | Shadow puppetry | Ukraine 2015, Stuxnet, NotPetya/Maersk, Colonial Pipeline, with Kokoro narration |
+| [The Last Lithoi · opening](lithoi-opening/) | Japanese anime | A 54-second cel-anime OP following the project-lithos art bible |
+| [Rally comics](rally-comics/) | Comic book | Ball flights from volleyball-cv `tracks.csv` |
+| [Mo and Harney](rubber-hose-harness/) | Rubber hose cartoon | Model + Harness = Agent (the-harness-era) |
+| [Prompt injection escape room](escape-room/) | Dark pixel grunge | agent-poison scenarios and no-defense attack success rates |
+| [Voxel port twin](voxel-port/) | 3D voxel art | A container terminal digital twin (ai440, maritime) |
+| [Felt office hours](felt-office-hours/) | Felt puppet | AI 410 start-here FAQs, with Kokoro voices |
+| [Clay dim sum](clay-dim-sum/) | Stop motion clay | wok-and-talk's dim sum restaurant phrases |
+
+## Run locally
+
+```bash
+python3 -m http.server 8000
+```
+
+Then open http://localhost:8000/. The Woodblock and Rally pages fetch JSON or CSV files, so open them through a server, not with `file://`.
+
+## Audio
+
+The narration in `shadow-theater/audio/` and `felt-office-hours/audio/` was generated with [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) at speed 1.05: `am_michael` for the narrator, `af_bella` for Pip and `am_fenrir` for Moss. If a clip fails to load, the pages fall back to timed captions.

@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shadow theater of incidents</title>
+<meta name="claude:search" content="Four real industrial cyber incidents told as short narrated shadow-puppet plays: the 2015 Ukraine grid attack, Stuxnet, NotPetya at Maersk, and the Colonial Pipeline ransomware. Black silhouettes on rods move across a lamp-lit paper screen, scene by scene, each ending with the lesson for operators.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&family=IM+Fell+English+SC&family=Alegreya+Sans:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#1a0f0a;--wood:#3a2214;--ink:#f6e7cf;--lamp:#f2b04f;--mute:#cbb59a;--red:#b83a1e}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:17px/1.6 'Alegreya Sans',system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(18px,3vw,36px) max(5vw,16px);max-width:1200px;margin:0 auto}
+.home{color:var(--mute);font-size:14px;text-decoration:none}
+h1{font:400 clamp(34px,5vw,52px)/1.05 'IM Fell English SC',serif;margin:6px 0 6px}
+.lede{margin:0;color:var(--mute);max-width:64ch}
+.theater{background:linear-gradient(#4a2b18,#2a170c);padding:clamp(10px,2vw,22px);border-radius:6px;box-shadow:inset 0 0 0 3px #6b4324,0 30px 60px -30px #000}
+.screen{position:relative;aspect-ratio:16/9;overflow:hidden;border-radius:2px;background:radial-gradient(ellipse at 50% 42%,#ffe3a6 0%,#f2b04f 45%,#a0481a 100%)}
+.screen svg{position:absolute;inset:0;width:100%;height:100%}
+.flick{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 40%,transparent 40%,#5a1e08 100%);animation:fl 3.2s infinite steps(1);pointer-events:none}
+@keyframes fl{0%{opacity:.55}13%{opacity:.62}27%{opacity:.5}52%{opacity:.6}71%{opacity:.53}88%{opacity:.58}}
+.cap{min-height:5.2em;margin:14px 2px 0;font:400 clamp(18px,2.2vw,22px)/1.45 'IM Fell English',serif}
+.cap b{font-family:'IM Fell English SC',serif;font-weight:400;color:var(--lamp)}
+.ctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:10px}
+button{font:700 15px 'Alegreya Sans',sans-serif;min-height:44px;padding:0 16px;border-radius:6px;border:1px solid #6b4324;background:#2a170c;color:var(--ink);cursor:pointer}
+button.on{background:var(--lamp);color:#2a170c;border-color:var(--lamp)}
+button:focus-visible{outline:3px solid var(--lamp);outline-offset:2px}
+.dots{display:flex;gap:6px;margin-left:auto}
+.dots i{width:12px;height:12px;border-radius:50%;background:#6b4324}
+.dots i.on{background:var(--lamp)}
+.plays{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+.plays button{text-align:left;height:auto;padding:14px 16px;display:block;border-radius:8px}
+.plays button b{display:block;font:400 22px/1.15 'IM Fell English SC',serif}
+.plays button span{display:block;color:var(--mute);font-weight:400;font-size:15px;margin-top:4px}
+.plays button.on span{color:#4a2b18}
+h2{font:400 28px/1.1 'IM Fell English SC',serif;margin:0 0 12px}
+.lesson{border-left:4px solid var(--lamp);padding:4px 0 4px 16px;margin:0;max-width:70ch}
+.src{font-size:14px;color:var(--mute)}
+.src a{color:var(--lamp)}
+.p{transition:transform 1.6s cubic-bezier(.3,.7,.3,1),opacity 1.2s}
+.bob{animation:bob 2.4s ease-in-out infinite}
+.wob{animation:wob .5s ease-in-out infinite}
+.wig{animation:wig 1.1s ease-in-out infinite}
+.blink{animation:blink 1s steps(1) infinite}
+@keyframes bob{50%{transform:translateY(-6px) rotate(-1.5deg)}}
+@keyframes wob{25%{transform:rotate(2deg)}75%{transform:rotate(-2deg)}}
+@keyframes wig{50%{transform:rotate(9deg)}}
+@keyframes blink{50%{opacity:0}}
+.bob,.wob,.wig{transform-box:fill-box;transform-origin:50% 100%}
+@media(prefers-reduced-motion:reduce){.bob,.wob,.wig,.blink,.flick{animation:none}.p{transition:none}}
+</style>
+</head>
+<body>
+<section class="band">
+  <a class="home" href="../">← Animation styles</a>
+  <h1>Shadow theater of incidents</h1>
+  <p class="lede">Four real attacks on industrial systems, each told as a five-scene shadow play with a narrator. Every fact comes from public incident reports, listed under each play.</p>
+</section>
+<section class="band" style="padding-top:0">
+  <div class="theater"><div class="screen" id="screen"><svg viewBox="0 0 800 450" id="stage" aria-hidden="true"></svg><div class="flick"></div></div></div>
+  <p class="cap" id="cap" aria-live="polite"></p>
+  <div class="ctl">
+    <button id="play" class="on">Play</button>
+    <button id="prev" aria-label="Previous scene">← Scene</button>
+    <button id="next" aria-label="Next scene">Scene →</button>
+    <button id="snd" aria-pressed="true">Narration on</button>
+    <div class="dots" id="dots" aria-hidden="true"></div>
+  </div>
+</section>
+<section class="band">
+  <h2>Choose a play</h2>
+  <div class="plays" id="plays"></div>
+</section>
+<section class="band" id="after"></section>
+<script>
+{
+const L='#140d08';
+const rod=(x,y,h=450)=>`<path d="M${x} ${y}L${x+6} ${h}" stroke="${L}" stroke-width="1.6"/>`;
+const PROPS={
+ house:(o)=>`<path d="M0 0v-60l40-34 40 34v60z" fill="${L}"/>`+(o.dark?'':`<rect x="14" y="-44" width="14" height="16" fill="#ffe3a6"/><rect x="52" y="-44" width="14" height="16" fill="#ffe3a6"/><rect x="33" y="-24" width="14" height="24" fill="#f8c56b"/>`)+`<rect x="58" y="-100" width="10" height="26" fill="${L}"/>`,
+ pylon:()=>`<path d="M-24 0L-6 -150h12L24 0h-8L0 -120 -16 0z" fill="${L}"/><path d="M-40 -130h80v6h-80zM-30 -100h60v6h-60z" fill="${L}"/><path d="M-10 -40h20M-14 -80h28" stroke="${L}" stroke-width="4"/>`,
+ wires:()=>`<path d="M-400 -128q200 40 400 0t400 0M-400 -98q200 40 400 0t400 0" fill="none" stroke="${L}" stroke-width="2"/>`,
+ desk:(o)=>`<rect x="-70" y="-60" width="140" height="10" fill="${L}"/><path d="M-60 -50v50h8v-50M52 -50v50h8v-50" fill="${L}"/><rect x="-46" y="-130" width="92" height="64" rx="4" fill="${L}"/><rect x="-38" y="-122" width="76" height="48" fill="${o.screen||'#ffe3a6'}"/>`+(o.cursor?`<path class="wig" d="M${o.cursor} -110l12 10-6 1 4 8-3 1-4-8-5 4z" fill="${L}"/>`:'')+`<rect x="-6" y="-66" width="12" height="8" fill="${L}"/>`,
+ person:(o)=>`<g class="${o.anim||'bob'}"><circle cx="0" cy="-118" r="16" fill="${L}"/><path d="M-6 -134q14-14 26 2l-6 2z" fill="${L}"/><path d="M-22 -100q22-10 44 0l6 60h-56z" fill="${L}"/><path d="M-18 -40l-6 40h10l8-36h12l8 36h10l-6-40z" fill="${L}"/><path d="M20 -94l${o.reach?40:22} ${o.reach?-20:30}" stroke="${L}" stroke-width="9" stroke-linecap="round"/><circle cx="-5" cy="-121" r="2.6" fill="#ffe3a6"/></g>`+rod(0,-90)+rod(o.reach?60:42,o.reach?-114:-64),
+ hood:(o)=>`<g class="bob"><path d="M-26 0l6-96q20-30 40 0l6 96z" fill="${L}"/><path d="M-14 -110q14-34 28 0q-4 22-14 22t-14-22z" fill="${L}"/><circle cx="-5" cy="-104" r="2" fill="#ffe3a6"/><circle cx="5" cy="-104" r="2" fill="#ffe3a6"/></g>`+rod(0,-60),
+ serpent:(o)=>{let s='';for(let i=0;i<9;i++){const r=14-i;s+=`<g class="wig" style="animation-delay:-${i*.12}s"><circle cx="${-i*22}" cy="0" r="${r}" fill="${L}"/><circle cx="${-i*22}" cy="0" r="${Math.max(2,r/3)}" fill="#f2b04f"/></g>`}return s+`<path d="M8 -10l26 6-26 10z" fill="${L}"/><circle cx="10" cy="-4" r="2.4" fill="#ffe3a6"/>`+rod(-60,10)},
+ envelope:()=>`<g class="bob"><rect x="-30" y="-20" width="60" height="40" fill="${L}"/><path d="M-26 -16l26 20 26-20" fill="none" stroke="#f2b04f" stroke-width="3"/><circle cx="18" cy="10" r="5" fill="#f2b04f"/></g>`+rod(0,20),
+ breaker:(o)=>`<rect x="-26" y="-90" width="52" height="90" fill="${L}"/><rect x="-14" y="-78" width="28" height="44" fill="#a0481a"/><rect x="-8" y="${o.open?-46:-74}" width="16" height="12" fill="${L}"/><circle cx="0" cy="-16" r="6" fill="${o.open?'#a0481a':'#ffe3a6'}"/>`,
+ phone:()=>`<g class="wob"><path d="M-30 0v-30q0-18 30-18t30 18v30z" fill="${L}"/><rect x="-36" y="-58" width="72" height="14" rx="7" fill="${L}"/><circle cx="0" cy="-16" r="9" fill="#f2b04f"/></g><path class="blink" d="M38 -60l12-10M40 -44h16M-38 -60l-12-10M-40 -44h-16" stroke="${L}" stroke-width="3"/>`,
+ lantern:()=>`<g class="bob"><circle cx="0" cy="-118" r="15" fill="${L}"/><path d="M-20 -100q20-10 40 0l6 58h-52z" fill="${L}"/><path d="M-16 -42l-10 42h10l10-36 10 36h10l-10-42z" fill="${L}"/><path d="M20 -92l26 24v16" stroke="${L}" stroke-width="8" stroke-linecap="round"/><rect x="38" y="-56" width="18" height="24" fill="${L}"/><rect x="42" y="-52" width="10" height="16" fill="#fff2c4"/></g>`+rod(0,-90),
+ centrifuge:(o)=>`<g class="${o.wob?'wob':''}" style="animation-delay:-${(o.i||0)*.13}s"><rect x="-12" y="-170" width="24" height="170" rx="10" fill="${L}"/>${[1,2,3,4,5].map(k=>`<rect x="-8" y="${-170+k*26}" width="16" height="4" fill="#f2b04f"/>`).join('')}</g>`,
+ plc:(o)=>`<rect x="-40" y="-70" width="80" height="70" fill="${L}"/>${[0,1,2,3].map(k=>`<rect x="${-32+k*18}" y="-60" width="10" height="30" fill="#a0481a"/>`).join('')}<circle cx="-24" cy="-14" r="4" fill="${o.bad?'#b83a1e':'#ffe3a6'}" class="${o.bad?'blink':''}"/><circle cx="-10" cy="-14" r="4" fill="#ffe3a6"/>`,
+ usb:()=>`<g class="bob"><rect x="-12" y="-46" width="24" height="46" rx="4" fill="${L}"/><rect x="-8" y="-62" width="16" height="16" fill="${L}"/><rect x="-5" y="-58" width="4" height="4" fill="#f2b04f"/><rect x="1" y="-58" width="4" height="4" fill="#f2b04f"/></g>`+rod(0,0),
+ mask:()=>`<g class="bob"><path d="M-40 -60q40-26 80 0q0 50-40 64q-40-14-40-64z" fill="${L}"/><path d="M-26 -42q8-8 16 0q-8 6-16 0zM10 -42q8-8 16 0q-8 6-16 0z" fill="#ffe3a6"/><path d="M-16 -16q16 14 32 0" stroke="#ffe3a6" stroke-width="4" fill="none"/></g>`+rod(0,4),
+ wave:(o)=>`<rect x="-60" y="-40" width="120" height="40" fill="${L}"/><path d="M-52 -20q13-${o.wild?18:6} 26 0t26 0 26 0 26 0" fill="none" stroke="${o.wild?'#b83a1e':'#ffe3a6'}" stroke-width="3"/>`,
+ ship:(o)=>`<path d="M-170 -20h340l-30 40h-290z" fill="${L}"/><path d="M110 -20v-50h40v50z" fill="${L}"/><rect x="118" y="-62" width="8" height="8" fill="#ffe3a6"/>`+[0,1,2].map(r=>[0,1,2,3,4,5,6].map(c=>`<rect x="${-150+c*36}" y="${-42-r*22}" width="32" height="18" fill="${L}"/><rect x="${-146+c*36}" y="${-38-r*22}" width="2" height="10" fill="#f2b04f"/>`).join('')).join(''),
+ crane:(o)=>`<path d="M-50 0v-180h10v180zM40 0v-180h10v180z" fill="${L}"/><path d="M-90 -190h220v14h-220z" fill="${L}"/><path d="M-40 -60l80-110M-40 -170l80 110" stroke="${L}" stroke-width="4"/><path d="M${o.x2||60} -176v${o.idle?40:90}" stroke="${L}" stroke-width="2"/><rect x="${(o.x2||60)-18}" y="${o.idle?-136:-86}" width="36" height="16" fill="${L}"/>`,
+ truck:()=>`<rect x="-70" y="-50" width="100" height="40" fill="${L}"/><path d="M32 -40h26l14 18v12h-40z" fill="${L}"/><rect x="40" y="-36" width="14" height="10" fill="#ffe3a6"/><circle cx="-50" cy="-8" r="9" fill="${L}"/><circle cx="-26" cy="-8" r="9" fill="${L}"/><circle cx="52" cy="-8" r="9" fill="${L}"/>`,
+ rack:(o)=>`<rect x="-34" y="-150" width="68" height="150" fill="${L}"/>${[0,1,2,3,4,5,6,7].map(k=>`<rect x="-26" y="${-142+k*18}" width="52" height="12" fill="#2a170c"/><circle cx="18" cy="${-136+k*18}" r="2.6" fill="${o.dead?'#2a170c':k%3?'#ffe3a6':'#f2b04f'}" class="${o.dead?'':'blink'}" style="animation-delay:-${k*.3}s"/>`).join('')}`,
+ plane:()=>`<g class="bob"><path d="M-90 0q10-14 40-14h90l30-30h16l-16 30h30q10 0 10 7t-10 7h-170q-20 0-20 0z" fill="${L}"/><path d="M-10 -10l-30 30h16l40-30z" fill="${L}"/>${[0,1,2,3,4].map(k=>`<circle cx="${-40+k*18}" cy="-6" r="3" fill="#ffe3a6"/>`).join('')}</g>`+rod(0,10),
+ box:()=>`<rect x="-26" y="-36" width="52" height="36" fill="${L}"/><circle cx="12" cy="-18" r="3" fill="#ffe3a6"/>`,
+ pipe:()=>`<rect x="-400" y="-34" width="800" height="24" fill="${L}"/>${[-300,-100,100,300].map(x=>`<rect x="${x}" y="-40" width="10" height="36" fill="${L}"/>`).join('')}`,
+ valve:(o)=>`<g class="${o.turn?'wob':''}"><circle cx="0" cy="-80" r="26" fill="${L}"/><circle cx="0" cy="-80" r="18" fill="#f2b04f"/><path d="M-18 -80h36M0 -98v36" stroke="${L}" stroke-width="5"/></g><rect x="-5" y="-56" width="10" height="34" fill="${L}"/>`,
+ tank:()=>`<path d="M-60 0v-90q60-30 120 0v90z" fill="${L}"/><path d="M-40 -60h80M-40 -40h80" stroke="#a0481a" stroke-width="3"/>`,
+ pump:(o)=>`<rect x="-22" y="-90" width="44" height="90" fill="${L}"/><rect x="-14" y="-80" width="28" height="22" fill="${o.empty?'#a0481a':'#ffe3a6'}"/><path d="M22 -70q20 0 20 30v20" stroke="${L}" stroke-width="5" fill="none"/>`+(o.empty?`<path d="M-30 -120h60v18h-60z" fill="${L}"/><text x="0" y="-106" text-anchor="middle" font-size="11" fill="#f2b04f" font-family="Alegreya Sans" font-weight="700">NO GAS</text>`:''),
+ coin:()=>`<g class="bob"><circle r="26" fill="${L}"/><circle r="19" fill="none" stroke="#f2b04f" stroke-width="3"/><text y="9" text-anchor="middle" font-size="26" font-family="Alegreya Sans" font-weight="700" fill="#f2b04f">₿</text></g>`+rod(0,26),
+ key:(o)=>`<g class="bob"><circle cx="-30" cy="0" r="18" fill="${L}"/><circle cx="-30" cy="0" r="8" fill="#f2b04f"/><path d="M-12 -5h56v10h-8v12h-8v-12h-8v8h-8v-8h-24z" fill="${L}"/></g>`+rod(-30,18),
+ sun:()=>`<circle r="38" fill="#fff2c4" opacity=".7"/>`,
+ board:()=>`<rect x="-60" y="-140" width="120" height="80" fill="${L}"/><path d="M-50 -126h60M-50 -112h80M-50 -98h40M-50 -84h70" stroke="#ffe3a6" stroke-width="3"/><path d="M-50 -60l-10 60M50 -60l10 60" stroke="${L}" stroke-width="6"/>`
+};
+const PLAYS=[
+ {id:'ukraine-2015',title:'The grid goes dark',when:'Ukraine · 23 December 2015',lesson:'If the remote path is the only way to run the grid, plan for the day it is taken. Guard the VPN into control systems as tightly as the breakers themselves.',
+  src:[['E-ISAC and SANS ICS, Analysis of the Cyber Attack on the Ukrainian Power Grid (2016)','https://www.nerc.com/pa/CI/ESISAC/Documents/E-ISAC_SANS_Ukraine_DUC_18Mar2016.pdf'],['CISA alert IR-ALERT-H-16-056-01','https://www.cisa.gov/news-events/ics-alerts/ir-alert-h-16-056-01']],
+  scenes:[
+  {t:'December 23rd, 2015, western Ukraine. The short winter day is fading. In three regional power companies, dispatchers watch their control screens.',p:[['wires',400,390],['pylon',150,390],['pylon',650,390],['house',260,390],['house',420,390,{}],['desk',620,390],['person',560,390]]},
+  {t:'Months earlier, emails with poisoned Office attachments carried BlackEnergy malware into the companies’ office networks. From there, the attackers collected passwords, including the ones for the VPN into the control systems.',p:[['envelope',220,200],['hood',120,390],['serpent',560,330],['desk',640,390]]},
+  {t:'At about half past three in the afternoon, an operator watched his own cursor move across the screen. Someone else was driving it, opening breakers one substation after another.',p:[['desk',300,390,{cursor:-10}],['person',220,390,{anim:'wob'}],['breaker',500,390,{open:1}],['breaker',580,390,{open:1}],['breaker',660,390,{open:0}]]},
+  {t:'About 225,000 customers lost power, some for up to six hours. The attackers also flooded call centres with fake calls, overwrote firmware on serial-to-Ethernet converters, and wiped computers with KillDisk.',p:[['wires',400,390],['pylon',120,390],['house',230,390,{dark:1}],['house',370,390,{dark:1}],['house',510,390,{dark:1}],['phone',680,390]]},
+  {t:'Engineers drove out to the substations and closed the breakers by hand. Power came back that evening, but the control systems needed months of repair.',p:[['lantern',240,390],['breaker',420,390,{open:0}],['house',560,390],['house',680,390]]}]},
+ {id:'stuxnet',title:'The centrifuges that lied',when:'Natanz, Iran · 2009–2010',lesson:'A control system can lie to the people watching it. Check the physics as well as the screens, and treat removable media as a network connection.',
+  src:[['Symantec, W32.Stuxnet Dossier (2011)','https://docs.broadcom.com/doc/security-response-w32-stuxnet-dossier-11-en'],['Ralph Langner, To Kill a Centrifuge (2013)','https://www.langner.com/wp-content/uploads/2017/03/to-kill-a-centrifuge.pdf']],
+  scenes:[
+  {t:'Natanz, Iran. In an underground hall, long rows of centrifuges spin uranium gas at enormous speed. Siemens controllers hold each motor at exactly the right frequency.',p:[...[0,1,2,3,4,5,6].map(i=>['centrifuge',300+i*50,390,{i}]),['plc',150,390]]},
+  {t:'The plant was air-gapped, with no connection to the internet. The worm later named Stuxnet is believed to have arrived on a USB drive, using a flaw in how Windows displays shortcut icons.',p:[['person',260,390,{reach:1}],['usb',330,260],['desk',560,390]]},
+  {t:'Inside, it looked for one exact setup: Siemens Step 7 software, S7 controllers, and particular frequency converters driving the motors. On any other machine it stayed quiet.',p:[['serpent',420,300],['desk',180,390],['plc',620,390]]},
+  {t:'Then it changed the motor speeds, up to 1,410 hertz, down to 2, and back again, stressing the spinning rotors. All the while it replayed recorded normal readings to the operators’ screens.',p:[...[0,1,2,3,4].map(i=>['centrifuge',420+i*50,390,{i,wob:1}]),['wave',190,300,{}],['mask',190,200],['plc',330,390,{bad:1}]]},
+  {t:'Stuxnet was discovered in 2010. It used four previously unknown Windows flaws, and it changed how the world thinks about attacks on physical machines.',p:[['serpent',520,250],...[0,1,2].map(i=>['centrifuge',160+i*50,390,{i}])]}]},
+ {id:'notpetya-maersk',title:'Ten days to rebuild a shipping line',when:'Maersk · 27 June 2017',lesson:'Test your recovery as if every online copy is gone. Maersk’s network came back from one domain controller that happened to be offline.',
+  src:[['Andy Greenberg, The Untold Story of NotPetya, WIRED (2018)','https://www.wired.com/story/notpetya-cyberattack-ukraine-russia-code-crashed-the-world/'],['A.P. Moller-Maersk, Interim Report Q2 2017','https://www.maersk.com/news/articles/2017/08/16/maersk-interim-report-q2-2017']],
+  scenes:[
+  {t:'June 27th, 2017. A routine update goes out from M.E.Doc, an accounting program that many companies doing business in Ukraine must use.',p:[['box',300,330],['desk',480,390],['person',400,390]]},
+  {t:'The update carried NotPetya. It looked like ransomware, but paying could not bring the files back. It was built to destroy, and it spread on its own using stolen passwords and the EternalBlue exploit.',p:[['serpent',460,280],['rack',180,390,{}],['rack',260,390,{dead:1}],['rack',620,390,{dead:1}]]},
+  {t:'At Maersk, the world’s largest container shipping company, screens went black within minutes. Port terminals stopped, trucks queued at the gates, and staff went back to paper and whiteboards.',p:[['ship',260,380],['crane',560,390,{idle:1}],['truck',700,390],['board',460,390]]},
+  {t:'Every online domain controller was wiped, except one. In Ghana, a power cut had knocked it offline before the malware arrived. That one machine was flown to the UK to rebuild the network.',p:[['rack',160,390,{}],['plane',480,170],['box',480,230]]},
+  {t:'In about ten days, Maersk reinstalled roughly four thousand servers and forty-five thousand PCs. The company put its losses at 250 to 300 million dollars.',p:[['rack',260,390,{}],['rack',340,390,{}],['rack',420,390,{}],['ship',620,380],['crane',560,390,{}]]}]},
+ {id:'colonial-2021',title:'One password, one pipeline',when:'Colonial Pipeline · 7 May 2021',lesson:'Retire old accounts, require multi-factor sign-in on every remote path, and know which operations stop when business IT does.',
+  src:[['Joseph Blount, testimony to the US Senate (8 June 2021)','https://www.hsgac.senate.gov/wp-content/uploads/imo/media/doc/Testimony-Blount-2021-06-08.pdf'],['US DOJ, recovery of ransom (7 June 2021)','https://www.justice.gov/opa/pr/department-justice-seizes-23-million-cryptocurrency-paid-ransomware-extortionists-darkside']],
+  scenes:[
+  {t:'May 7th, 2021. Colonial Pipeline carries about 45 percent of the fuel used on the US East Coast, through 5,500 miles of pipe from Texas to New York Harbor.',p:[['pipe',400,390],['tank',150,390],['valve',420,370,{}],['pump',660,390,{}]]},
+  {t:'Attackers from the DarkSide ransomware group got in through an old VPN account. Its password had turned up among leaked credentials, and the account had no multi-factor authentication.',p:[['key',300,220],['hood',180,390],['desk',560,390]]},
+  {t:'The ransomware hit business IT, including billing. The pipeline’s controls were not encrypted, but unsure how far the attack had spread, Colonial shut the whole pipeline down.',p:[['pipe',400,390],['valve',420,370,{turn:1}],['person',300,390,{reach:1}],['rack',640,390,{dead:1}]]},
+  {t:'For six days the fuel stopped. Panic buying emptied gas stations across the Southeast. Colonial paid a ransom of 75 bitcoin, about 4.4 million dollars.',p:[['pump',220,390,{empty:1}],['pump',320,390,{empty:1}],['truck',500,390],['coin',660,220]]},
+  {t:'A month later the US Justice Department seized back about 2.3 million dollars of the ransom from the attackers’ wallet.',p:[['coin',300,220],['person',480,390,{reach:1}],['pipe',400,390]]}]}
+];
+const $=id=>document.getElementById(id);
+let play=0,scene=0,playing=false,sound=true,timer=null;const audio=new Audio();
+function render(){const P=PLAYS[play],S=P.scenes[scene];const stage=$('stage');
+ stage.innerHTML=`<path d="M0 420V330q80-50 170-20t160-10 170 10 150-30 150 20V420z" fill="${L}" opacity=".14"/><path d="M0 420V370q120-30 260-6t280-4 260-10V420z" fill="${L}" opacity=".22"/><g id="set" transform="translate(400 420) scale(1.22) translate(-400 -420)">${S.p.map(([k,x,y,o={}],i)=>{const from=x<400?-260:260;return`<g class="p" data-x="${x}" data-y="${y}" style="transform:translate(${x+from}px,${y}px);opacity:0">${PROPS[k](o)}</g>`}).join('')}</g><rect x="0" y="420" width="800" height="30" fill="${L}" opacity=".9"/>`;
+ requestAnimationFrame(()=>requestAnimationFrame(()=>stage.querySelectorAll('.p').forEach((g,i)=>{g.style.transitionDelay=(i*.18)+'s';g.style.transform=`translate(${g.dataset.x}px,${g.dataset.y}px)`;g.style.opacity=1})));
+ $('cap').innerHTML=`<b>${P.title}.</b> ${S.t}`;
+ $('dots').innerHTML=P.scenes.map((_,i)=>`<i class="${i===scene?'on':''}"></i>`).join('');
+ document.querySelectorAll('.plays button').forEach((b,i)=>b.classList.toggle('on',i===play));
+ if(location.hash!=='#'+P.id)history.replaceState(null,'','#'+P.id);
+ if(playing)speak()}
+function after(){const P=PLAYS[play];$('after').innerHTML=`<h2>The lesson</h2><p class="lesson">${P.lesson}</p><p class="src">Sources: ${P.src.map(([t,u])=>`<a href="${u}">${t}</a>`).join(' · ')}</p>`}
+function next(auto){clearTimeout(timer);if(scene<PLAYS[play].scenes.length-1){scene++;render()}else if(auto){setPlaying(false)}}
+function speak(){clearTimeout(timer);audio.pause();const S=PLAYS[play].scenes[scene];const fallback=()=>{timer=setTimeout(()=>next(true),Math.max(5000,S.t.length*62))};
+ if(!sound)return fallback();audio.src=`audio/${PLAYS[play].id}-${scene+1}.mp3`;audio.onended=()=>{timer=setTimeout(()=>next(true),900)};audio.play().catch(fallback);audio.onerror=fallback}
+function setPlaying(p){playing=p;$('play').textContent=p?'Pause':'Play';$('play').classList.toggle('on',!p);if(p)speak();else{clearTimeout(timer);audio.pause()}}
+$('play').onclick=()=>{if(!playing&&scene===PLAYS[play].scenes.length-1){scene=0;render()}setPlaying(!playing)};
+$('next').onclick=()=>{next(false)};
+$('prev').onclick=()=>{clearTimeout(timer);if(scene>0){scene--;render()}};
+$('snd').onclick=()=>{sound=!sound;$('snd').textContent=sound?'Narration on':'Narration off';$('snd').setAttribute('aria-pressed',sound);if(!sound)audio.pause();if(playing)speak()};
+$('plays').innerHTML=PLAYS.map((p,i)=>`<button data-i="${i}"><b>${p.title}</b><span>${p.when}</span></button>`).join('');
+$('plays').onclick=e=>{const b=e.target.closest('button');if(!b)return;play=+b.dataset.i;scene=0;after();render();$('screen').scrollIntoView({behavior:'smooth',block:'center'})};
+addEventListener('keydown',e=>{if(e.key==='ArrowRight')next(false);if(e.key==='ArrowLeft')$('prev').click()});
+function fromHash(){const i=PLAYS.findIndex(p=>'#'+p.id===location.hash);play=i<0?0:i;scene=0;after();render()}
+addEventListener('hashchange',()=>{if(location.hash!=='#'+PLAYS[play].id)fromHash()});
+fromHash();
+window.SHADOW_PLAYS=PLAYS;
+}
+</script>
+</body>
+</html>

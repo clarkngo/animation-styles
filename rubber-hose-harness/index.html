@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mo and Harney</title>
+<meta name="claude:search" content="A short 1930s rubber-hose cartoon about AI agents: Mo the Model is brilliant and forgetful, and Harney the Harness supplies memory, tools, a step budget and a sandbox. Five gags with title cards, sepia film grain and a bouncy synthesized score explain the idea that an agent is a model plus a harness.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Limelight&family=Bowlby+One+SC&family=Old+Standard+TT:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#efe0bd;--ink:#141210;--mute:#5b4f3c;--red:#a63a24}
+:root[data-theme=dark]{color-scheme:dark;--bg:#1a1611;--ink:#efe0bd;--mute:#bba98a}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#1a1611;--ink:#efe0bd;--mute:#bba98a}}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:17px/1.6 'Old Standard TT',Georgia,serif;overflow-x:clip}
+.band{padding:clamp(18px,3vw,36px) max(5vw,16px);max-width:1200px;margin:0 auto}
+.home{color:var(--mute);font-size:14px}
+h1{font:400 clamp(36px,6vw,60px)/1.02 Limelight,serif;margin:6px 0 4px}
+.lede{margin:0;max-width:62ch;color:var(--mute)}
+.film{background:#141210;padding:14px 26px;border-radius:6px;position:relative}
+.film::before,.film::after{content:'';position:absolute;top:0;bottom:0;width:12px;background:repeating-linear-gradient(#141210 0 10px,#efe0bd 10px 18px,#141210 18px 28px);opacity:.5}
+.film::before{left:6px}.film::after{right:6px}
+.screen{position:relative;aspect-ratio:4/3;overflow:hidden;background:#e8d7b0;border-radius:3px}
+.screen svg{position:absolute;inset:0;width:100%;height:100%}
+.grain{position:absolute;inset:0;pointer-events:none;background-image:radial-gradient(#0003 1px,transparent 1px);background-size:5px 5px;mix-blend-mode:multiply;animation:gr .2s steps(2) infinite}
+@keyframes gr{50%{background-position:2px 3px}}
+.ctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px}
+button{font:700 16px 'Old Standard TT',serif;min-height:44px;padding:0 18px;border-radius:22px;border:2px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer}
+button.on{background:var(--ink);color:var(--bg)}
+button:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button{border-radius:6px;font-size:15px}
+h2{font:400 30px/1.1 Limelight,serif;margin:0 0 12px}
+.eq{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px}
+.eq div{border:2px solid var(--ink);border-radius:10px;padding:12px 14px}
+.eq b{font:400 22px Limelight,serif;display:block}
+.eq p{margin:4px 0 0}
+@media(prefers-reduced-motion:reduce){.grain{animation:none}}
+</style>
+</head>
+<body>
+<section class="band">
+  <a class="home" href="../">← Animation styles</a>
+  <h1>Mo and Harney in “Don’t Delete Prod”</h1>
+  <p class="lede">A rubber-hose cartoon for <i>The Harness Era</i>. Mo the Model is brilliant and forgets everything. Harney the Harness brings the notebook, the toolbox, the brake and the glass box. Together they make an agent.</p>
+</section>
+<section class="band" style="padding-top:0">
+  <div class="film"><div class="screen"><svg id="sv" viewBox="0 0 800 600" aria-label="Cartoon"></svg><div class="grain"></div></div></div>
+  <div class="ctl">
+    <button id="play" class="on">Play the picture</button>
+    <button id="music" aria-pressed="false">Music off</button>
+    <div class="chips" id="chips"></div>
+  </div>
+</section>
+<section class="band">
+  <h2>What each gag teaches</h2>
+  <div class="eq">
+    <div><b>Memory</b><p>A model forgets when the chat ends. The harness keeps notes and feeds the right ones back in.</p></div>
+    <div><b>Tools</b><p>Saying “I’ll look it up” is not looking it up. The harness runs the real call and returns the result.</p></div>
+    <div><b>Brakes</b><p>A loop that can always take one more step needs a step budget, and someone who pulls the lever.</p></div>
+    <div><b>Sandbox</b><p>Dangerous actions run inside a box and wait for a person’s approval.</p></div>
+  </div>
+</section>
+<script>
+{
+const K='#141210',P='#f5ead0',R='#a63a24';
+const sv=document.getElementById('sv');
+const SC=[
+ {card:'Mo the Model',sub:'can talk about anything',d:7},
+ {card:'Gag 1 · Memory',sub:'What did we decide yesterday?',d:8},
+ {card:'Gag 2 · Tools',sub:'“I’ll go look that up!”',d:8},
+ {card:'Gag 3 · Brakes',sub:'Let it cook…',d:8},
+ {card:'Gag 4 · Sandbox',sub:'Please don’t delete prod',d:9},
+ {card:'Model + Harness',sub:'= Agent',d:6}];
+const CARD=2.6;const START=[];let acc=0;SC.forEach(s=>{START.push(acc);acc+=CARD+s.d});const TOTAL=acc;
+const cl=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),ease=t=>t<.5?2*t*t:1-((-2*t+2)**2)/2;
+const beat=t=>Math.abs(Math.sin(t*Math.PI*2));
+function hose(x1,y1,x2,y2,bend,w=7){const mx=(x1+x2)/2+bend,my=(y1+y2)/2-Math.abs(bend)*.3;return`<path d="M${x1} ${y1}Q${mx} ${my} ${x2} ${y2}" stroke="${K}" stroke-width="${w}" fill="none" stroke-linecap="round"/>`}
+function glove(x,y,r=11){return`<g><circle cx="${x}" cy="${y}" r="${r}" fill="#fff" stroke="${K}" stroke-width="3"/><path d="M${x-r*.6} ${y-r*.4}h${r*.5}M${x-r*.6} ${y}h${r*.5}" stroke="${K}" stroke-width="1.5"/></g>`}
+function shoe(x,y,dir=1){return`<ellipse cx="${x+dir*8}" cy="${y}" rx="17" ry="9" fill="${K}"/><ellipse cx="${x+dir*12}" cy="${y-3}" rx="5" ry="2.5" fill="#fff" opacity=".6"/>`}
+function pieEye(x,y,lx,ly,sz=1,shut=false){if(shut)return`<path d="M${x-8*sz} ${y}q${8*sz} 6 ${16*sz} 0" stroke="${K}" stroke-width="3" fill="none"/>`;return`<ellipse cx="${x}" cy="${y}" rx="${8*sz}" ry="${12*sz}" fill="#fff" stroke="${K}" stroke-width="2.5"/><path d="M${x+lx} ${y+ly-6*sz}a${5*sz} ${7*sz} 0 1 0 .1 0z" fill="${K}"/><path d="M${x+lx} ${y+ly-6*sz}l${3*sz} ${4*sz}-${4*sz} 1z" fill="#fff"/>`}
+// Mo: bean body, white face, pie eyes, little bulb on top
+function mo(o){const{x,y,t,sq=0,arms='swing',mouth='grin',look=[0,0],bulb=false,legs='bounce',eyes='open'}=o;const b=o.still?0:beat(t*2)*.08+sq;const sx=1+b,sy=1-b;
+ let g=`<g transform="translate(${x} ${y}) scale(${sx.toFixed(3)} ${sy.toFixed(3)})">`;
+ const lp=legs==='run'?Math.sin(t*22)*22:legs==='bounce'?Math.sin(t*Math.PI*4)*6:0;
+ g+=hose(-14,-20,-18-lp,32,-10)+hose(14,-20,18+lp,32,10)+shoe(-20-lp,36,-1)+shoe(20+lp,36,1);
+ const sw=Math.sin(t*Math.PI*4)*14;let al,ar;
+ if(arms==='up'){al=[-60,-130];ar=[60,-130]}else if(arms==='shrug'){al=[-58,-78];ar=[58,-78]}else if(arms==='reach'){al=[-50,-50];ar=[88,-92]}else if(arms==='down'){al=[-44,-6];ar=[44,-6]}else{al=[-56,-70+sw];ar=[56,-70-sw]}
+ g+=`<ellipse cx="0" cy="-48" rx="34" ry="40" fill="${K}"/>`;
+ g+=hose(-26,-62,al[0],al[1],-16)+hose(26,-62,ar[0],ar[1],16)+glove(al[0],al[1])+glove(ar[0],ar[1]);
+ g+=`<circle cx="0" cy="-118" r="38" fill="${K}"/><path d="M-30 -112q4-32 30-30q26-2 30 30q-2 34-30 36q-28-2-30-36z" fill="${P}"/>`;
+ g+=pieEye(-11,-122,look[0],look[1],1,eyes==='shut')+pieEye(11,-122,look[0],look[1],1,eyes==='shut');
+ g+=mouth==='grin'?`<path d="M-16 -100q16 18 32 0q-16 8-32 0z" fill="${K}"/><path d="M-6 -96q6 4 12 0" stroke="${R}" stroke-width="3"/>`:mouth==='o'?`<ellipse cx="0" cy="-98" rx="7" ry="9" fill="${K}"/>`:mouth==='talk'?`<ellipse cx="0" cy="-98" rx="12" ry="${(3+beat(t*5)*8).toFixed(1)}" fill="${K}"/>`:`<path d="M-12 -96q12-8 24 0" stroke="${K}" stroke-width="3" fill="none"/>`;
+ g+=`<path d="M0 -156v-10" stroke="${K}" stroke-width="4"/><circle cx="0" cy="-176" r="11" fill="${bulb?'#ffe9a0':P}" stroke="${K}" stroke-width="3"/>`+(bulb?`<path d="M-22 -190l-8-6M22 -190l8-6M0 -196v-10" stroke="${K}" stroke-width="3"/>`:'');
+ return g+'</g>'}
+// Harney: trunk body with crossing straps, bowler hat, mustache, tool belt
+function harney(o){const{x,y,t,arms='down',look=[0,0],item=null,legs='bounce'}=o;const b=beat(t*2+.5)*.05;
+ let g=`<g transform="translate(${x} ${y}) scale(${(1+b).toFixed(3)} ${(1-b).toFixed(3)})">`;
+ const lp=legs==='bounce'?Math.sin(t*Math.PI*4+1)*5:legs==='walk'?Math.sin(t*12)*16:0;
+ g+=hose(-18,-10,-22-lp,32,-8,8)+hose(18,-10,22+lp,32,8,8)+shoe(-24-lp,36,-1)+shoe(24+lp,36,1);
+ let al=[-58,-30],ar=[58,-30];if(arms==='lever')ar=[70,-90];if(arms==='hold')ar=[64,-74];if(arms==='up')al=[-60,-140],ar=[60,-140];if(arms==='point')ar=[90,-110];
+ g+=`<rect x="-40" y="-110" width="80" height="104" rx="18" fill="${K}"/><path d="M-36 -100L36 -20M36 -100L-36 -20" stroke="${P}" stroke-width="7"/><rect x="-8" y="-68" width="16" height="16" fill="${K}" stroke="${P}" stroke-width="3"/><rect x="-40" y="-26" width="80" height="10" fill="${P}"/><rect x="18" y="-30" width="8" height="22" fill="#8a8a8a" stroke="${K}" stroke-width="2"/>`;
+ g+=hose(-36,-90,al[0],al[1],-14,8)+hose(36,-90,ar[0],ar[1],14,8)+glove(al[0],al[1],12)+glove(ar[0],ar[1],12);
+ g+=`<circle cx="0" cy="-146" r="34" fill="${K}"/><path d="M-26 -140q2-26 26-26t26 26q-2 30-26 32q-24-2-26-32z" fill="${P}"/>`;
+ g+=pieEye(-10,-150,look[0],look[1],.85)+pieEye(10,-150,look[0],look[1],.85);
+ g+=`<path d="M-18 -128q9-8 18-2q9-6 18 2q-9 6-18 0q-9 6-18 0z" fill="${K}"/><path d="M-8 -118q8 6 16 0" stroke="${K}" stroke-width="2.5" fill="none"/>`;
+ g+=`<ellipse cx="0" cy="-176" rx="40" ry="7" fill="${K}"/><path d="M-26 -176q0-30 26-30t26 30z" fill="${K}"/><rect x="-26" y="-186" width="52" height="6" fill="${R}"/>`;
+ if(item==='book')g+=`<g transform="translate(${ar[0]+6} ${ar[1]-30}) rotate(-8)"><rect x="-26" y="-20" width="52" height="40" rx="3" fill="${R}" stroke="${K}" stroke-width="3"/><path d="M0 -20v40" stroke="${K}" stroke-width="2"/><text x="0" y="5" font-family="Bowlby One SC" font-size="9" text-anchor="middle" fill="${P}">NOTES</text></g>`;
+ if(item==='wrench')g+=`<g transform="translate(${ar[0]+4} ${ar[1]-24}) rotate(30)"><rect x="-5" y="-10" width="10" height="46" fill="#9a9a9a" stroke="${K}" stroke-width="3"/><path d="M-14 -10a14 14 0 1 1 28 0l-7 0 0-8-14 0 0 8z" fill="#9a9a9a" stroke="${K}" stroke-width="3"/></g>`;
+ return g+'</g>'}
+function balloon(x,y,txt,w=220,tail=-1){const h=24+Math.ceil(txt.length/22)*22;return`<g><path d="M${x} ${y}h${w}a18 18 0 0 1 18 18v${h-36}a18 18 0 0 1-18 18h-${w*.45}l${tail*-14} 26 -6-26h-${w*.55-20}a18 18 0 0 1-18-18v-${h-36}a18 18 0 0 1 18-18z" fill="#fff" stroke="${K}" stroke-width="3"/>${wrap(txt,22).map((l,i)=>`<text x="${x+w/2}" y="${y+30+i*22}" font-family="Old Standard TT" font-weight="700" font-size="19" text-anchor="middle" fill="${K}">${l}</text>`).join('')}</g>`}
+function wrap(s,n){const w=s.split(' '),o=[];let c='';w.forEach(v=>{if((c+' '+v).trim().length>n){o.push(c.trim());c=v}else c+=' '+v});o.push(c.trim());return o}
+function setting(t,kind){let g=`<rect width="800" height="600" fill="#e8d7b0"/><rect y="430" width="800" height="170" fill="#d4bf91"/><path d="M0 430H800" stroke="${K}" stroke-width="4"/>`;
+ for(let i=0;i<9;i++)g+=`<path d="M${i*100-((t*20)%100)} 470l40 0M${i*100+50-((t*20)%100)} 520l50 0" stroke="${K}" stroke-width="2" opacity=".35"/>`;
+ if(kind==='office')g+=`<rect x="560" y="200" width="170" height="130" fill="#d9c79f" stroke="${K}" stroke-width="4"/><path d="M645 200v130M560 265h170" stroke="${K}" stroke-width="3"/><circle cx="160" cy="130" r="40" fill="#f5ead0" stroke="${K}" stroke-width="4"/><path d="M160 130v-26M160 130l18 10" stroke="${K}" stroke-width="4"/>`;
+ return g}
+function card(t,s){const k=cl(t/.4);let g=`<rect width="800" height="600" fill="#141210"/><rect x="60" y="80" width="680" height="440" rx="20" fill="none" stroke="${P}" stroke-width="4"/><rect x="76" y="96" width="648" height="408" rx="14" fill="none" stroke="${P}" stroke-width="1.5"/>`;
+ [[60,80],[740,80],[60,520],[740,520]].forEach(([cx,cy])=>{g+=`<circle cx="${cx}" cy="${cy}" r="14" fill="#141210" stroke="${P}" stroke-width="3"/>`});
+ g+=`<g opacity="${k}"><text x="400" y="290" font-family="Limelight" font-size="58" text-anchor="middle" fill="${P}">${s.card}</text><text x="400" y="360" font-family="Old Standard TT" font-style="italic" font-size="30" text-anchor="middle" fill="${P}">${s.sub}</text></g>`;
+ return g}
+function iris(t,d){const r=t<.5?cl(t/.5)*700:t>d-.6?cl((d-t)/.6)*700:700;return`<defs><mask id="ir"><rect width="800" height="600" fill="#fff"/><circle cx="400" cy="300" r="${r.toFixed(0)}" fill="#000"/></mask></defs><rect width="800" height="600" fill="#141210" mask="url(#ir)"/>`}
+const DRAW=[
+ t=>{const words=['Shakespeare!','Tax law!','Quantum soup!','Sonnets in Python!','The capital of everything!'];const w=words[Math.floor(t/1.3)%words.length];return setting(t)+mo({x:400+Math.sin(t*2)*40,y:430,t,arms:'swing',mouth:'talk',bulb:beat(t*3)>.5})+balloon(440,120,w,240)},
+ t=>{let g=setting(t,'office');const ask=t<2.6,pull=t>4;g+=mo({x:300,y:430,t,arms:ask?'down':pull?'up':'shrug',mouth:pull?'grin':'o',look:[pull?4:0,0]});
+  if(ask)g+=balloon(380,90,'Mo, what did we decide yesterday?',250,1);else if(!pull){for(let i=0;i<3;i++)g+=`<text x="${250+i*40}" y="${210-beat(t*2+i*.3)*20}" font-family="Limelight" font-size="44" fill="${K}">?</text>`}
+  const hx=pull?560:lerp(900,560,ease(cl((t-2.6)/1.4)));g+=harney({x:hx,y:430,t,arms:pull?'hold':'down',item:pull?'book':null,look:[-4,0],legs:t<4?'walk':'bounce'});
+  if(t>4.8)g+=balloon(170,90,'Notes say: ship on Friday. Tests first!',250,1);return g},
+ t=>{let g=setting(t,'office');const phase=t<3?0:t<5.2?1:2;g+=mo({x:300,y:430,t,arms:phase===0?'swing':phase===1?'down':'up',mouth:phase===2?'grin':'talk',still:phase===1,legs:phase===1?'none':'bounce'});
+  if(phase===0)g+=balloon(140,90,'I’ll go look that up!',230);
+  if(phase===1)g+=`<rect x="80" y="40" width="440" height="56" fill="#141210"/><text x="300" y="76" font-family="Old Standard TT" font-style="italic" font-size="24" text-anchor="middle" fill="${P}">(Narrator: it did not.)</text>`;
+  g+=harney({x:560,y:430,t,arms:phase===2?'point':'hold',item:'wrench',look:[-4,0]});
+  if(phase===2){const k=cl((t-5.2)/.8);g+=`<g opacity="${k}"><rect x="140" y="70" width="300" height="96" rx="10" fill="#fff" stroke="${K}" stroke-width="3"/><text x="160" y="104" font-family="Old Standard TT" font-weight="700" font-size="18" fill="${K}">search("ferry times")</text><text x="160" y="134" font-family="Old Standard TT" font-size="18" fill="${R}">→ 7:05, 7:55, 8:40</text></g>`}
+  return g},
+ t=>{let g=setting(t);const n=Math.min(12,Math.floor(t*2.2)),stop=t>5.4;const speed=stop?0:1+t*.6;const cx=400,cy=330,ang=stop?5.4*3.2:t*speed*3.2;
+  g+=`<ellipse cx="${cx}" cy="${cy+90}" rx="230" ry="60" fill="none" stroke="${K}" stroke-width="3" stroke-dasharray="10 10"/>`;
+  g+=mo({x:cx+Math.cos(ang)*220,y:cy+100+Math.sin(ang)*55,t,legs:stop?'none':'run',arms:stop?'shrug':'swing',mouth:stop?'o':'grin',eyes:stop?'open':'open',still:stop});
+  if(!stop&&t>2)for(let i=0;i<4;i++)g+=`<path d="M${cx+Math.cos(ang-.3-i*.12)*220} ${cy+80+Math.sin(ang-.3-i*.12)*55}h-20" stroke="${K}" stroke-width="3"/>`;
+  g+=`<g transform="translate(640 140)"><rect x="-70" y="-30" width="140" height="60" rx="8" fill="#fff" stroke="${K}" stroke-width="3"/><text x="0" y="10" font-family="Limelight" font-size="26" text-anchor="middle" fill="${n>=10?R:K}">step ${n}/10</text></g>`;
+  g+=harney({x:120,y:430,t,arms:stop?'lever':'down',look:[3,-2]})+`<g transform="translate(200 430)"><rect x="-10" y="-60" width="20" height="60" fill="${K}"/><path d="M0 -60L${stop?40:-30} -120" stroke="${K}" stroke-width="8" stroke-linecap="round"/><circle cx="${stop?40:-30}" cy="-120" r="12" fill="${R}" stroke="${K}" stroke-width="3"/></g>`;
+  if(stop)g+=balloon(240,60,'Budget’s spent. Report what you have.',260,-1);return g},
+ t=>{let g=setting(t,'office');const drop=ease(cl((t-3)/.6)),ask=t>4.6,stamp=t>6.6;
+  g+=`<g transform="translate(560 430)"><rect x="-50" y="-70" width="100" height="70" fill="${K}"/><ellipse cx="0" cy="-74" rx="40" ry="16" fill="${R}" stroke="${K}" stroke-width="4"/><text x="0" y="-26" font-family="Bowlby One SC" font-size="13" text-anchor="middle" fill="${P}">DELETE</text><text x="0" y="-10" font-family="Bowlby One SC" font-size="13" text-anchor="middle" fill="${P}">PROD</text></g>`;
+  g+=mo({x:lerp(300,430,ease(cl(t/2.6))),y:430,t,arms:'reach',mouth:t<3?'grin':'o',look:[5,-1]});
+  const by=lerp(-320,170,drop);g+=`<g><rect x="300" y="${by}" width="270" height="270" fill="#bfe0e8" fill-opacity=".28" stroke="${K}" stroke-width="5"/><path d="M320 ${by+20}l40 40M340 ${by+20}l20 20" stroke="#fff" stroke-width="4"/><text x="435" y="${by+28}" font-family="Bowlby One SC" font-size="16" text-anchor="middle" fill="${K}">SANDBOX</text></g>`;
+  g+=harney({x:160,y:430,t,arms:ask?'point':'up',look:[4,0]});
+  if(ask&&!stamp)g+=balloon(40,60,'Needs a human OK first!',220);
+  if(stamp){const k=cl((t-6.6)/.25);g+=`<g transform="translate(640 150) rotate(-14) scale(${(2-k).toFixed(2)})" opacity="${k}"><rect x="-90" y="-34" width="180" height="68" rx="6" fill="none" stroke="${R}" stroke-width="7"/><text x="0" y="16" font-family="Bowlby One SC" font-size="38" text-anchor="middle" fill="${R}">DENIED</text></g>`}
+  return g},
+ t=>{let g=setting(t);g+=mo({x:300,y:430,t,arms:'up',mouth:'grin',bulb:true})+harney({x:500,y:430,t,arms:'up',look:[-3,0]});
+  g+=`<text x="400" y="110" font-family="Limelight" font-size="52" text-anchor="middle" fill="${K}">Model + Harness = Agent</text><text x="400" y="560" font-family="Old Standard TT" font-style="italic" font-size="26" text-anchor="middle" fill="${K}">The End</text>`;return g+iris(t,SC[5].d)}
+];
+const lerp=(a,b,t)=>a+(b-a)*t;
+let T=0,playing=false,last=0,shown=-1;
+const chips=document.getElementById('chips');chips.innerHTML=SC.map((s,i)=>`<button data-i="${i}">${i===0?'Start':s.card.split(' · ')[1]||'Finale'}</button>`).join('');
+function frame(t){let i=SC.length-1;for(let k=0;k<SC.length;k++)if(t<START[k]+CARD+SC[k].d){i=k;break}const lt=t-START[i];const flick=.93+Math.random()*.07;
+ const body=lt<CARD?card(lt,SC[i]):DRAW[i](lt-CARD);
+ let scr='';const q=Math.random();if(q<.3)scr=`<path d="M${(Math.random()*800).toFixed(0)} 0v600" stroke="${K}" stroke-width="1" opacity=".35"/>`;if(q>.95)scr+=`<circle cx="${(Math.random()*800).toFixed(0)}" cy="${(Math.random()*600).toFixed(0)}" r="3" fill="${K}" opacity=".5"/>`;
+ sv.innerHTML=`<g opacity="${flick.toFixed(2)}">${body}</g>${scr}<rect width="800" height="600" fill="none" stroke="#141210" stroke-width="30" opacity=".35"/>`;
+ if(i!==shown){shown=i;[...chips.children].forEach((b,k)=>b.classList.toggle('on',k===i))}}
+function tick(now){if(playing){T+=Math.min(.1,(now-last)/1000);if(T>=TOTAL){T=TOTAL-.01;setPlay(false)}frame(T)}last=now;requestAnimationFrame(tick)}
+const pb=document.getElementById('play');
+function setPlay(p){playing=p;pb.textContent=p?'Pause':'Play the picture';pb.classList.toggle('on',!p);if(p&&T>=TOTAL-.05)T=0;if(music.on){p?music.start(T):music.stop()}}
+pb.onclick=()=>setPlay(!playing);
+chips.onclick=e=>{const b=e.target.closest('button');if(!b)return;T=START[+b.dataset.i];frame(T);if(music.on&&playing){music.stop();music.start(T)}};
+// bouncy 1930s-style score: oom-pah bass, offbeat chords, a ragtime-ish lead
+const music={on:false,ctx:null,nodes:[],start(t0){try{this.ctx??=new AudioContext();const a=this.ctx,now=a.currentTime+.05,bt=.25;this.stop();const m=a.createGain();m.gain.value=.18;m.connect(a.destination);this.nodes.push(m);
+ const n=(f,st,d,type,v)=>{const o=a.createOscillator(),g=a.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(0,st);g.gain.linearRampToValueAtTime(v,st+.01);g.gain.exponentialRampToValueAtTime(.001,st+d);o.connect(g).connect(m);o.start(st);o.stop(st+d+.05);this.nodes.push(o)};
+ const prog=[[130.8,164.8,196],[174.6,220,261.6],[130.8,164.8,196],[196,246.9,293.7]],lead=[523.3,587.3,659.3,784,659.3,587.3,523.3,440,392,440,523.3,587.3,659.3,587.3,523.3,0];
+ for(let b=0;b<TOTAL/bt;b++){const st=now+b*bt-t0;if(st<now)continue;const ch=prog[Math.floor(b/8)%4];
+  if(b%2===0)n(ch[0]/(b%4===0?2:1.5),st,.22,'triangle',.5);else{ch.forEach(f=>n(f*2,st,.12,'square',.05))}
+  const l=lead[b%16];if(l&&(b%32)<16)n(l,st,.2,'triangle',.18)}}catch(e){}},stop(){this.nodes.forEach(x=>{try{x.stop?.()}catch(e){}try{x.disconnect()}catch(e){}});this.nodes=[]}};
+document.getElementById('music').onclick=e=>{music.on=!music.on;e.target.textContent=music.on?'Music on':'Music off';e.target.setAttribute('aria-pressed',music.on);e.target.classList.toggle('on',music.on);if(music.on&&playing)music.start(T);else music.stop()};
+frame(START[4]+CARD+7);T=0;window.__frame=frame;window.__total=TOTAL;
+requestAnimationFrame(tick);
+}
+</script>
+</body>
+</html>

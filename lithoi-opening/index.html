@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Last Lithoi opening</title>
+<meta name="claude:search" content="A 54-second animated opening sequence for the fantasy novel The Last Lithoi, drawn live in a late-1990s cel-anime style: a lantern descends a mine shaft, an eye opens in amber marrow-glass, a child runs through a dark forest, character cards, a brass arm conduit filling its three slots, a gaunt Shift rising, and the title over the wastes. Play it with or without its synthesized music.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Kosugi+Maru&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#100d0b;--ink:#eee3cf;--brass:#b8893a;--amber:#d98a2b;--mute:#a89a84}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.6 'Kosugi Maru',system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(18px,3vw,36px) max(5vw,16px);max-width:1200px;margin:0 auto}
+.home{color:var(--mute);font-size:14px;text-decoration:none}
+h1{font:900 clamp(32px,5vw,50px)/1.05 Cinzel,serif;margin:6px 0;letter-spacing:.02em}
+.lede{margin:0;color:var(--mute);max-width:64ch}
+.tv{background:#000;border-radius:8px;overflow:hidden;position:relative}
+canvas{display:block;width:100%;height:auto;aspect-ratio:16/9}
+.ctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px}
+button{font:700 15px 'Kosugi Maru',sans-serif;min-height:44px;padding:0 16px;border-radius:6px;border:1px solid #4a3d2c;background:#1d1712;color:var(--ink);cursor:pointer}
+button.on{background:var(--brass);border-color:var(--brass);color:#100d0b}
+button:focus-visible,input:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+input[type=range]{flex:1 1 200px;accent-color:var(--amber);height:44px}
+.t{font-variant-numeric:tabular-nums;color:var(--mute);min-width:5ch}
+.shots{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px;padding:0;margin:0;list-style:none}
+.shots li{border-top:2px solid #4a3d2c;padding-top:8px}
+.shots li.on{border-color:var(--amber)}
+.shots b{display:block}
+.shots span{color:var(--mute);font-size:15px}
+h2{font:700 26px/1.1 Cinzel,serif;margin:0 0 12px}
+.rules{columns:2 260px;gap:28px;margin:0;padding-left:18px;color:var(--mute)}
+</style>
+</head>
+<body>
+<section class="band">
+  <a class="home" href="../">← Animation styles</a>
+  <h1>The Last Lithoi · opening</h1>
+  <p class="lede">A late-90s cel-anime opening for Book One, drawn live in the browser. It follows the art bible: aftermath light, brass and amber-dark marrow-glass, a costly Shift, and only Act One characters.</p>
+</section>
+<section class="band" style="padding-top:0">
+  <div class="tv"><canvas id="cv" width="1280" height="720" aria-label="Animated opening sequence"></canvas></div>
+  <div class="ctl">
+    <button id="play" class="on">Play</button>
+    <button id="music" aria-pressed="false">Music off</button>
+    <input type="range" id="seek" min="0" max="54" step=".1" value="0" aria-label="Position in the opening">
+    <span class="t" id="time">0:00</span>
+  </div>
+</section>
+<section class="band">
+  <h2>Shot list</h2>
+  <ol class="shots" id="shots"></ol>
+</section>
+<section class="band">
+  <h2>Art bible rules this follows</h2>
+  <ul class="rules">
+    <li>Painted-cel shading: one flat base, one flat shadow tone, one hard highlight per form.</li>
+    <li>Marrow-glass is amber-dark and veined, a held coal, never crystal or neon.</li>
+    <li>Caelen at nine: unarmed, dusty dark hair, thin shift, eyes that throw lantern light back.</li>
+    <li>Varrick: grey-threaded beard, worn pack straps, a short iron pry-bar. A scavenger, not a knight.</li>
+    <li>The brass conduit has three slots, straps and oil. No runes, no glowing traces.</li>
+    <li>The Shift looks costly: gaunt, torn joints, dull marrow-glass in the ribs.</li>
+  </ul>
+</section>
+<script>
+{
+const cv=document.getElementById('cv'),x=cv.getContext('2d'),W=1280,H=720;
+const SH=[
+ {d:5,n:'Deep strata',s:'Black rock slides past. One amber glow waits in the dark.'},
+ {d:5,n:'The shaft',s:'A Guild lantern swings down the shaft between drill struts.'},
+ {d:5,n:'The eye',s:'The glass cracks. An eye opens and throws the light back.'},
+ {d:7,n:'Run',s:'Low and fast through the loam forest, speed lines and parallax.'},
+ {d:6,n:'Varrick',s:'The scavenger turns, pry-bar on his shoulder, under grey-green sky.'},
+ {d:6,n:'Caelen',s:'Nine years old, lantern on his face, too thin, eyes shining.'},
+ {d:6,n:'Conduit',s:'Brass on the forearm. Form, Cadence, Node: three slots, three flashes.'},
+ {d:6,n:'The Shift',s:'Behind the two on the ridge, something gaunt rises with a coal in its ribs.'},
+ {d:8,n:'Title',s:'The wastes at dawn. The Last Lithoi, Book One.'}];
+const START=[];let acc=0;SH.forEach(s=>{START.push(acc);acc+=s.d});const TOTAL=acc;
+const C={ink:'#14110f',stone:'#2a2622',stone2:'#3b352e',brass:'#b8893a',brassD:'#7a5a22',brassL:'#e8c77a',amber:'#d98a2b',amberD:'#6e3a10',amberL:'#ffd08a',loam:'#1d2a1f',loam2:'#2c3d2c',grey:'#8e9a8a',sky:'#a9b5a3',skin:'#d9b8a0',skinD:'#a8846c',cloth:'#6b6356',clothD:'#4a443b',hair:'#2b211b',ochre:'#d8c49a',ochreD:'#a8915f',bottle:'#4f7a5a'};
+const ease=t=>t<.5?2*t*t:1-((-2*t+2)**2)/2,cl=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),lerp=(a,b,t)=>a+(b-a)*t;
+function rng(s){return()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function poly(pts,fill){x.beginPath();pts.forEach(([a,b],i)=>i?x.lineTo(a,b):x.moveTo(a,b));x.closePath();x.fillStyle=fill;x.fill()}
+function line(w,c){x.lineWidth=w;x.strokeStyle=c;x.lineCap='round';x.lineJoin='round';x.stroke()}
+function glow(cx,cy,r,col,a){const g=x.createRadialGradient(cx,cy,0,cx,cy,r);g.addColorStop(0,col);g.addColorStop(1,'rgba(0,0,0,0)');x.globalAlpha=a;x.fillStyle=g;x.fillRect(cx-r,cy-r,r*2,r*2);x.globalAlpha=1}
+function speedLines(n,cx,cy,col,seed,t){const q=rng(seed+Math.floor(t*12));x.strokeStyle=col;for(let i=0;i<n;i++){const a=q()*Math.PI*2,r0=260+q()*200;x.lineWidth=1+q()*3;x.beginPath();x.moveTo(cx+Math.cos(a)*r0,cy+Math.sin(a)*r0);x.lineTo(cx+Math.cos(a)*1000,cy+Math.sin(a)*1000);x.stroke()}}
+function credit(t,a,b,txt,y=H-70){const k=cl((t-a)/.5)*cl((b-t)/.5);if(k<=0)return;x.globalAlpha=k;x.fillStyle='#eee3cf';x.font='700 26px Cinzel';x.textAlign='center';x.fillText(txt,W/2,y);x.globalAlpha=1}
+function marrowGlass(cx,cy,r,t,crack){const p=.75+.25*Math.sin(t*2.4);x.save();x.beginPath();x.ellipse(cx,cy,r*1.15,r,-.2,0,Math.PI*2);x.fillStyle=C.amberD;x.fill();x.clip();
+ x.beginPath();x.ellipse(cx-r*.15,cy-r*.15,r*.85,r*.7,-.2,0,Math.PI*2);x.fillStyle=C.amber;x.globalAlpha=p;x.fill();x.globalAlpha=1;
+ x.strokeStyle='rgba(60,25,5,.7)';const q=rng(7);for(let i=0;i<9;i++){x.beginPath();let a=cx-r+q()*r*2,b=cy-r+q()*r*2;x.moveTo(a,b);for(let k=0;k<5;k++){a+=(q()-.5)*40;b+=(q()-.3)*30;x.lineTo(a,b)}line(1.5,'rgba(60,25,5,.55)')}
+ x.beginPath();x.ellipse(cx-r*.35,cy-r*.45,r*.25,r*.1,-.4,0,Math.PI*2);x.fillStyle=C.amberL;x.globalAlpha=.8;x.fill();x.globalAlpha=1;
+ if(crack>0){const q2=rng(3);x.strokeStyle='#fff0c8';x.lineWidth=2.4;for(let i=0;i<6;i++){x.beginPath();let a=cx,b=cy;x.moveTo(a,b);const ang=q2()*Math.PI*2;for(let k=0;k<6*crack;k++){a+=Math.cos(ang+(q2()-.5))*24;b+=Math.sin(ang+(q2()-.5))*24;x.lineTo(a,b)}x.stroke()}}
+ x.restore();glow(cx,cy,r*2.2,'rgba(217,138,43,.55)',p*.7)}
+function strata(off){const q=rng(11);for(let i=0;i<14;i++){const y=((i*70+off)%(H+140))-70,h=50+q()*40;x.fillStyle=i%2?C.stone:C.stone2;x.beginPath();x.moveTo(0,y);for(let k=0;k<=8;k++)x.lineTo(k*W/8,y+(q()-.5)*24);x.lineTo(W,y+h);x.lineTo(0,y+h);x.fill()}}
+// ---- shots
+function s0(t){x.fillStyle='#0b0908';x.fillRect(0,0,W,H);strata(t*40);x.fillStyle='rgba(0,0,0,.45)';x.fillRect(0,0,W,H);marrowGlass(W/2,H/2+20,60+t*6,t,0);credit(t,1.2,4.6,'The deep strata · Mining Guild excavation')}
+function s1(t){x.fillStyle='#0d0b0a';x.fillRect(0,0,W,H);const sw=Math.sin(t*2.2)*.35,ly=lerp(-80,H*.55,ease(cl(t/4)));
+ const g=x.createRadialGradient(W/2+sw*120,ly,10,W/2+sw*120,ly,520);g.addColorStop(0,'rgba(240,170,80,.55)');g.addColorStop(1,'rgba(0,0,0,0)');
+ x.fillStyle=C.stone;x.fillRect(0,0,330,H);x.fillRect(W-330,0,330,H);x.fillStyle=g;x.fillRect(0,0,W,H);
+ x.fillStyle=C.stone2;for(let i=0;i<6;i++){const y=((i*150-t*90)%(H+150)+H+150)%(H+150)-75;poly([[330,y],[W-330,y+60],[W-330,y+74],[330,y+14]],'#1c1815');poly([[330,y+60],[W-330,y],[W-330,y+14],[330,y+74]],'#151210')}
+ x.save();x.translate(W/2,ly-200);x.rotate(sw);x.beginPath();x.moveTo(0,-400);x.lineTo(0,200);line(3,'#5a4a36');
+ x.fillStyle=C.brassD;x.fillRect(-26,200,52,10);x.fillStyle=C.brass;x.fillRect(-22,210,44,60);x.fillStyle=C.amberL;x.fillRect(-14,218,28,44);x.fillStyle=C.brassL;x.fillRect(-22,210,8,60);x.fillStyle=C.brassD;x.fillRect(-26,270,52,10);x.restore();
+ credit(t,1,4.6,'A Guild lantern goes down')}
+function s2(t){x.fillStyle='#0b0908';x.fillRect(0,0,W,H);marrowGlass(W/2,H/2,320,t+5,cl((t-.4)/2));
+ const open=ease(cl((t-2.4)/1.4)),cx=W/2,cy=H/2;
+ x.save();x.beginPath();x.ellipse(cx,cy,260,110*open+2,0,0,Math.PI*2);x.clip();
+ x.fillStyle='#e9e0cf';x.fillRect(cx-260,cy-120,520,240);x.beginPath();x.arc(cx,cy,96,0,Math.PI*2);x.fillStyle='#5b4a2a';x.fill();x.beginPath();x.arc(cx,cy,96,0,Math.PI*2);x.fillStyle='#8a6a2a';x.globalAlpha=.6;x.fill();x.globalAlpha=1;
+ x.beginPath();x.ellipse(cx,cy,14,62,0,0,Math.PI*2);x.fillStyle='#120d08';x.fill();
+ x.beginPath();x.arc(cx,cy,96,Math.PI*1.05,Math.PI*1.65);line(10,'rgba(255,220,150,.55)');
+ const k=cl((t-3.6)/.4);x.beginPath();x.arc(cx+30,cy-28,22*k,0,Math.PI*2);x.fillStyle='#fff6dc';x.fill();x.beginPath();x.arc(cx-36,cy+30,8*k,0,Math.PI*2);x.fill();
+ x.restore();x.beginPath();x.ellipse(cx,cy,262,110*open+3,0,0,Math.PI*2);line(6,C.ink);
+ if(t>3.6&&t<3.8){x.fillStyle='rgba(255,240,200,.75)';x.fillRect(0,0,W,H)}}
+function tree(px,h,w,col,col2){poly([[px-w*.12,720],[px-w*.06,720-h],[px+w*.06,720-h],[px+w*.12,720]],col);x.beginPath();x.ellipse(px,720-h,w*.6,h*.22,0,0,Math.PI*2);x.fillStyle=col;x.fill();x.beginPath();x.ellipse(px-w*.18,720-h-h*.06,w*.3,h*.1,0,0,Math.PI*2);x.fillStyle=col2;x.fill()}
+function runner(cx,cy,ph,sc){x.save();x.translate(cx,cy);x.scale(sc,sc);const a=Math.sin(ph),b=Math.cos(ph);
+ x.beginPath();x.moveTo(-4,-40);x.lineTo(-30+a*26,8);line(9,C.skinD);x.beginPath();x.moveTo(4,-40);x.lineTo(30-a*26,6);line(9,C.skin);
+ poly([[-22,-92],[18,-98],[26,-40],[-20,-36]],C.cloth);poly([[-22,-92],[-4,-95],[0,-38],[-20,-36]],C.clothD);
+ x.beginPath();x.moveTo(10,-88);x.lineTo(44+b*10,-64+a*10);line(7,C.skin);x.beginPath();x.moveTo(-12,-88);x.lineTo(-40-b*10,-70-a*8);line(7,C.skinD);
+ x.beginPath();x.arc(18,-116,20,0,Math.PI*2);x.fillStyle=C.skin;x.fill();x.beginPath();x.arc(14,-112,20,Math.PI*.5,Math.PI*1.3);x.fillStyle=C.skinD;x.fill();
+ poly([[-4,-126],[6,-142],[30,-140],[42,-122],[24,-128],[10,-118],[0,-104]],C.hair);x.beginPath();x.arc(30,-116,3.4,0,Math.PI*2);x.fillStyle=C.amberL;x.fill();x.restore()}
+function s3(t){const g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,'#3d4a3e');g.addColorStop(1,'#1d2a1f');x.fillStyle=g;x.fillRect(0,0,W,H);
+ [[.25,'#2f3e30','#3a4b3a',380,120],[.6,'#223024','#2c3d2c',520,170],[1.6,C.ink,'#1a2219',680,260]].forEach(([sp,c1,c2,h,w],li)=>{const off=(t*600*sp)%(w*2.4);for(let i=-1;i<10;i++)tree(i*w*2.4-off+li*60,h,w,c1,c2)});
+ x.fillStyle='rgba(20,17,15,.55)';x.fillRect(0,610,W,110);
+ runner(W*.46,600,t*16,1.5);speedLines(26,W*.46,430,'rgba(233,224,207,.35)',5,t);
+ x.fillStyle='rgba(30,40,30,.25)';x.fillRect(0,0,W,H);credit(t,2,6.4,'Above the mine, the loam forest')}
+function card(t,name,role,bg1,bg2,draw){const g=x.createLinearGradient(0,0,W,H);g.addColorStop(0,bg1);g.addColorStop(1,bg2);x.fillStyle=g;x.fillRect(0,0,W,H);
+ x.fillStyle='rgba(255,255,255,.06)';for(let i=0;i<8;i++){x.beginPath();x.moveTo(i*200-200+t*20,0);x.lineTo(i*200+t*20,H);x.lineTo(i*200+60+t*20,H);x.lineTo(i*200-140+t*20,0);x.fill()}
+ const sl=ease(cl(t/1));x.save();x.translate(lerp(-200,0,sl),0);draw(t);x.restore();
+ const k=ease(cl((t-1)/.8));x.fillStyle=C.ink;x.globalAlpha=.85*k;x.fillRect(W-520,H-210,520,120);x.globalAlpha=k;x.fillStyle=C.brass;x.fillRect(W-520,H-210,10,120);
+ x.fillStyle='#eee3cf';x.font='900 64px Cinzel';x.textAlign='left';x.fillText(name,W-480,H-140);x.font='22px "Kosugi Maru"';x.fillStyle=C.brassL;x.fillText(role,W-478,H-106);x.globalAlpha=1}
+function varrick(t){const cx=480,cy=740,turn=ease(cl((t-.6)/1.2));x.save();x.translate(cx,cy);
+ poly([[-230,0],[-200,-300],[-120,-360],[120,-360],[200,-300],[230,0]],'#4a4238');poly([[-230,0],[-200,-300],[-120,-360],[-40,-362],[-60,0]],'#3a332b');
+ x.fillStyle='#5b4a33';x.fillRect(-150,-360,40,360);x.fillRect(110,-360,40,360);x.fillStyle='#8a7350';x.fillRect(-146,-360,8,360);
+ x.save();x.rotate(-.5);x.fillStyle='#3d3d40';x.fillRect(60,-560,22,300);x.fillStyle='#6e6e72';x.fillRect(60,-560,6,300);x.fillStyle='#3d3d40';x.fillRect(48,-580,46,26);x.restore();
+ x.translate(lerp(-30,0,turn),0);x.fillStyle=C.skin;x.fillRect(-46,-430,92,80);
+ x.beginPath();x.ellipse(0,-500,92,108,0,0,Math.PI*2);x.fillStyle=C.skin;x.fill();x.beginPath();x.ellipse(-30,-490,62,98,0,Math.PI*.4,Math.PI*1.5);x.fillStyle=C.skinD;x.fill();
+ poly([[-84,-500],[-70,-420],[-30,-380],[30,-380],[70,-420],[84,-500],[60,-470],[0,-456],[-60,-470]],'#6b665e');poly([[-84,-500],[-70,-420],[-30,-380],[0,-382],[0,-456],[-60,-470]],'#55514a');
+ for(let i=0;i<7;i++){x.beginPath();x.moveTo(-60+i*20,-460);x.lineTo(-50+i*18,-395);line(2,'#a9a49a')}
+ poly([[-96,-520],[-80,-596],[-10,-622],[70,-606],[100,-530],[60,-570],[-20,-580],[-70,-560]],'#4a4540');
+ x.fillStyle=C.ink;x.fillRect(-52+turn*8,-526,30,7);x.fillRect(20+turn*8,-526,30,7);x.fillStyle='#d6d0c2';x.fillRect(-48+turn*8,-516,8,6);x.fillRect(24+turn*8,-516,8,6);
+ x.beginPath();x.moveTo(-70,-548);x.lineTo(-20,-556);line(6,'#7d776c');x.beginPath();x.moveTo(20,-556);x.lineTo(70,-548);line(6,'#7d776c');x.restore()}
+function caelen(t){const cx=480,cy=740;x.save();x.translate(cx,cy);x.scale(.86,.86);
+ poly([[-120,0],[-112,-240],[-66,-292],[66,-292],[112,-240],[120,0]],C.cloth);poly([[-120,0],[-112,-240],[-66,-292],[-16,-292],[-30,0]],C.clothD);x.beginPath();x.moveTo(-60,-120);x.lineTo(-30,-60);x.moveTo(50,-200);x.lineTo(70,-150);line(2,'#4a443b');
+ x.beginPath();x.moveTo(-60,-300);x.quadraticCurveTo(0,-250,60,-300);line(4,'#4a443b');
+ x.fillStyle=C.skin;x.fillRect(-26,-360,52,70);x.beginPath();x.ellipse(0,-440,80,92,0,0,Math.PI*2);x.fill();x.beginPath();x.ellipse(-26,-430,56,90,0,Math.PI*.4,Math.PI*1.5);x.fillStyle=C.skinD;x.fill();
+ const lg=x.createRadialGradient(140,-420,10,140,-420,220);lg.addColorStop(0,'rgba(255,190,110,.55)');lg.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=lg;x.fillRect(-700,-900,1600,1000);
+ poly([[-96,-450],[-100,-520],[-60,-560],[-10,-574],[50,-566],[96,-520],[98,-440],[74,-490],[40,-470],[44,-510],[0,-500],[-30,-520],[-50,-480],[-70,-500]],C.hair);
+ const bl=(Math.floor(t*10)%28===0)?.15:1;[[-34,-440],[34,-440]].forEach(([ex,ey])=>{x.beginPath();x.ellipse(ex,ey,18,14*bl,0,0,Math.PI*2);x.fillStyle='#efe6d4';x.fill();x.beginPath();x.ellipse(ex+3,ey,10,12*bl,0,0,Math.PI*2);x.fillStyle='#3b2a14';x.fill();x.beginPath();x.ellipse(ex+3,ey,3,10*bl,0,0,Math.PI*2);x.fillStyle='#0c0805';x.fill();x.beginPath();x.arc(ex+8,ey-4,5*bl,0,Math.PI*2);x.fillStyle=C.amberL;x.fill()});
+ x.beginPath();x.moveTo(-20,-380);x.quadraticCurveTo(0,-374,20,-380);line(3,'#8a6a5a');
+ x.restore()}
+function s4(t){card(t,'VARRICK','Scavenger · pry-bar · knows the forest','#a9b5a3','#5d6a5c',varrick)}
+function s5(t){card(t,'CAELEN','Found in the glass · nine years old','#3a3029','#14110f',caelen)}
+function s6(t){x.fillStyle='#1a1512';x.fillRect(0,0,W,H);x.save();x.translate(W/2,H/2+40);x.rotate(-.12);
+ x.fillStyle=C.skinD;x.fillRect(-700,-90,1400,180);x.fillStyle=C.skin;x.fillRect(-700,-90,1400,60);
+ [[-380,-110,60],[380,-110,60]].forEach(([sx,sy,w])=>{x.fillStyle='#4a3626';x.fillRect(sx-w/2,sy,w,220);x.fillStyle='#6b4f36';x.fillRect(sx-w/2,sy,10,220);x.fillStyle=C.brassD;x.fillRect(sx-10,sy+40,20,30)});
+ x.fillStyle=C.brassD;x.beginPath();x.roundRect(-330,-130,660,260,40);x.fill();x.fillStyle=C.brass;x.beginPath();x.roundRect(-320,-130,640,200,38);x.fill();x.fillStyle=C.brassL;x.fillRect(-300,-118,600,16);
+ ['Form','Cadence','Node'].forEach((nm,i)=>{const sx=-200+i*200,on=cl((t-1-i*1.3)/.3);x.fillStyle='#1d1712';x.beginPath();x.roundRect(sx-62,-80,124,124,14);x.fill();
+  if(on>0){x.save();x.beginPath();x.roundRect(sx-54,-72,108,108,10);x.clip();x.globalAlpha=on;x.fillStyle=C.amberD;x.fillRect(sx-60,-80,120,120);x.beginPath();x.ellipse(sx-8,-26,44,36,0,0,Math.PI*2);x.fillStyle=C.amber;x.fill();x.beginPath();x.ellipse(sx-22,-44,16,6,-.4,0,Math.PI*2);x.fillStyle=C.amberL;x.fill();x.restore();x.globalAlpha=1;glow(sx,-20,150,'rgba(217,138,43,.6)',on*.6)}
+  x.fillStyle='#eee3cf';x.font='700 26px Cinzel';x.textAlign='center';x.fillText(nm,sx,94)});
+ x.fillStyle='rgba(30,20,10,.3)';for(let i=0;i<6;i++){x.beginPath();x.ellipse(-280+i*110,60,10,4,0,0,Math.PI*2);x.fill()}x.restore();
+ [1,2.3,3.6].forEach(f=>{if(t>f&&t<f+.08){x.fillStyle='rgba(255,230,180,.7)';x.fillRect(0,0,W,H)}});credit(t,4.4,5.9,'Three slots. Every Shift has a cost.')}
+function s7(t){const g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,'#5d6a5c');g.addColorStop(1,'#2e352d');x.fillStyle=g;x.fillRect(0,0,W,H);
+ const rise=ease(cl(t/3.4)),sx=W/2+60,sy=lerp(H+380,H-40,rise);x.save();x.translate(sx,sy);const br=Math.sin(t*3)*6;
+ const q0=rng(21),jag=(pts)=>pts.flatMap((p,i)=>{const n=pts[(i+1)%pts.length];return[p,[(p[0]+n[0])/2+(q0()-.5)*26,(p[1]+n[1])/2+(q0()-.5)*26]]});
+ poly(jag([[-150,0],[-190,-200],[-200,-330],[-150,-450],[-60,-500],[40,-505],[130,-470],[190,-360],[200,-210],[160,0]]),'#22201d');
+ for(let i=0;i<6;i++){x.beginPath();x.moveTo(-120+i*4,-420+i*40);x.quadraticCurveTo(-10,-392+i*40+br,110-i*4,-424+i*40);line(8,'#36312b')}
+ x.beginPath();x.moveTo(0,-460);x.lineTo(4,-160);line(10,'#2d2924');
+ x.beginPath();x.ellipse(-6,-300,44,34,.2,0,Math.PI*2);x.fillStyle=C.amberD;x.fill();x.beginPath();x.ellipse(-14,-306,24,18,.2,0,Math.PI*2);x.fillStyle=C.amber;x.globalAlpha=.55+.25*Math.sin(t*2);x.fill();x.globalAlpha=1;glow(-6,-300,150,'rgba(217,138,43,.45)',.5);
+ poly(jag([[-70,-480],[-120,-560],[-110,-640],[-40,-700],[60,-690],[100,-620],[70,-540],[40,-500]]),'#22201d');
+ poly([[-60,-560],[-20,-548],[30,-552],[60,-570],[40,-520],[-40,-520]],'#141210');
+ x.fillStyle='#b59a62';x.fillRect(-52,-618,20,6);x.fillRect(14,-622,20,6);
+ [[-200,-320,-1],[200,-330,1]].forEach(([ax,ay,s2])=>{x.beginPath();x.moveTo(ax,ay);x.lineTo(ax+s2*70,ay+90+br);x.lineTo(ax+s2*60,ay+260);x.lineTo(ax+s2*90,ay+300);line(24,'#22201d');[[ax+s2*70,ay+90+br],[ax+s2*60,ay+260]].forEach(([jx,jy])=>{x.beginPath();x.arc(jx,jy,13,0,Math.PI*2);x.fillStyle='#4a2a1a';x.fill();x.beginPath();x.moveTo(jx-10,jy-6);x.lineTo(jx+12,jy+8);line(2,'#7a4a2a')})});x.restore();
+ x.fillStyle=C.ink;x.beginPath();x.moveTo(0,H);x.lineTo(0,H-90);x.quadraticCurveTo(W*.4,H-150,W,H-80);x.lineTo(W,H);x.fill();
+ const fig=(fx,fy,h,lean)=>{x.save();x.translate(fx,fy);poly([[-h*.18,0],[-h*.14,-h*.7],[h*.14,-h*.7],[h*.18,0]],C.ink);x.beginPath();x.arc(lean,-h*.82,h*.13,0,Math.PI*2);x.fillStyle=C.ink;x.fill();x.restore()};
+ fig(W*.36,H-118,120,0);fig(W*.43,H-122,84,4);x.beginPath();x.arc(W*.43+6,H-122-84*.82,3,0,Math.PI*2);x.fillStyle=C.amberL;x.fill();
+ const q=rng(Math.floor(t*12));x.fillStyle='rgba(216,196,154,.35)';for(let i=0;i<60;i++)x.fillRect(q()*W,q()*H,2,2)}
+function s8(t){const g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,'#c2b48f');g.addColorStop(.55,'#e3c995');g.addColorStop(1,C.ochre);x.fillStyle=g;x.fillRect(0,0,W,H);
+ glow(W*.7,H*.52,380,'rgba(255,220,160,.9)',.8);x.beginPath();x.arc(W*.7,H*.55,60,0,Math.PI*2);x.fillStyle='#fff0cf';x.fill();
+ x.fillStyle=C.ochreD;x.beginPath();x.moveTo(0,H*.6);for(let i=0;i<=10;i++)x.lineTo(i*W/10,H*.6+Math.sin(i*1.7)*16);x.lineTo(W,H);x.lineTo(0,H);x.fill();
+ x.fillStyle=C.ochre;x.beginPath();x.moveTo(0,H*.72);for(let i=0;i<=10;i++)x.lineTo(i*W/10,H*.72+Math.sin(i*2.3+1)*12);x.lineTo(W,H);x.lineTo(0,H);x.fill();
+ const q=rng(4);for(let i=0;i<18;i++){const gx=q()*W,gy=H*.75+q()*H*.22;x.fillStyle=C.bottle;x.fillRect(gx,gy,6,3);if(Math.sin(t*3+i)>.8){x.fillStyle='#fff';x.fillRect(gx+2,gy-3,2,8);x.fillRect(gx-1,gy,8,2)}}
+ const k=ease(cl((t-.6)/1.4));x.globalAlpha=k;x.textAlign='center';x.fillStyle=C.ink;x.font='900 104px Cinzel';x.fillText('THE LAST LITHOI',W/2,H*.38+(1-k)*20);x.font='700 30px Cinzel';x.fillStyle='#5a3a12';x.fillText('Book One',W/2,H*.38+60);x.globalAlpha=1;
+ x.fillStyle='rgba(20,17,15,'+cl((t-7)/1)+')';x.fillRect(0,0,W,H)}
+const DRAW=[s0,s1,s2,s3,s4,s5,s6,s7,s8];
+const seek=document.getElementById('seek'),tm=document.getElementById('time'),pb=document.getElementById('play');
+seek.max=TOTAL;document.getElementById('shots').innerHTML=SH.map((s,i)=>`<li data-i="${i}"><b>${i+1}. ${s.n} · ${START[i]}s</b><span>${s.s}</span></li>`).join('');
+let T=0,playing=false,lastNow=0,cur=-1;
+function frameAt(t){let i=SH.length-1;for(let k=0;k<SH.length;k++)if(t<START[k]+SH[k].d){i=k;break}const lt=t-START[i];x.save();DRAW[i](lt);x.restore();
+ const fi=cl(lt/.25),fo=cl((SH[i].d-lt)/.25);if(fi<1||fo<1){x.fillStyle=`rgba(0,0,0,${1-Math.min(fi,fo)})`;x.fillRect(0,0,W,H)}
+ x.fillStyle='rgba(0,0,0,.06)';for(let y=0;y<H;y+=4)x.fillRect(0,y,W,1);
+ if(i!==cur){cur=i;document.querySelectorAll('.shots li').forEach((l,k)=>l.classList.toggle('on',k===i))}
+ seek.value=t;tm.textContent=`0:${String(Math.floor(t)).padStart(2,'0')}`}
+function tick(now){if(playing){T+=Math.min(.1,(now-lastNow)/1000);if(T>=TOTAL){T=TOTAL-.01;setPlay(false)}frameAt(T)}lastNow=now;requestAnimationFrame(tick)}
+function setPlay(p){playing=p;pb.textContent=p?'Pause':'Play';pb.classList.toggle('on',!p);if(p&&T>=TOTAL-.05)T=0;if(music.on)p?music.start(T):music.stop()}
+pb.onclick=()=>setPlay(!playing);
+seek.oninput=()=>{T=+seek.value;frameAt(T);if(music.on&&playing){music.stop();music.start(T)}};
+// ---- procedural score: drone, taiko-style hits, a pentatonic hook
+const music={on:false,ctx:null,nodes:[],start(t0){try{this.ctx??=new AudioContext();const a=this.ctx,now=a.currentTime+.05,bpm=96,beat=60/bpm;this.stop();
+ const master=a.createGain();master.gain.value=.22;master.connect(a.destination);this.nodes.push(master);
+ const tone=(f,st,d,type='triangle',v=.4)=>{const o=a.createOscillator(),g=a.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(0,st);g.gain.linearRampToValueAtTime(v,st+.02);g.gain.exponentialRampToValueAtTime(.001,st+d);o.connect(g).connect(master);o.start(st);o.stop(st+d+.05);this.nodes.push(o)};
+ const drum=(st,f=70,v=.9)=>{const o=a.createOscillator(),g=a.createGain();o.frequency.setValueAtTime(f*2,st);o.frequency.exponentialRampToValueAtTime(f*.6,st+.25);g.gain.setValueAtTime(v,st);g.gain.exponentialRampToValueAtTime(.001,st+.4);o.connect(g).connect(master);o.start(st);o.stop(st+.45);this.nodes.push(o)};
+ const D=73.42,scale=[293.66,329.63,369.99,440,493.88,587.33,659.25];const hook=[0,2,3,4,3,2,4,5,4,3,2,0,1,2,3,2];
+ for(let b=0;b<TOTAL/beat;b++){const st=now+b*beat-t0;if(st<now)continue;const sec=b*beat;
+  if(b%8===0)tone(D,st,beat*8,'sawtooth',.12),tone(D*1.5,st,beat*8,'triangle',.1);
+  if(sec>10&&(b%2===0||sec>15))drum(st,sec>15&&b%4===2?110:70,sec>15?.9:.6);
+  if(sec>15&&sec<46)tone(scale[hook[b%16]]*(sec>34?2:1),st,beat*.9,'square',.06);
+  if(sec>=46&&b%4===0)tone(scale[[0,2,4,5][(b/4)%4]],st,beat*3.5,'triangle',.25)}
+ }catch(e){}},stop(){this.nodes.forEach(n=>{try{n.stop?.()}catch(e){}try{n.disconnect()}catch(e){}});this.nodes=[]}};
+document.getElementById('music').onclick=e=>{music.on=!music.on;e.target.textContent=music.on?'Music on':'Music off';e.target.setAttribute('aria-pressed',music.on);e.target.classList.toggle('on',music.on);if(music.on&&playing)music.start(T);else music.stop()};
+const poster=()=>{if(!playing&&T===0){frameAt(49);seek.value=0;tm.textContent='0:00'}};poster();document.fonts?.ready.then(poster);
+requestAnimationFrame(tick);
+}
+</script>
+</body>
+</html>

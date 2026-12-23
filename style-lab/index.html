@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Style lab</title>
+<meta name="claude:search" content="One idea, the agent loop (read, think, call a tool, check the result), animated in seventeen illustration styles: pixel grunge, stick figure, paper cutout, voxel, cardboard, rubber hose, felt, whiteboard, pixel art, anime, neon low poly, woodblock, blueprint, shadow puppetry, clay, comic book and origami. Pick a style to watch it loop and read how it is built in SVG.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&family=Press+Start+2P&family=Patrick+Hand&family=Fredoka:wght@500;700&family=Silkscreen&family=Permanent+Marker&family=Bowlby+One+SC&family=M+PLUS+Rounded+1c:wght@800&family=Orbitron:wght@700&family=Yuji+Syuku&family=Architects+Daughter&family=IM+Fell+English+SC&family=Bangers&family=Zen+Maru+Gothic:wght@700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#17151a;--panel:#211e25;--ink:#f3efe8;--mute:#b9b2a8;--acc:#ff7a45}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Outfit,system-ui,sans-serif;overflow-x:clip}
+a{color:var(--acc)}
+header{padding:20px max(4vw,16px) 8px;display:flex;flex-wrap:wrap;gap:8px 24px;align-items:baseline;justify-content:space-between}
+h1{font-size:clamp(32px,5vw,48px);line-height:1.05;margin:0;font-weight:800}
+header p{margin:0;color:var(--mute);max-width:60ch}
+.home{color:var(--mute);font-size:14px;text-decoration:none}
+main{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:20px;padding:12px max(4vw,16px) 24px;max-width:1400px;margin:0 auto}
+@media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}}
+.stage{border-radius:14px;overflow:hidden;background:#000;aspect-ratio:4/3;position:relative}
+.stage svg{width:100%;height:100%;display:block}
+.cap{margin:10px 0 0;font-size:18px;font-weight:600}
+.ctl{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+button{font:600 15px Outfit,sans-serif;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid #3a3540;background:var(--panel);color:var(--ink);cursor:pointer}
+button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button.on{background:var(--acc);color:#1b0e07;border-color:var(--acc)}
+aside h2{font-size:30px;line-height:1.1;margin:0 0 4px}
+aside .n{color:var(--acc);font-weight:800}
+aside h3{font-size:15px;margin:18px 0 4px;color:var(--mute);font-weight:600}
+aside p{margin:0}
+aside ul{margin:4px 0 0;padding-left:18px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;padding:8px max(4vw,16px) 40px;max-width:1400px;margin:0 auto}
+.grid button{padding:0;display:block;border-radius:12px;overflow:hidden;text-align:left;height:auto;background:var(--panel)}
+.grid button svg{display:block;width:100%;aspect-ratio:4/3}
+.grid button span{display:block;padding:6px 10px 8px;font-size:14px}
+.grid button.on{outline:3px solid var(--acc);background:var(--panel);color:var(--ink)}
+footer{padding:0 max(4vw,16px) 32px;color:var(--mute);font-size:14px;max-width:1400px;margin:0 auto}
+</style>
+</head>
+<body>
+<header>
+  <div><a class="home" href="../">← Animation styles</a><h1>Style lab</h1></div>
+  <p>One idea, the agent loop, drawn seventeen ways. Watch the agent read, think, call a tool and check the result, then switch styles to see what each one does to the same story.</p>
+</header>
+<main>
+  <section>
+    <div class="stage" id="stage"></div>
+    <p id="cap" class="cap" aria-live="off"></p>
+    <div class="ctl">
+      <button id="prev" aria-label="Previous style">← Prev</button>
+      <button id="play" class="on" aria-pressed="true">Pause</button>
+      <button id="next" aria-label="Next style">Next →</button>
+    </div>
+  </section>
+  <aside id="info" aria-live="polite"></aside>
+</main>
+<div class="grid" id="grid" role="list"></div>
+<footer>Every style here is plain SVG drawn by script: no images, no video. Textures come from static SVG filters; only the agent moves, so phones stay smooth.</footer>
+<script>
+{
+const S=[
+ {id:'dark-pixel-grunge',name:'Dark Pixel Grunge',bg:'#0e0b10',ink:'#d9d4c7',col:['#9cff3c','#d8263b','#8a7fa8','#f2c14e'],font:"'Press Start 2P'",fs:7,node:'grunge',agent:'grunge',track:'step',tex:'grime',fps:8,
+  how:'Pixel sprites snapped to a 4px grid, red and cyan copies offset for glitch, scanlines and a noise grime layer on top.',fit:['ai-sec-atlas','agent-poison','ai-redteam','project-ouroboros']},
+ {id:'stick-figure',name:'Stick Figure',bg:'#fffdf7',ink:'#151515',col:['#fff','#fff','#fff','#fff'],font:"'Patrick Hand'",fs:15,node:'rough',agent:'stick',track:'rough',tex:'none',fps:60,
+  how:'Hand-jittered strokes from a seeded random walk, white fills, one ink. Limbs swing on a sine.',fit:['tells','volleyball drills','workouts']},
+ {id:'paper-cutout',name:'Paper Cutout',bg:'#2a9d8f',ink:'#173f3a',col:['#f4a261','#e9c46a','#e76f51','#f1faee'],font:'Fredoka',fs:14,node:'cutout',agent:'cutout',track:'clean',tex:'paper',fps:12,
+  how:'Flat coloured shapes with a white cut border and a hard offset shadow. 12 frames a second so it moves like hand-placed paper.',fit:['AI-Unplugged','AI-storybooks']},
+ {id:'3d-voxel',name:'3D Voxel Art',bg:'#9fd8fb',ink:'#1d3557',col:['#ffb703','#fb8500','#8ecae6','#90be6d'],font:'Silkscreen',fs:11,node:'voxel',agent:'voxel',track:'iso',tex:'none',fps:60,
+  how:'Isometric cubes made of three shaded faces (top light, left mid, right dark). The agent is a stack of cubes.',fit:['Voxel Port Twin','ai440']},
+ {id:'cardboard-diorama',name:'Cardboard Diorama',bg:'#c89b63',ink:'#3d2914',col:['#d9b382','#b98b55','#e2c597','#a8784a'],font:"'Permanent Marker'",fs:13,node:'cardboard',agent:'cardboard',track:'tape',tex:'grain',fps:12,
+  how:'Kraft-brown boxes with corrugation lines, tape strips and marker labels; a wooden-grain noise filter on the ground.',fit:['board-games','little-landmarks']},
+ {id:'rubber-hose',name:'Rubber Hose Cartoon',bg:'#f3e3c2',ink:'#141210',col:['#fff8e6','#fff8e6','#fff8e6','#fff8e6'],font:"'Bowlby One SC'",fs:12,node:'hose',agent:'hose',track:'clean',tex:'film',fps:24,
+  how:'Black bean body, pie-cut eyes, white gloves and noodle limbs that bend on curves; squash and stretch on every step, sepia film grain.',fit:['judgment-sim','Rubber Hose Harness']},
+ {id:'felt-puppet',name:'Felt Puppet',bg:'#d9573b',ink:'#3a1a10',col:['#f7d08a','#7fb7be','#f2f2f2','#9bc53d'],font:'Fredoka',fs:14,node:'felt',agent:'felt',track:'stitch',tex:'felt',fps:15,
+  how:'Soft rounded shapes with dashed stitch lines just inside the edge, googly eyes and a fuzzy fibre filter on the backdrop.',fit:['wok-and-talk','Felt Office Hours']},
+ {id:'whiteboard',name:'Whiteboard Animation',bg:'#fbfbfb',ink:'#1f3a93',col:['#1f3a93','#c0392b','#1e8449','#1f3a93'],font:"'Permanent Marker'",fs:13,node:'rough',agent:'marker',track:'rough',tex:'none',fps:60,
+  how:'Marker-coloured rough strokes on white, hatched fills, and labels in a marker face. Works best when strokes draw on as you narrate.',fit:['the-harness-era','system-design','course lectures']},
+ {id:'retro-pixel-art',name:'Retro Pixel Art',bg:'#1d2b53',ink:'#fff1e8',col:['#ff004d','#ffa300','#00e436','#29adff'],font:"'Press Start 2P'",fs:7,node:'pixel',agent:'pixel',track:'step',tex:'none',fps:8,
+  how:'A 16-colour palette, sprites from 8×8 character maps, stepped movement at 8 frames a second.',fit:['legacy-of-the-monolith-web','sysdesign-rpg','skill-tree']},
+ {id:'japanese-anime',name:'Japanese Anime',bg:'#ffc2d1',ink:'#2b2d42',col:['#ff8fab','#8ecae6','#ffd166','#b8f2e6'],font:"'M PLUS Rounded 1c'",fs:13,node:'anime',agent:'anime',track:'clean',tex:'sky',fps:24,
+  how:'Cel shading: one flat shadow tone per colour, a hard highlight, sparkles, and speed lines when the agent moves.',fit:['project-lithos','the-shelf']},
+ {id:'low-poly-neon',name:'Low Poly Neon 3D',bg:'#0a0420',ink:'#e6fbff',col:['#00f0ff','#ff2bd6','#7c4dff','#39ff88'],font:'Orbitron',fs:10,node:'neon',agent:'neon',track:'neon',tex:'tris',fps:60,
+  how:'Faceted triangles in two shades, glow faked with a wide translucent stroke under a thin bright one (no blur filter to animate).',fit:['pipeline-lab','orbit','dj-jason-clark']},
+ {id:'wood-block-print',name:'Wood Block Print',bg:'#efe3c8',ink:'#1f3b73',col:['#1f3b73','#c8402a','#e9b44c','#5b8e7d'],font:"'Yuji Syuku'",fs:14,node:'wood',agent:'wood',track:'wave',tex:'washi',fps:12,
+  how:'Flat inks in a few blocks, carved outlines, curling wave crests, washi-paper fibre texture. Slight misregistration between colour blocks.',fit:['maritime-operations','garch-market-risk']},
+ {id:'blueprint',name:'Blueprint Animation',bg:'#1e4e8c',ink:'#f2f6ff',col:['#1e4e8c','#1e4e8c','#1e4e8c','#1e4e8c'],font:"'Architects Daughter'",fs:13,node:'blue',agent:'blue',track:'dash',tex:'grid',fps:60,
+  how:'White line work on a drafting grid: dashed hidden lines, crosshairs, dimension arrows and hand-lettered callouts.',fit:['how-systems-work','maritime-labs','anatomy-of']},
+ {id:'shadow-puppetry',name:'Shadow Puppetry',bg:'#e9a54b',ink:'#140d08',col:['#140d08','#140d08','#140d08','#140d08'],font:"'IM Fell English SC'",fs:14,node:'shadow',agent:'shadow',track:'shadow',tex:'lamp',fps:24,
+  how:'Black silhouettes with cut-out holes on a lamp-lit screen, thin control rods, and hinged limbs that swing from pins.',fit:['Shadow Theater of Incidents','project-lithos legends']},
+ {id:'stop-motion-clay',name:'Stop Motion Clay',bg:'#f4e1c6',ink:'#3b2a20',col:['#e9724c','#f9c74f','#90be6d','#4d908e'],font:'Fredoka',fs:14,node:'clay',agent:'clay',track:'clay',tex:'none',fps:12,
+  how:'Wobbly blob outlines regenerated every frame (boiling), soft highlights like thumb-pressed clay, and 12 frames a second.',fit:['cauldron-control','Clay Dim Sum','kona-pokehouse']},
+ {id:'comic-book',name:'Comic Book',bg:'#ffe14d',ink:'#111',col:['#e63946','#1d4ed8','#fff','#111'],font:'Bangers',fs:16,node:'comic',agent:'comic',track:'comic',tex:'dots',fps:24,
+  how:'Thick black outlines, halftone dots, action bursts and sound effects lettered in a comic face.',fit:['scripted-ot','scripted-ai','experience-vault','Rally Comics']},
+ {id:'origami-papercraft',name:'Origami Papercraft',bg:'#f3b99a',ink:'#5a2a1a',col:['#e94f37','#f2c14e','#2fa4a9','#f7f1e3'],font:"'Zen Maru Gothic'",fs:13,node:'fold',agent:'crane',track:'clean',tex:'paper',fps:30,
+  how:'Each shape is facets in light and shade of one paper colour, split along fold lines; the agent is a paper crane.',fit:['anatomy-of','little-landmarks']}
+];
+const STEPS=['Read the request','Think: pick a tool','Call the tool','Check the result'];
+const C={x:200,y:150},R={x:132,y:96},r={x:72,y:46};
+const rad=a=>a*Math.PI/180;
+const pt=(a,k=R)=>[C.x+k.x*Math.cos(rad(a)),C.y+k.y*Math.sin(rad(a))];
+const NA=[-90,0,90,180];
+function rng(s){return()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const f1=n=>n.toFixed(1);
+function roughPoly(pts,seed,amp,closed){const q=rng(seed);let d='';const P=pts.map(([x,y])=>[x+(q()-.5)*amp,y+(q()-.5)*amp]);P.forEach(([x,y],i)=>{d+=(i?'L':'M')+f1(x)+' '+f1(y)});return d+(closed?'Z':'')}
+function circlePts(cx,cy,rr,n,wob,seed){const q=rng(seed);return Array.from({length:n},(_,i)=>{const a=i/n*Math.PI*2,k=rr*(1+(q()-.5)*wob);return[cx+k*Math.cos(a),cy+k*Math.sin(a)]})}
+function smooth(P){let d='';const n=P.length;for(let i=0;i<n;i++){const p0=P[(i-1+n)%n],p1=P[i],p2=P[(i+1)%n],p3=P[(i+2)%n];if(!i)d+='M'+f1(p1[0])+' '+f1(p1[1]);const c1=[p1[0]+(p2[0]-p0[0])/6,p1[1]+(p2[1]-p0[1])/6],c2=[p2[0]-(p3[0]-p1[0])/6,p2[1]-(p3[1]-p1[1])/6];d+='C'+[c1,c2,p2].map(p=>f1(p[0])+' '+f1(p[1])).join(' ')}return d+'Z'}
+function px(map,size,colors,ox,oy){let o='';map.forEach((row,y)=>[...row].forEach((ch,x)=>{if(ch!=='.')o+=`<rect x="${ox+x*size}" y="${oy+y*size}" width="${size}" height="${size}" fill="${colors[ch]}"/>`}));return o}
+const SPRITE=['..aaaa..','.abbbba.','.bcbbcb.','.bbbbbb.','..bddb..','.ebbbbe.','..b..b..','.aa..aa.'];
+const ICONS=[
+ ['.xxxx.','.x..x.','.xxxx.','.x..x.','.xxxx.'],
+ ['..xx..','.x..x.','...x..','..x...','..x...'],
+ ['x...x.','xx.xx.','.xxx..','..x...','..xx..'],
+ ['....x.','...x..','x.x...','.x....','......']];
+function icon(i,s,x,y){const k=s.ink;switch(i){
+ case 0:return`<g stroke="${k}" stroke-width="2.5" fill="none" stroke-linecap="round"><rect x="${x-8}" y="${y-10}" width="16" height="20" rx="2"/><path d="M${x-4} ${y-4}h8M${x-4} ${y}h8M${x-4} ${y+4}h5"/></g>`;
+ case 1:return`<g fill="${k}"><circle cx="${x-7}" cy="${y}" r="2.6"/><circle cx="${x}" cy="${y}" r="2.6"/><circle cx="${x+7}" cy="${y}" r="2.6"/></g>`;
+ case 2:return`<path d="M${x-9} ${y+9}l9-9m0 0a6 6 0 1 0 6-8l-3 3-3-1-1-3 3-3a6 6 0 0 0-8 6" stroke="${k}" stroke-width="2.8" fill="none" stroke-linecap="round"/>`;
+ default:return`<path d="M${x-8} ${y}l5 6 11-12" stroke="${k}" stroke-width="3.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`}}
+function defs(s,u){return`<defs>
+<filter id="paper${u}"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="3"/><feColorMatrix values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .08 0"/><feComposite in2="SourceGraphic" operator="in"/><feBlend in="SourceGraphic" mode="multiply"/></filter>
+<filter id="grain${u}"><feTurbulence type="fractalNoise" baseFrequency=".02 .4" numOctaves="3" seed="5"/><feColorMatrix values="0 0 0 0 .25 0 0 0 0 .15 0 0 0 0 .05 0 0 0 .35 0"/></filter>
+<filter id="felt${u}"><feTurbulence type="turbulence" baseFrequency="1.6" numOctaves="2" seed="9"/><feColorMatrix values="0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .18 0"/></filter>
+<filter id="grime${u}"><feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="4" seed="2"/><feColorMatrix values="0 0 0 0 .3 0 0 0 0 .5 0 0 0 0 .2 0 0 0 .5 -.15"/></filter>
+<filter id="washi${u}"><feTurbulence type="fractalNoise" baseFrequency=".6 .05" numOctaves="2" seed="7"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .4 0 0 0 0 .2 0 0 0 .22 0"/></filter>
+<pattern id="dots${u}" width="8" height="8" patternUnits="userSpaceOnUse"><circle cx="4" cy="4" r="1.8" fill="#f28c28" opacity=".55"/></pattern>
+<pattern id="grid${u}" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0V20" fill="none" stroke="#fff" stroke-opacity=".14"/></pattern>
+<pattern id="scan${u}" width="4" height="4" patternUnits="userSpaceOnUse"><rect width="4" height="2" fill="#000" opacity=".35"/></pattern>
+<radialGradient id="lamp${u}" cx=".5" cy=".45" r=".7"><stop offset="0" stop-color="#ffe2a0"/><stop offset=".6" stop-color="#e9a54b"/><stop offset="1" stop-color="#8c3d12"/></radialGradient>
+<linearGradient id="sky${u}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7ec8ff"/><stop offset="1" stop-color="#ffc2d1"/></linearGradient>
+<radialGradient id="vig${u}" cx=".5" cy=".5" r=".75"><stop offset=".6" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#3b2a12" stop-opacity=".55"/></radialGradient>
+</defs>`}
+function background(s,u){const W=400,H=300;let o=`<rect width="${W}" height="${H}" fill="${s.bg}"/>`;switch(s.tex){
+ case'paper':o+=`<rect width="${W}" height="${H}" fill="${s.bg}" filter="url(#paper${u})"/>`;break;
+ case'grain':o+=`<rect width="${W}" height="${H}" filter="url(#grain${u})"/>`;break;
+ case'felt':o+=`<rect width="${W}" height="${H}" filter="url(#felt${u})"/>`;break;
+ case'grime':o+=`<rect width="${W}" height="${H}" filter="url(#grime${u})"/><rect width="${W}" height="${H}" fill="url(#scan${u})"/>`;break;
+ case'washi':o+=`<rect width="${W}" height="${H}" filter="url(#washi${u})"/>`+[0,1,2].map(i=>`<path d="M0 ${262+i*12} q25 -14 50 0 t50 0 t50 0 t50 0 t50 0 t50 0 t50 0 t50 0" fill="none" stroke="#1f3b73" stroke-width="2.4" opacity="${.5-i*.12}"/>`).join('');break;
+ case'dots':o+=`<rect width="${W}" height="${H}" fill="url(#dots${u})"/>`+Array.from({length:18},(_,i)=>{const a=i*20;return`<path d="M200 150L${200+400*Math.cos(rad(a))} ${150+400*Math.sin(rad(a))}" stroke="#fff" stroke-width="10" opacity=".25"/>`}).join('');break;
+ case'grid':o+=`<rect width="${W}" height="${H}" fill="url(#grid${u})"/><rect x="8" y="8" width="384" height="284" fill="none" stroke="#fff" stroke-opacity=".6"/><path d="M300 292V262H392" fill="none" stroke="#fff" stroke-opacity=".6"/><text x="306" y="282" fill="#fff" font-family="Architects Daughter" font-size="10" opacity=".8">AGENT LOOP · SHEET 1</text>`;break;
+ case'lamp':o+=`<rect width="${W}" height="${H}" fill="url(#lamp${u})"/><rect x="0" y="0" width="400" height="6" fill="#3a1d0c"/><rect x="0" y="294" width="400" height="6" fill="#3a1d0c"/>`;break;
+ case'sky':o+=`<rect width="${W}" height="${H}" fill="url(#sky${u})"/>`+[[60,50,1],[320,70,.8],[250,250,1.2]].map(([x,y,k])=>`<g transform="translate(${x} ${y}) scale(${k})" fill="#fff"><ellipse cx="0" cy="0" rx="30" ry="12"/><ellipse cx="18" cy="-8" rx="18" ry="12"/><ellipse cx="-14" cy="-6" rx="14" ry="10"/></g>`).join('');break;
+ case'tris':{const q=rng(11);for(let i=0;i<30;i++){const x=q()*400,y=q()*300,z=20+q()*40;o+=`<path d="M${f1(x)} ${f1(y)}l${f1(z)} ${f1(z*.3)}l${f1(-z*.4)} ${f1(z*.8)}Z" fill="${q()<.5?'#1a0b45':'#12073a'}" stroke="#7c4dff" stroke-opacity=".25"/>`}break}
+ case'film':o+=`<rect width="${W}" height="${H}" fill="url(#vig${u})"/>`;break}
+ if(s.track==='iso'){for(let i=-8;i<=8;i++)o+=`<path d="M${200+i*30} 300L${200+i*30+180} 196M${200+i*30} 300L${200+i*30-180} 196" stroke="#1d3557" stroke-opacity=".12"/>`}
+ return o}
+function track(s){const P=[];for(let a=0;a<360;a+=8)P.push(pt(a));const e=`M${C.x} ${C.y-R.y}A${R.x} ${R.y} 0 1 1 ${C.x-.1} ${C.y-R.y}`;switch(s.track){
+ case'rough':return`<path d="${roughPoly(P,4,4,true)}" fill="none" stroke="${s.ink}" stroke-width="2.4" stroke-linejoin="round"/><path d="${roughPoly(P,8,4,true)}" fill="none" stroke="${s.ink}" stroke-width="1" opacity=".5"/>`;
+ case'step':{let d='';for(let a=0;a<=360;a+=6){const[x,y]=pt(a);d+=(a?'L':'M')+Math.round(x/8)*8+' '+Math.round(y/8)*8}return`<path d="${d}" fill="none" stroke="${s.col[0]}" stroke-width="4" stroke-dasharray="4 4"/>`}
+ case'dash':return`<path d="${e}" fill="none" stroke="#fff" stroke-width="1.5" stroke-dasharray="6 4"/><path d="M${C.x-R.x} ${C.y+R.y+18}H${C.x+R.x}" stroke="#fff" stroke-width="1"/><text x="${C.x}" y="${C.y+R.y+14}" fill="#fff" text-anchor="middle" font-family="Architects Daughter" font-size="10">264</text>`;
+ case'neon':return`<path d="${smooth(P.filter((_,i)=>i%5==0))}" fill="none" stroke="${s.col[1]}" stroke-width="9" opacity=".18"/><path d="${smooth(P.filter((_,i)=>i%5==0))}" fill="none" stroke="${s.col[1]}" stroke-width="1.6"/>`;
+ case'wave':return`<path d="${e}" fill="none" stroke="${s.col[0]}" stroke-width="5"/><path d="${e}" fill="none" stroke="#efe3c8" stroke-width="1.5" stroke-dasharray="2 10"/>`;
+ case'shadow':return`<path d="${e}" fill="none" stroke="#140d08" stroke-width="3" stroke-dasharray="1 7" stroke-linecap="round"/>`;
+ case'clay':return`<path d="${smooth(circlePts(C.x,C.y,1,40,0,1).map((_,i)=>{const a=i/40*360;const[x,y]=pt(a);const q=rng(i)();return[x+(q-.5)*5,y+(q-.5)*5]}))}" fill="none" stroke="#c9a27e" stroke-width="10" stroke-linecap="round"/>`;
+ case'comic':return`<path d="${e}" fill="none" stroke="#111" stroke-width="7"/><path d="${e}" fill="none" stroke="#fff" stroke-width="3"/>`;
+ case'tape':return`<path d="${e}" fill="none" stroke="#e8d9a8" stroke-width="12" opacity=".85"/><path d="${e}" fill="none" stroke="#3d2914" stroke-width="1" stroke-dasharray="3 5" opacity=".5"/>`;
+ case'stitch':return`<path d="${e}" fill="none" stroke="#f7d08a" stroke-width="3" stroke-dasharray="7 6" stroke-linecap="round"/>`;
+ case'iso':return`<path d="${e}" fill="none" stroke="#1d3557" stroke-width="2" opacity=".35"/>`;
+ default:return`<path d="${e}" fill="none" stroke="${s.ink}" stroke-width="2.5" opacity=".6"/>`}}
+function node(s,i){const[x,y]=pt(NA[i]),c=s.col[i],k=s.ink;let o='';switch(s.node){
+ case'rough':{const p=circlePts(x,y,26,14,.12,i*7+1);o=`<path d="${roughPoly(p,i,2,true)}" fill="${s.id==='whiteboard'?'#fff':c}" stroke="${s.id==='whiteboard'?c:k}" stroke-width="2.6"/>`;if(s.id==='whiteboard')for(let j=-3;j<=3;j++)o+=`<path d="M${x-18+j*6} ${y+16}l14 -28" stroke="${c}" stroke-width="1.3" opacity=".35"/>`;o+=icon(i,{ink:s.id==='whiteboard'?c:k},x,y);return o}
+ case'pixel':case'grunge':{const sz=5,m=Array.from({length:10},(_,r)=>r==0||r==9?'.xxxxxxxx.':'xxxxxxxxxx');const ic=ICONS[i];const mm=m.map((row,r)=>[...row].map((ch,cx)=>{const ir=r-2,icx=cx-2;return ic[ir]&&ic[ir][icx]==='x'?'k':ch}).join(''));if(s.node==='grunge')o+=px(mm,sz,{x:'#ff0040',k:'#ff0040'},x-25+2,y-25)+px(mm,sz,{x:'#00e5ff',k:'#00e5ff'},x-25-2,y-25);return o+px(mm,sz,{x:c,k:s.node==='grunge'?'#0e0b10':'#1d2b53'},x-25,y-25)}
+ case'voxel':return cube(x,y+8,18,c)+icon(i,{ink:'#1d3557'},x,y-2);
+ case'cutout':return`<circle cx="${x+4}" cy="${y+5}" r="29" fill="#000" opacity=".28"/><circle cx="${x}" cy="${y}" r="29" fill="#fff"/><circle cx="${x}" cy="${y}" r="25" fill="${c}"/>`+icon(i,s,x,y);
+ case'cardboard':return`<rect x="${x-28}" y="${y-22}" width="56" height="44" rx="2" fill="${c}" stroke="#3d2914" stroke-width="1.5"/>`+Array.from({length:6},(_,j)=>`<path d="M${x-28} ${y-15+j*7}h56" stroke="#3d2914" opacity=".18"/>`).join('')+`<rect x="${x-8}" y="${y-26}" width="16" height="52" fill="#e8d9a8" opacity=".8"/>`+icon(i,s,x,y);
+ case'hose':return`<circle cx="${x}" cy="${y}" r="26" fill="${c}" stroke="#141210" stroke-width="4"/>`+icon(i,s,x,y);
+ case'felt':return`<circle cx="${x}" cy="${y}" r="27" fill="${c}"/><circle cx="${x}" cy="${y}" r="22" fill="none" stroke="#fff" stroke-opacity=".8" stroke-width="1.6" stroke-dasharray="4 3"/>`+icon(i,s,x,y);
+ case'anime':return`<circle cx="${x}" cy="${y}" r="26" fill="${c}" stroke="#2b2d42" stroke-width="2.5"/><path d="M${x-26} ${y}a26 26 0 0 0 52 0a30 22 0 0 1-52 0" fill="#2b2d42" opacity=".18"/><path d="M${x-12} ${y-16}q6-6 12-4" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M${x+22} ${y-24}l2 6 6 2-6 2-2 6-2-6-6-2 6-2z" fill="#fff"/>`+icon(i,s,x,y);
+ case'neon':{const h=Array.from({length:6},(_,j)=>pt(0,{x:0,y:0})&&[x+26*Math.cos(rad(j*60+30)),y+26*Math.sin(rad(j*60+30))]);o=h.map((p,j)=>`<path d="M${x} ${y}L${f1(p[0])} ${f1(p[1])}L${f1(h[(j+1)%6][0])} ${f1(h[(j+1)%6][1])}Z" fill="${j%2?'#1a0b45':'#24105c'}"/>`).join('');return o+`<path d="M${h.map(p=>f1(p[0])+' '+f1(p[1])).join('L')}Z" fill="none" stroke="${c}" stroke-width="8" opacity=".2"/><path d="M${h.map(p=>f1(p[0])+' '+f1(p[1])).join('L')}Z" fill="none" stroke="${c}" stroke-width="1.8"/>`+icon(i,{ink:c},x,y)}
+ case'wood':return`<rect x="${x-27}" y="${y-23}" width="56" height="48" rx="6" fill="${c}"/><rect x="${x-29}" y="${y-25}" width="56" height="48" rx="6" fill="none" stroke="#1b1b1b" stroke-width="2.2"/>`+icon(i,{ink:i==2?'#1f3b73':'#efe3c8'},x,y);
+ case'blue':return`<circle cx="${x}" cy="${y}" r="25" fill="none" stroke="#fff" stroke-width="1.6"/><circle cx="${x}" cy="${y}" r="30" fill="none" stroke="#fff" stroke-width=".8" stroke-dasharray="3 3"/><path d="M${x-36} ${y}h72M${x} ${y-36}v72" stroke="#fff" stroke-width=".6" opacity=".7"/>`+icon(i,s,x,y);
+ case'shadow':return`<circle cx="${x}" cy="${y}" r="26" fill="#140d08"/>`+[0,1,2,3,4,5].map(j=>`<circle cx="${f1(x+15*Math.cos(rad(j*60)))}" cy="${f1(y+15*Math.sin(rad(j*60)))}" r="3.2" fill="#e9a54b"/>`).join('')+`<circle cx="${x}" cy="${y}" r="6" fill="#e9a54b"/><path d="M${x} ${y+26}v40" stroke="#140d08" stroke-width="1.2"/>`;
+ case'clay':return`<path d="${smooth(circlePts(x,y,27,9,.18,i*3+2))}" fill="${c}"/><ellipse cx="${x-9}" cy="${y-10}" rx="8" ry="5" fill="#fff" opacity=".35"/>`+icon(i,s,x,y+2);
+ case'comic':{const b=Array.from({length:20},(_,j)=>{const rr=j%2?20:32;return f1(x+rr*Math.cos(rad(j*18)))+' '+f1(y+rr*Math.sin(rad(j*18)))});return`<path d="M${b.join('L')}Z" fill="${c}" stroke="#111" stroke-width="3"/>`+icon(i,{ink:c==='#111'?'#ffe14d':c==='#fff'?'#111':'#fff'},x,y)}
+ case'fold':return`<path d="M${x} ${y-30}L${x+28} ${y}L${x} ${y}Z" fill="${c}"/><path d="M${x+28} ${y}L${x} ${y+30}L${x} ${y}Z" fill="${shade(c,-.18)}"/><path d="M${x} ${y+30}L${x-28} ${y}L${x} ${y}Z" fill="${shade(c,-.32)}"/><path d="M${x-28} ${y}L${x} ${y-30}L${x} ${y}Z" fill="${shade(c,.12)}"/>`}
+ return o}
+function shade(h,k){const n=parseInt(h.slice(1),16);let r=n>>16,g=n>>8&255,b=n&255;const t=k<0?0:255,a=Math.abs(k);r=Math.round(r+(t-r)*a);g=Math.round(g+(t-g)*a);b=Math.round(b+(t-b)*a);return'#'+((1<<24)+(r<<16)+(g<<8)+b).toString(16).slice(1)}
+function cube(x,y,z,c){const h=z*.58;return`<path d="M${x} ${y-z}L${x+z} ${y-z+h}L${x} ${y-z+2*h}L${x-z} ${y-z+h}Z" fill="${shade(c,.25)}"/><path d="M${x-z} ${y-z+h}L${x} ${y-z+2*h}L${x} ${y+2*h-z+z}L${x-z} ${y+h}Z" fill="${c}"/><path d="M${x+z} ${y-z+h}L${x} ${y-z+2*h}L${x} ${y+2*h}L${x+z} ${y+h}Z" fill="${shade(c,-.28)}"/>`}
+function labels(s){return NA.map((a,i)=>{const[x,y]=pt(a);const dy=i==0?-36:i==2?46:44,dx=0,an='middle';const fill=s.tex==='lamp'?'#140d08':s.tex==='grid'||s.tex==='tris'||s.tex==='grime'||s.bg==='#1d2b53'?s.ink:s.ink;return`<text x="${x+dx}" y="${y+dy}" text-anchor="${an}" font-family="${s.font},sans-serif" font-size="${s.fs}" fill="${fill}" ${s.id==='comic-book'?'stroke="#fff" stroke-width="3" paint-order="stroke"':''}>${STEPS[i].split(':')[0]}</text>`}).join('')}
+function agent(s,ph,moving){const k=s.ink,sw=Math.sin(ph*Math.PI*2);switch(s.agent){
+ case'stick':case'marker':{const c=s.agent==='marker'?'#c0392b':k;return`<g stroke="${c}" stroke-width="2.6" fill="none" stroke-linecap="round"><circle cx="0" cy="-22" r="7" fill="#fff"/><path d="M0 -15V4M0 -8L${f1(-9*sw)} 2M0 -8L${f1(9*sw)} 2M0 4L${f1(-7*sw)} 18M0 4L${f1(7*sw)} 18"/></g>`}
+ case'hose':{const b=moving?Math.abs(sw)*.12:0;return`<g transform="scale(${f1(1+b)} ${f1(1-b)})"><path d="M-6 6q${f1(-8*sw)} 8 -4 16M6 6q${f1(8*sw)} 8 4 16" stroke="#141210" stroke-width="3.5" fill="none" stroke-linecap="round"/><ellipse cx="-4" cy="23" rx="7" ry="3.5" fill="#141210"/><ellipse cx="6" cy="23" rx="7" ry="3.5" fill="#141210"/><ellipse cx="0" cy="-2" rx="11" ry="13" fill="#141210"/><path d="M-10 -4q${f1(-12-6*sw)} -4 -14 -14M10 -4q${f1(12+6*sw)} -4 14 -14" stroke="#141210" stroke-width="3.5" fill="none" stroke-linecap="round"/><circle cx="${f1(-24-3*sw)}" cy="-19" r="5" fill="#fff" stroke="#141210" stroke-width="1.5"/><circle cx="${f1(24+3*sw)}" cy="-19" r="5" fill="#fff" stroke="#141210" stroke-width="1.5"/><circle cx="0" cy="-22" r="11" fill="#141210"/><ellipse cx="-4" cy="-24" rx="3.5" ry="5" fill="#fff"/><ellipse cx="4" cy="-24" rx="3.5" ry="5" fill="#fff"/><path d="M-5 -24l2 -2 1 4zM3 -24l2 -2 1 4z" fill="#141210"/><path d="M-6 -16q6 5 12 0" stroke="#fff" stroke-width="1.6" fill="none"/></g>`}
+ case'pixel':return px(SPRITE,4,{a:'#ffa300',b:'#fff1e8',c:'#1d2b53',d:'#ff004d',e:'#29adff'},-16,-20);
+ case'grunge':{const j=moving&&Math.random()<.4?2:0;return px(SPRITE,4,{a:'#ff0040',b:'#ff0040',c:'#ff0040',d:'#ff0040',e:'#ff0040'},-16+j,-20)+px(SPRITE,4,{a:'#00e5ff',b:'#00e5ff',c:'#00e5ff',d:'#00e5ff',e:'#00e5ff'},-16-j,-20)+px(SPRITE,4,{a:'#9cff3c',b:'#d9d4c7',c:'#0e0b10',d:'#d8263b',e:'#8a7fa8'},-16,-20)}
+ case'voxel':return cube(0,14,10,'#e63946')+cube(0,-2,10,'#f1faee')+`<rect x="-5" y="-12" width="3" height="3" fill="#1d3557"/><rect x="3" y="-12" width="3" height="3" fill="#1d3557"/>`;
+ case'cutout':return`<ellipse cx="4" cy="4" rx="15" ry="20" fill="#000" opacity=".28"/><ellipse cx="0" cy="0" rx="15" ry="20" fill="#fff"/><ellipse cx="0" cy="0" rx="12" ry="17" fill="#e76f51"/><circle cx="0" cy="-26" r="11" fill="#fff"/><circle cx="0" cy="-26" r="8.5" fill="#f4a261"/><circle cx="-3" cy="-27" r="1.6" fill="#173f3a"/><circle cx="3" cy="-27" r="1.6" fill="#173f3a"/>`;
+ case'cardboard':return`<rect x="-13" y="-10" width="26" height="26" fill="#b98b55" stroke="#3d2914" stroke-width="1.4"/><rect x="-10" y="-30" width="20" height="18" fill="#d9b382" stroke="#3d2914" stroke-width="1.4"/><path d="M-4 -24v3M4 -24v3" stroke="#3d2914" stroke-width="2.4" stroke-linecap="round"/><path d="M-3 -16h6" stroke="#3d2914" stroke-width="1.4"/><path d="M0 -30v-6" stroke="#3d2914"/><circle cx="0" cy="-37" r="2.4" fill="#c0392b"/><rect x="-13" y="0" width="26" height="5" fill="#e8d9a8" opacity=".9"/>`;
+ case'felt':return`<path d="M-15 18v-20q0-20 15-20t15 20v20z" fill="#7fb7be"/><path d="M-12 15v-17q0-16 12-16t12 16v17" fill="none" stroke="#fff" stroke-width="1.3" stroke-dasharray="3 3"/><circle cx="-6" cy="-10" r="6" fill="#fff"/><circle cx="6" cy="-10" r="6" fill="#fff"/><circle cx="${f1(-6+2*sw)}" cy="-9" r="2.6" fill="#111"/><circle cx="${f1(6+2*sw)}" cy="-9" r="2.6" fill="#111"/><path d="M-6 4q6 6 12 0" stroke="#3a1a10" stroke-width="2" fill="none"/>`;
+ case'anime':return`<path d="M-11 18l3-22h16l3 22z" fill="#ff8fab" stroke="#2b2d42" stroke-width="1.6"/><circle cx="0" cy="-16" r="13" fill="#ffe3d3" stroke="#2b2d42" stroke-width="1.6"/><path d="M-14 -16q-2-18 14-18t14 18l-5-8-4 6-5-9-5 9-4-6z" fill="#3d348b"/><ellipse cx="-5" cy="-13" rx="3" ry="4.5" fill="#2b2d42"/><ellipse cx="5" cy="-13" rx="3" ry="4.5" fill="#2b2d42"/><circle cx="-6" cy="-15" r="1.4" fill="#fff"/><circle cx="4" cy="-15" r="1.4" fill="#fff"/>`+(moving?`<path d="M-30 -10h-14M-28 0h-20M-30 10h-12" stroke="#2b2d42" stroke-width="1.5" opacity=".6"/>`:'');
+ case'neon':{const P=[[0,-26],[12,-8],[8,16],[-8,16],[-12,-8]];return P.map((p,j)=>`<path d="M0 -2L${p[0]} ${p[1]}L${P[(j+1)%5][0]} ${P[(j+1)%5][1]}Z" fill="${j%2?'#2a0f6b':'#3b1690'}" stroke="#00f0ff" stroke-width=".8"/>`).join('')+`<circle cx="0" cy="-2" r="3" fill="#39ff88"/>`}
+ case'wood':return`<path d="M-14 18q-4-18 4-28h20q8 10 4 28z" fill="#c8402a"/><path d="M-15 16q-4-18 4-28h20q8 10 4 28z" fill="none" stroke="#1b1b1b" stroke-width="1.8"/><path d="M-6 -4l6 18M6 -4l-6 18" stroke="#1b1b1b" stroke-width="1.2"/><circle cx="0" cy="-20" r="9" fill="#efe3c8" stroke="#1b1b1b" stroke-width="1.8"/><path d="M-12 -24q12-14 24 0q-12-5-24 0z" fill="#1f3b73"/>`;
+ case'blue':return`<g stroke="#fff" fill="none" stroke-width="1.3"><rect x="-12" y="-8" width="24" height="22"/><rect x="-9" y="-28" width="18" height="16"/><circle cx="-4" cy="-20" r="2"/><circle cx="4" cy="-20" r="2"/><path d="M-12 -2h-8v10M12 -2h8v10M-6 14v8M6 14v8" stroke-dasharray="3 2"/><path d="M18 -28h8M18 14h8M22 -28v42"/></g><text x="26" y="-6" fill="#fff" font-family="Architects Daughter" font-size="8">42</text>`;
+ case'shadow':return`<path d="M0 -30v-30M10 0l14 -40" stroke="#140d08" stroke-width="1"/><path d="M-10 20l4-28q-10-6-6-14l8-6v-6h8v6l6 6q2 8-4 14l4 28z" fill="#140d08"/><circle cx="0" cy="-30" r="8" fill="#140d08"/><path d="M-2 -32h4" stroke="#e9a54b" stroke-width="1.4"/><circle cx="0" cy="-4" r="2.4" fill="#e9a54b"/><path d="M8 -10l${f1(10+4*sw)} ${f1(-12+6*sw)}" stroke="#140d08" stroke-width="5" stroke-linecap="round"/>`;
+ case'clay':{const q=Math.random;const b=circlePts(0,0,14,8,.2,(Math.random()*1e6)|0).map(([x,y])=>[x,y*1.25+2]);return`<path d="${smooth(b)}" fill="#e9724c"/><path d="${smooth(circlePts(0,-22,10,7,.16,(q()*1e6)|0))}" fill="#f9c74f"/><circle cx="-4" cy="-23" r="2.2" fill="#3b2a20"/><circle cx="4" cy="-23" r="2.2" fill="#3b2a20"/><ellipse cx="-5" cy="-4" rx="4" ry="2.4" fill="#fff" opacity=".35"/>`}
+ case'comic':return`<path d="M-12 18l2-24h20l2 24z" fill="#1d4ed8" stroke="#111" stroke-width="3"/><circle cx="0" cy="-16" r="12" fill="#fff" stroke="#111" stroke-width="3"/><path d="M-12 -14h24" stroke="#e63946" stroke-width="5"/><circle cx="-4" cy="-18" r="2" fill="#111"/><circle cx="4" cy="-18" r="2" fill="#111"/>`+(moving?`<path d="M-24 -4h-14M-24 6h-18" stroke="#111" stroke-width="3"/>`:'');
+ case'crane':{const w=moving?sw*10:0;return`<path d="M0 0L-22 ${f1(-14-w)}L-4 -2Z" fill="#f7f1e3"/><path d="M0 0L22 ${f1(-14-w)}L4 -2Z" fill="#e6dccb"/><path d="M-14 6L0 -6L14 6L0 10Z" fill="#e94f37"/><path d="M0 -6L14 6L0 10Z" fill="#c33a24"/><path d="M14 6L22 -14L24 -12L17 6Z" fill="#e94f37"/><path d="M-14 6L-24 -4L-20 -6L-10 4Z" fill="#c33a24"/>`}}
+ return''}
+function scene(s,u,still){return`<svg viewBox="0 0 400 300" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Agent loop in ${s.name} style">${defs(s,u)}${background(s,u)}${track(s)}<g class="nodes">${NA.map((_,i)=>`<g class="nd" data-i="${i}">${node(s,i)}</g>`).join('')}</g>${labels(s)}<g id="ag${u}" transform="translate(${C.x} ${C.y-r.y})">${agent(s,0,false)}</g></svg>`}
+const stage=document.getElementById('stage'),info=document.getElementById('info'),grid=document.getElementById('grid');
+grid.innerHTML=S.map((s,i)=>`<button role="listitem" data-i="${i}" aria-label="${s.name}">${scene(s,'t'+i,true).replace(/id="(cap|ag)t\d+"/g,'')}<span>${i+1}. ${s.name}</span></button>`).join('');
+let cur=0,playing=!matchMedia('(prefers-reduced-motion: reduce)').matches,t0=performance.now(),last=-1,stepFrozen=0;
+const playBtn=document.getElementById('play');
+function setPlay(p){playing=p;playBtn.textContent=p?'Pause':'Play';playBtn.classList.toggle('on',p);playBtn.setAttribute('aria-pressed',p)}
+setPlay(playing);
+function show(i,push){cur=(i+S.length)%S.length;const s=S[cur];stage.style.background=s.bg;stage.innerHTML=scene(s,'m',false);info.innerHTML=`<h2><span class="n">${cur+1}.</span> ${s.name}</h2><h3>How it is drawn</h3><p>${s.how}</p><h3>Where it fits in your projects</h3><ul>${s.fit.map(f=>`<li>${f}</li>`).join('')}</ul>`;[...grid.children].forEach((b,j)=>b.classList.toggle('on',j===cur));if(push!==false&&location.hash!=='#'+s.id)history.replaceState(null,'','#'+s.id);last=-1;frame(performance.now(),true)}
+const ease=x=>x<.5?2*x*x:1-((-2*x+2)**2)/2;
+function frame(now,force){const s=S[cur];const per=1000/s.fps;if(!force&&now-last<per)return;last=now;const T=playing?(now-t0)/1400:stepFrozen;const k=Math.floor(T)%4,f=T-Math.floor(T);const mv=f>.45;const p=k+(mv?ease((f-.45)/.55):0);const a=-90+90*p;let[x,y]=pt(a,r);if(s.agent==='pixel'||s.agent==='grunge'){x=Math.round(x/4)*4;y=Math.round(y/4)*4}const g=document.getElementById('agm');if(!g)return;g.setAttribute('transform',`translate(${f1(x)} ${f1(y)})`);g.innerHTML=agent(s,T*2,mv);const cap=document.getElementById('cap');const msg=(mv?'Moving on from: ':'Now: ')+STEPS[k];if(cap.textContent!==msg)cap.textContent=msg;stage.querySelectorAll('.nd').forEach(n=>{const on=+n.dataset.i===k&&!mv;n.style.opacity=on?1:.55;n.style.transform=on?'translateY(-3px)':'';})}
+function loop(now){if(playing)frame(now,false);requestAnimationFrame(loop)}
+requestAnimationFrame(loop);
+playBtn.onclick=()=>{if(playing){stepFrozen=(performance.now()-t0)/1400;setPlay(false)}else{t0=performance.now()-stepFrozen*1400;setPlay(true)}};
+document.getElementById('prev').onclick=()=>show(cur-1);
+document.getElementById('next').onclick=()=>show(cur+1);
+grid.onclick=e=>{const b=e.target.closest('button');if(b)show(+b.dataset.i)};
+stage.onclick=()=>{if(!playing){stepFrozen=Math.floor(stepFrozen)+1;frame(performance.now(),true)}};
+addEventListener('keydown',e=>{if(e.target.closest('input,textarea'))return;if(e.key==='ArrowRight')show(cur+1);if(e.key==='ArrowLeft')show(cur-1)});
+function fromHash(){const i=S.findIndex(s=>'#'+s.id===location.hash);show(i<0?0:i,false)}
+addEventListener('hashchange',fromHash);fromHash();
+}
+</script>
+</body>
+</html>

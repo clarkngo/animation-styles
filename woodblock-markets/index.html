@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Woodblock markets</title>
+<meta name="claude:search" content="Every year of the US stock market since 1990 printed as a woodblock-style seascape. Wave height is the day's volatility from an asymmetric GARCH model and red boats mark days that broke the 1% Value-at-Risk line. Pick a year or play through them; it looks like an ukiyo-e wave print made from data.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500;800&family=Zen+Kaku+Gothic+New:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#efe3c8;--ink:#1b1b1b;--ai:#1f3b73;--shu:#c8402a;--kin:#e9b44c;--mute:#5d5446}
+:root[data-theme=dark]{color-scheme:dark;--bg:#16202f;--ink:#efe3c8;--mute:#b6ab95}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#16202f;--ink:#efe3c8;--mute:#b6ab95}}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.6 'Zen Kaku Gothic New',system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3vw,40px) max(5vw,16px);max-width:1300px;margin:0 auto}
+a{color:var(--shu)}
+.home{color:var(--mute);font-size:14px;text-decoration:none}
+h1{font:800 clamp(34px,5vw,52px)/1.05 'Shippori Mincho',serif;margin:4px 0 8px}
+.lede{max-width:66ch;margin:0;color:var(--mute)}
+.print{position:relative;border:10px solid #fff8e8;box-shadow:0 2px 0 #c9b998,0 18px 40px -20px #0006;background:#efe3c8}
+.print svg{display:block;width:100%;height:auto}
+.ctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:14px 0}
+label{font-weight:700}
+input[type=range]{flex:1 1 220px;accent-color:var(--shu);height:44px}
+button{font:700 15px 'Zen Kaku Gothic New',sans-serif;min-height:44px;padding:0 16px;border-radius:4px;border:2px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer}
+button.on{background:var(--shu);border-color:var(--shu);color:#fff8e8}
+button:focus-visible,input:focus-visible{outline:3px solid var(--kin);outline-offset:2px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px 24px;margin:6px 0 0}
+.stats div{border-top:2px solid var(--ink);padding-top:6px}
+.stats b{display:block;font:800 30px/1.1 'Shippori Mincho',serif}
+.stats span{font-size:14px;color:var(--mute)}
+.stats .hot b{color:var(--shu)}
+h2{font:800 28px/1.1 'Shippori Mincho',serif;margin:0 0 12px}
+.strip{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:10px}
+.strip button{flex:none;scroll-snap-align:start;padding:0;width:110px;border:2px solid transparent;border-radius:2px;background:#efe3c8;color:#1b1b1b}
+.strip button.on{border-color:var(--shu);background:#efe3c8;color:#1b1b1b}
+.strip svg{display:block;width:100%;height:48px}
+.strip span{display:block;font-size:13px;padding:2px 0 4px;font-weight:700}
+.how{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:20px}
+.how p{margin:0}
+code{font-size:14px;overflow-wrap:anywhere}
+.small{font-size:14px;color:var(--mute)}
+@media(prefers-reduced-motion:reduce){.boat{animation:none!important}}
+.boat{animation:bob 2.6s ease-in-out infinite;transform-box:fill-box;transform-origin:50% 100%}
+@keyframes bob{50%{transform:rotate(-8deg) translateY(-2px)}}
+</style>
+</head>
+<body>
+<section class="band">
+  <a class="home" href="../">← Animation styles</a>
+  <h1 id="title">Markets as woodblock prints</h1>
+  <p class="lede">Each print is one year of the US stock market. The sea rises with each day's volatility from the revised GJR-GARCH Student-t model in your paper, and a red boat marks each day that broke the 1% Value-at-Risk line.</p>
+</section>
+<section class="band" style="padding-top:0">
+  <div class="print" id="print"><svg viewBox="0 0 1200 560" aria-hidden="true"></svg><p class="small" style="padding:20px">Loading 9,233 trading days…</p></div>
+  <div class="ctl">
+    <label for="yr">Year</label>
+    <input type="range" id="yr" min="1990" max="2026" value="2008">
+    <button id="play">Play the years</button>
+    <button data-y="2008">2008</button><button data-y="2020">2020</button><button data-y="2017">2017</button>
+  </div>
+  <div class="stats" id="stats"></div>
+</section>
+<section class="band">
+  <h2>All 37 years, side by side</h2>
+  <div class="strip" id="strip" role="list"></div>
+  <p class="small">Each tile is the front wave of that year at the same scale. 2026 runs to the end of August, where the data stops.</p>
+</section>
+<section class="band how">
+  <div><h2>How a day becomes a wave</h2><p>Each crest is eight trading days. Its height is the highest predicted volatility σ<sub>t</sub> in those days. When σ is high the crest curls over and throws spray, like the big wave in a woodblock print. Calm years give flat water.</p></div>
+  <div><h2>The model</h2><p><code>σ²ₜ = ω + (α + γ·1[rₜ₋₁&lt;0])·r²ₜ₋₁ + β·σ²ₜ₋₁</code> with ω 0.0116, α 0.001, γ 0.141, β 0.918 and Student-t ν 8.0, all fitted on 1990–2014 in your paper. Years after 2014 are out of sample. The 1% VaR is −2.51·σ, and mean returns are taken as zero.</p></div>
+  <div><h2>Data</h2><p>Daily US market return (Mkt−RF plus RF) from the Kenneth R. French Data Library, 2 January 1990 to 31 August 2026, the same file the paper uses.</p></div>
+</section>
+<script>
+{
+const P={w:.0116,a:.001,g:.141,b:.918,q:-2.508};
+const svgNS='http://www.w3.org/2000/svg';
+const $=id=>document.getElementById(id);
+let D=null,years={};
+function fmtDate(n){const s=String(n);return new Date(+s.slice(0,4),+s.slice(4,6)-1,+s.slice(6)).toLocaleDateString(undefined,{month:'short',day:'numeric'})}
+function prep(j){const r=j.r.map(x=>x/100),n=r.length,sig=new Array(n);let v=P.w/(1-P.a-P.g/2-P.b);for(let i=0;i<n;i++){if(i){const e=r[i-1];v=P.w+(P.a+(e<0?P.g:0))*e*e+P.b*v}sig[i]=Math.sqrt(v)}
+ j.dates.forEach((d,i)=>{const y=Math.floor(d/1e4);(years[y]??=[]).push({d,r:r[i],s:sig[i],b:r[i]<P.q*sig[i]})});D={r,sig}}
+function rng(s){return()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const f=n=>n.toFixed(1);
+function seaPath(cr,W,base,k){const m=cr.length,st=W/m;let d=`M0 ${base}`;cr.forEach((c,i)=>{const x=i*st,h=Math.min(c.s*k,base-60)*4/3;d+=`C${f(x+st*.25)} ${f(base-h)} ${f(x+st*.7)} ${f(base-h)} ${f(x+st)} ${base}`});return d+`L${W} 560L0 560Z`}
+function crests(days,per){const out=[];for(let i=0;i<days.length;i+=per){const g=days.slice(i,i+per);out.push({s:Math.max(...g.map(o=>o.s)),b:g.filter(o=>o.b).length,i})}return out}
+function draw(y){const days=years[y];if(!days)return;const W=1200,svg=$('print').querySelector('svg');const R=rng(y);const n=days.length,K=48,BASE=455;
+ const mx=Math.max(...days.map(o=>o.s)),br=days.filter(o=>o.b).length,ann=days.reduce((a,o)=>a+Math.log1p(o.r/100),0);
+ const cr=crests(days,8),m=cr.length,st=W/m;
+ const back=crests(days,10).map(c=>({s:c.s*.55}));
+ let o=`<defs><filter id="washi"><feTurbulence type="fractalNoise" baseFrequency=".45" numOctaves="3" seed="4"/><feColorMatrix values="0 0 0 0 .45 0 0 0 0 .36 0 0 0 0 .2 0 0 0 .16 0"/></filter>
+ <linearGradient id="bok" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1f3b73"/><stop offset=".45" stop-color="#1f3b73" stop-opacity="0"/></linearGradient>
+ <linearGradient id="sea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a6d99"/><stop offset=".6" stop-color="#1f3b73"/></linearGradient></defs>
+ <rect width="1200" height="560" fill="#efe3c8"/><rect width="1200" height="300" fill="url(#bok)"/>`;
+ const sunR=26+Math.min(40,Math.abs(ann)*90),sunY=ann>=0?130:230;
+ o+=`<circle cx="930" cy="${sunY}" r="${f(sunR)}" fill="#c8402a"/>`;
+ o+=`<path d="M0 340q120-40 230-10t200 6q60-30 130 2L560 370H0z" fill="#9db4c0" opacity=".7"/><path d="M700 350q60-34 140-14t160 4 200-10V380H700z" fill="#9db4c0" opacity=".55"/>`;
+ for(let i=0;i<7;i++){const x=R()*1100+40,yy=60+R()*120,w=40+R()*80;o+=`<path d="M${f(x)} ${f(yy)}q${f(w/2)}-14 ${f(w)} 0" fill="none" stroke="#fff8e8" stroke-width="3" opacity=".7"/>`}
+ o+=`<path d="${seaPath(back,W,400,K)}" fill="#7aa6c2" stroke="#1b1b1b" stroke-width="1.2"/>`;
+ o+=`<path d="${seaPath(cr,W,BASE,K)}" fill="url(#sea)" stroke="#1b1b1b" stroke-width="2.2"/>`;
+ cr.forEach((c,i)=>{const h=Math.min(c.s*K,BASE-60);if(h<30)return;const x=i*st+st*.48,top=BASE-h;for(let j=1;j<4;j++)o+=`<path d="M${f(x-st*.3+j*4)} ${f(top+12*j)}q${f(st*.2)}-8 ${f(st*.45)} 0" fill="none" stroke="#fff8e8" stroke-width="1.6" opacity=".8"/>`});
+ const big=cr.map((c,i)=>({...c,k:i})).filter(c=>c.s>1.6).sort((a,b)=>b.s-a.s).slice(0,5);
+ big.forEach(c=>{const h=Math.min(c.s*K,BASE-60),x=c.k*st+st*.48,top=BASE-h,z=Math.min(1.7,.7+c.s/5);
+  o+=`<path d="M${f(x-22*z)} ${f(top+26*z)}C${f(x-20*z)} ${f(top-8*z)} ${f(x+22*z)} ${f(top-22*z)} ${f(x+30*z)} ${f(top+4*z)}C${f(x+18*z)} ${f(top-4*z)} ${f(x+4*z)} ${f(top+4*z)} ${f(x+10*z)} ${f(top+18*z)}C${f(x)} ${f(top+6*z)} ${f(x-12*z)} ${f(top+12*z)} ${f(x-22*z)} ${f(top+26*z)}Z" fill="#fff8e8" stroke="#1b1b1b" stroke-width="1.6"/>`;
+  for(let j=0;j<7;j++){const a=-3+j*.42,rx=x+4*z+Math.cos(a)*30*z,ry=top-4*z+Math.sin(a)*24*z;o+=`<circle cx="${f(rx)}" cy="${f(ry)}" r="${f(2.8*z)}" fill="#fff8e8" stroke="#1b1b1b" stroke-width="1"/>`}});
+ o+=`<path d="${seaPath(crests(days,8).map(c=>({s:.35+c.s*.2})),W,528,K)}" fill="#1f3b73" stroke="#1b1b1b" stroke-width="2"/>`;
+ for(let i=0;i<34;i++){const x=R()*1180,yy=505+R()*50;o+=`<path d="M${f(x)} ${f(yy)}q10-8 20 0" fill="none" stroke="#fff8e8" stroke-width="2" opacity=".75"/>`}
+ cr.forEach((c,i)=>{for(let j=0;j<c.b;j++){const h=Math.min(c.s*K,BASE-60),x=i*st+st*(.2+.3*j),yy=BASE-h*.62-j*6;o+=`<g class="boat" style="animation-delay:-${f(R()*2)}s"><path d="M${f(x-15)} ${f(yy)}h30l-6 9h-18z" fill="#c8402a" stroke="#1b1b1b" stroke-width="1.4"/><path d="M${f(x)} ${f(yy)}v-17l11 11z" fill="#fff8e8" stroke="#1b1b1b" stroke-width="1.2"/></g>`}});
+ o+=`<rect width="1200" height="560" filter="url(#washi)" pointer-events="none"/>`;
+ o+=`<g transform="translate(40 34)"><rect width="78" height="200" fill="#e9b44c" stroke="#1b1b1b" stroke-width="2"/><text x="39" y="44" font-family="Shippori Mincho" font-weight="800" font-size="30" text-anchor="middle" fill="#1b1b1b">${y}</text><text x="39" y="80" font-family="Shippori Mincho" font-size="15" text-anchor="middle" fill="#1b1b1b">${n} days</text><text x="39" y="104" font-family="Shippori Mincho" font-size="15" text-anchor="middle" fill="#1b1b1b">peak σ</text><text x="39" y="124" font-family="Shippori Mincho" font-weight="800" font-size="17" text-anchor="middle" fill="#1b1b1b">${mx.toFixed(2)}%</text><text x="39" y="150" font-family="Shippori Mincho" font-size="15" text-anchor="middle" fill="#1b1b1b">boats</text><text x="39" y="172" font-family="Shippori Mincho" font-weight="800" font-size="19" text-anchor="middle" fill="#c8402a">${br}</text></g>`;
+ o+=`<g transform="translate(1110 470)"><rect width="56" height="56" rx="6" fill="#c8402a"/><text x="28" y="24" font-family="Shippori Mincho" font-weight="800" font-size="15" text-anchor="middle" fill="#fff8e8">GJR</text><text x="28" y="44" font-family="Shippori Mincho" font-weight="800" font-size="15" text-anchor="middle" fill="#fff8e8">-t</text></g>`;
+ svg.innerHTML=o;$('print').querySelector('p')?.remove();
+ const worst=days.reduce((a,b)=>b.r<a.r?b:a),avg=days.reduce((a,b)=>a+b.s,0)/n;
+ $('title').textContent=`${y}: ${br===0?'calm water':br===1?'one boat in the waves':br+' boats in the waves'}`;
+ $('stats').innerHTML=[['Average daily σ',avg.toFixed(2)+'%'],['Peak σ',mx.toFixed(2)+'% · '+fmtDate(days.find(o2=>o2.s===mx).d)],['1% VaR breaches',br+' of '+n+' days',br/n>.02],['Worst day',worst.r.toFixed(2)+'% · '+fmtDate(worst.d),worst.r<-5],['Year return',(Math.expm1(ann)*100).toFixed(1)+'%'+(y===2026?' to Aug 31':'')]].map(([k,v,h])=>`<div class="${h?'hot':''}"><b>${v}</b><span>${k}</span></div>`).join('');
+ document.querySelectorAll('.strip button').forEach(b=>b.classList.toggle('on',+b.dataset.y===y));
+ document.querySelectorAll('.ctl button[data-y]').forEach(b=>b.classList.toggle('on',+b.dataset.y===y));
+ $('yr').value=y;$('yr').setAttribute('aria-valuetext',String(y));try{localStorage.setItem('wb-year',y)}catch(e){}}
+function strip(){$('strip').innerHTML=Object.keys(years).map(y=>{const d=years[y],n=d.length,W=220;let p='M0 48';d.forEach((o,i)=>{p+=`L${f(i/n*W)} ${f(Math.max(2,46-o.s*9))}`});const br=d.filter(o=>o.b).length;return`<button role="listitem" data-y="${y}" aria-label="${y}, ${br} breaches"><svg viewBox="0 0 220 48" preserveAspectRatio="none"><path d="${p}L220 48Z" fill="#1f3b73"/></svg><span>${y}${br?` · ${br}`:''}</span></button>`}).join('')}
+let timer=null;
+function stop(){clearInterval(timer);timer=null;$('play').classList.remove('on');$('play').textContent='Play the years'}
+$('play').onclick=()=>{if(timer)return stop();let y=+$('yr').value;if(y>=2026)y=1989;$('play').classList.add('on');$('play').textContent='Stop';timer=setInterval(()=>{y++;if(y>2026)return stop();draw(y)},1400);draw(++y)};
+$('yr').oninput=e=>{stop();draw(+e.target.value)};
+document.querySelectorAll('.ctl button[data-y]').forEach(b=>b.onclick=()=>{stop();draw(+b.dataset.y)});
+$('strip').onclick=e=>{const b=e.target.closest('button');if(b){stop();draw(+b.dataset.y);$('print').scrollIntoView({behavior:'smooth',block:'start'})}};
+fetch('returns.json').then(r=>r.json()).then(j=>{prep(j);strip();let y=2008;try{y=+localStorage.getItem('wb-year')||2008}catch(e){}draw(y)}).catch(()=>{$('print').querySelector('p').textContent='Could not load returns.json.'});
+}
+</script>
+</body>
+</html>

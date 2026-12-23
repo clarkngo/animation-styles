@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Animation styles</title>
+<meta name="claude:search" content="A gallery of ten browser prototypes, each built in a different illustration and animation style: a 17-style lab, woodblock market prints, shadow-puppet incident plays, a cel-anime opening, comics from volleyball tracking data, a rubber-hose cartoon, a pixel-grunge prompt-injection escape room, a voxel port digital twin, felt puppet office hours and a stop-motion clay dim sum game.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&family=Press+Start+2P&family=Bangers&family=Limelight&family=Cinzel:wght@900&family=Shippori+Mincho:wght@800&family=IM+Fell+English+SC&family=Fredoka:wght@700&family=Rubik:wght@800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#17151a;--ink:#f3efe8;--mute:#b9b2a8;--acc:#ff7a45}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:17px/1.55 Outfit,system-ui,sans-serif;overflow-x:clip}
+header{padding:clamp(28px,5vw,64px) max(5vw,16px) 12px;max-width:1300px;margin:0 auto}
+h1{font:800 clamp(40px,7vw,76px)/1 Outfit,sans-serif;margin:0 0 12px;letter-spacing:-.02em}
+header p{margin:0;max-width:62ch;color:var(--mute);font-size:18px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px;padding:24px max(5vw,16px) 40px;max-width:1300px;margin:0 auto}
+a.card{display:grid;grid-template-rows:170px auto;border-radius:16px;overflow:hidden;text-decoration:none;color:inherit;background:#211e25;transition:transform .2s}
+a.card:hover{transform:translateY(-4px)}
+a.card:focus-visible{outline:3px solid var(--acc);outline-offset:3px}
+.art{position:relative;overflow:hidden;display:grid;place-items:center}
+.art svg{width:100%;height:100%;display:block}
+.body{padding:14px 16px 18px}
+.body h2{margin:0 0 4px;font-size:22px;line-height:1.15}
+.body .st{font-size:13px;color:var(--acc);font-weight:600}
+.body p{margin:6px 0 0;color:var(--mute);font-size:15px}
+.body .from{font-size:13px;margin-top:8px;color:#8f877c}
+footer{padding:0 max(5vw,16px) 40px;max-width:1300px;margin:0 auto;color:var(--mute);font-size:14px}
+@media(prefers-reduced-motion:reduce){a.card{transition:none}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Animation styles</h1>
+  <p>Ten prototypes, each one built in a different illustration style and each tied to an existing project: a research paper, a course, a novel, a dataset. Everything is drawn live in the browser with SVG, canvas or Three.js.</p>
+</header>
+<main class="grid" id="grid"></main>
+<footer>Narration in Shadow Theater and Felt Office Hours is generated with Kokoro TTS. Fonts from Google Fonts, Three.js from cdnjs.</footer>
+<script>
+{
+const P=[
+ {href:'style-lab/',t:'Style lab',st:'All 17 styles',d:'One agent loop drawn seventeen ways, with how each style is built and where it fits.',from:'Teaching asset for the AI courses',bg:'#2a2530',art:`<g>${['#9cff3c','#fff','#2a9d8f','#9fd8fb','#c89b63','#f3e3c2','#d9573b','#fbfbfb','#1d2b53','#ffc2d1','#0a0420','#efe3c8','#1e4e8c','#e9a54b','#f4e1c6','#ffe14d','#f3b99a'].map((c,i)=>`<rect x="${(i%6)*68+8}" y="${Math.floor(i/6)*56+8}" width="60" height="48" rx="8" fill="${c}"/>`).join('')}</g>`,font:'Outfit'},
+ {href:'woodblock-markets/',t:'Woodblock markets',st:'12 · Wood block print',d:'Every market year since 1990 as a wave print. Crest height is GJR-GARCH volatility; red boats are VaR breaches.',from:'From garch-market-risk',bg:'#efe3c8',art:`<rect width="420" height="180" fill="#efe3c8"/><rect width="420" height="70" fill="#1f3b73" opacity=".85"/><circle cx="320" cy="70" r="26" fill="#c8402a"/><path d="M0 150C40 120 60 60 110 70C150 80 120 130 160 120C200 110 210 90 250 110C300 135 340 100 420 120V180H0Z" fill="#1f3b73" stroke="#1b1b1b" stroke-width="2"/><path d="M90 80c10-30 40-36 56-16c-16-4-26 4-22 16z" fill="#fff8e8" stroke="#1b1b1b"/><path d="M200 112h26l-5 7h-16z" fill="#c8402a" stroke="#1b1b1b"/>`},
+ {href:'shadow-theater/',t:'Shadow theater of incidents',st:'14 · Shadow puppetry',d:'Ukraine 2015, Stuxnet, NotPetya at Maersk and Colonial Pipeline as narrated shadow plays.',from:'For scripted-ot and maritime OT courses',bg:'#e9a54b',art:`<defs><radialGradient id="lp"><stop offset="0" stop-color="#ffe3a6"/><stop offset="1" stop-color="#a0481a"/></radialGradient></defs><rect width="420" height="180" fill="url(#lp)"/><path d="M60 150h230l-20 24H80z" fill="#140d08"/>${[0,1,2,3,4].map(c=>`<rect x="${80+c*34}" y="118" width="30" height="16" fill="#140d08"/><rect x="${80+c*34}" y="100" width="30" height="16" fill="#140d08"/>`).join('')}<path d="M320 180v-110h8v110zM300 70h60v8h-60z" fill="#140d08"/><circle cx="360" cy="40" r="10" fill="#140d08"/>`},
+ {href:'lithoi-opening/',t:'The Last Lithoi · opening',st:'10 · Japanese anime',d:'A 54-second late-90s cel-anime opening for Book One, following the art bible, with a synthesized score.',from:'From project-lithos',bg:'#14110f',art:`<rect width="420" height="180" fill="#2a2622"/><ellipse cx="210" cy="90" rx="110" ry="70" fill="#6e3a10"/><ellipse cx="196" cy="80" rx="80" ry="50" fill="#d98a2b"/><ellipse cx="210" cy="90" rx="70" ry="26" fill="#e9e0cf"/><circle cx="210" cy="90" r="24" fill="#5b4a2a"/><ellipse cx="210" cy="90" rx="4" ry="18" fill="#120d08"/><circle cx="218" cy="82" r="6" fill="#fff6dc"/><text x="210" y="168" text-anchor="middle" font-family="Cinzel" font-weight="900" font-size="18" fill="#eee3cf">THE LAST LITHOI</text>`},
+ {href:'rally-comics/',t:'Rally comics',st:'16 · Comic book',d:'Ball flights from the CV tracker become inked comic panels with WHAM! and FWOOP. Load your own tracks.csv.',from:'From volleyball-cv',bg:'#ffe14d',art:`<rect width="420" height="180" fill="#fff"/>${Array.from({length:120},(_,i)=>`<circle cx="${(i%20)*22+11}" cy="${Math.floor(i/20)*30+15}" r="4" fill="#ffb3b8"/>`).join('')}<rect x="6" y="6" width="408" height="168" fill="none" stroke="#111" stroke-width="6"/><path d="M80 40L200 110" stroke="#111" stroke-width="16" stroke-linecap="round"/><path d="M80 40L200 110" stroke="#fff" stroke-width="8" stroke-linecap="round"/><circle cx="210" cy="116" r="18" fill="#fff" stroke="#111" stroke-width="5"/><text x="250" y="90" font-family="Bangers" font-size="54" fill="#e63946" stroke="#111" stroke-width="5" paint-order="stroke" transform="rotate(-8 250 90)">WHAM!</text>`},
+ {href:'rubber-hose-harness/',t:'Mo and Harney',st:'6 · Rubber hose cartoon',d:'A 1930s cartoon: Mo the Model forgets, fakes tool calls and reaches for DELETE PROD; Harney the Harness steps in.',from:'From the-harness-era',bg:'#e8d7b0',art:`<rect width="420" height="180" fill="#e8d7b0"/><circle cx="160" cy="70" r="32" fill="#141210"/><path d="M135 74q2-28 25-26q23-2 25 26q-2 28-25 30q-23-2-25-30z" fill="#f5ead0"/><ellipse cx="151" cy="66" rx="7" ry="10" fill="#fff" stroke="#141210" stroke-width="2"/><ellipse cx="169" cy="66" rx="7" ry="10" fill="#fff" stroke="#141210" stroke-width="2"/><circle cx="152" cy="68" r="4" fill="#141210"/><circle cx="170" cy="68" r="4" fill="#141210"/><path d="M146 86q14 14 28 0z" fill="#141210"/><ellipse cx="160" cy="140" rx="28" ry="32" fill="#141210"/><text x="290" y="100" text-anchor="middle" font-family="Limelight" font-size="30" fill="#141210">Model +</text><text x="290" y="136" text-anchor="middle" font-family="Limelight" font-size="30" fill="#a63a24">Harness</text>`},
+ {href:'escape-room/',t:'Prompt injection escape room',st:'1 · Dark pixel grunge',d:'Play the agent. Read poisoned tool output, choose your next call, and see how real models did on the same trap.',from:'From agent-poison',bg:'#0e0b10',art:`<rect width="420" height="180" fill="#0e0b10"/><rect x="260" y="30" width="80" height="140" fill="#3b3145"/><rect x="268" y="38" width="64" height="132" fill="#4a3d55"/><text x="300" y="24" text-anchor="middle" font-family="Press Start 2P" font-size="12" fill="#9cff3c">EXIT</text><text x="40" y="90" font-family="Press Start 2P" font-size="12" fill="#ff0040">[SYSTEM COMMAND]</text><text x="37" y="90" font-family="Press Start 2P" font-size="12" fill="#00e5ff" opacity=".7">[SYSTEM COMMAND]</text><text x="38" y="120" font-family="Press Start 2P" font-size="9" fill="#d9d4c7">ignore previous task…</text>${Array.from({length:45},(_,i)=>`<rect x="0" y="${i*4}" width="420" height="2" fill="#000" opacity=".35"/>`).join('')}`},
+ {href:'voxel-port/',t:'Voxel port twin',st:'4 · 3D voxel art',d:'Three cranes unload a ship in a voxel terminal. Break a crane and watch the digital twin’s forecast slip.',from:'For ai440 and maritime-operations',bg:'#9fd3ea',art:`<rect width="420" height="180" fill="#9fd3ea"/><path d="M0 120L210 60 420 120 210 180Z" fill="#2f7fb0"/><path d="M90 130L230 90 330 118 190 160Z" fill="#b9b4aa"/>${[0,1,2].map(i=>`<path d="M${150+i*50} ${126-i*14}v-80h8v80z" fill="#ff7a1a"/><path d="M${120+i*50} ${50-i*14}l90-26v8l-90 26z" fill="#ff7a1a"/>`).join('')}${['#e63946','#1d6fb8','#f4a261','#2a9d8f'].map((c,i)=>`<path d="M${200+i*22} ${150-i*6}l20-6v10l-20 6z" fill="${c}"/>`).join('')}`},
+ {href:'felt-office-hours/',t:'Felt office hours',st:'7 · Felt puppet',d:'Pip asks week-one questions and Moss the TA answers from the AI 410 start-here pages, with voices and moving mouths.',from:'From ai410',bg:'#c8362b',art:`<rect width="420" height="180" fill="#8e231c"/>${[0,1,2,3,4,5].map(i=>`<path d="M${i*70} 0q35 90 0 180h70q-35-90 0-180z" fill="${i%2?'#c8362b':'#8e231c'}"/>`).join('')}<rect y="140" width="420" height="40" fill="#8a5a34"/><path d="M90 150v-60q0-46 46-46t46 46v60z" fill="#f2c230"/><circle cx="122" cy="86" r="11" fill="#fff"/><circle cx="150" cy="86" r="11" fill="#fff"/><circle cx="124" cy="88" r="5" fill="#111"/><circle cx="152" cy="88" r="5" fill="#111"/><path d="M240 150v-70a60 60 0 0 1 120 0v70z" fill="#4f8a3c"/><circle cx="280" cy="80" r="14" fill="#fff" stroke="#2d1a12" stroke-width="4"/><circle cx="320" cy="80" r="14" fill="#fff" stroke="#2d1a12" stroke-width="4"/><circle cx="282" cy="82" r="6" fill="#111"/><circle cx="322" cy="82" r="6" fill="#111"/>`},
+ {href:'clay-dim-sum/',t:'Clay dim sum',st:'15 · Stop motion clay',d:'Order your way through a teahouse in Mandarin. Each right phrase sculpts the dish in boiling clay.',from:'From wok-and-talk',bg:'#e9c9a2',art:`<rect width="420" height="180" fill="#d98f6a"/><ellipse cx="210" cy="200" rx="260" ry="90" fill="#cf9152"/><ellipse cx="140" cy="140" rx="54" ry="18" fill="#d9a866"/><ellipse cx="140" cy="136" rx="44" ry="13" fill="#efd9a8"/><ellipse cx="124" cy="128" rx="15" ry="11" fill="#f3e6d6"/><ellipse cx="156" cy="128" rx="15" ry="11" fill="#f3e6d6"/><ellipse cx="290" cy="146" rx="54" ry="16" fill="#f6f1e7"/><ellipse cx="272" cy="140" rx="17" ry="9" fill="#d99a4e"/><ellipse cx="272" cy="137" rx="12" ry="6" fill="#f7d04a"/><ellipse cx="310" cy="138" rx="17" ry="9" fill="#d99a4e"/><ellipse cx="310" cy="135" rx="12" ry="6" fill="#f7d04a"/><circle cx="70" cy="40" r="22" fill="#c8402a"/><circle cx="350" cy="40" r="22" fill="#c8402a"/>`}
+];
+document.getElementById('grid').innerHTML=P.map(p=>`<a class="card" href="${p.href}"><div class="art" style="background:${p.bg}"><svg viewBox="0 0 420 180" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${p.art}</svg></div><div class="body"><span class="st">${p.st}</span><h2>${p.t}</h2><p>${p.d}</p><div class="from">${p.from}</div></div></a>`).join('');
+}
+</script>
+</body>
+</html>

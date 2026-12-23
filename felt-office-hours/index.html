@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Felt office hours</title>
+<meta name="claude:search" content="A felt puppet show for an AI engineering course: Pip, a small yellow student puppet, asks common start-of-term questions and Moss, a shaggy green TA puppet, answers them with narrated voices and moving mouths. Topics: when AI use is allowed, how to disclose it, which accounts to set up, where an API key goes, and why to use Codespaces.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#f6ead8;--ink:#2d1a12;--red:#c8362b;--green:#4f8a3c;--yellow:#f2c230;--mute:#6b5446}
+:root[data-theme=dark]{color-scheme:dark;--bg:#22140f;--ink:#f6ead8;--mute:#cbb5a5}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#22140f;--ink:#f6ead8;--mute:#cbb5a5}}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:17px/1.6 Nunito,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(18px,3vw,36px) max(5vw,16px);max-width:1200px;margin:0 auto}
+.home{color:var(--mute);font-size:14px}
+h1{font:700 clamp(34px,5vw,52px)/1.05 Fredoka,sans-serif;margin:4px 0 6px}
+.lede{margin:0;max-width:62ch;color:var(--mute)}
+.show{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:18px;align-items:start}
+@media(max-width:860px){.show{grid-template-columns:minmax(0,1fr)}}
+.stage{border-radius:16px;overflow:hidden;aspect-ratio:4/3;background:#7a1f1a}
+.stage svg{display:block;width:100%;height:100%}
+.sub{min-height:5.4em;margin:12px 2px 0;font:600 20px/1.45 Fredoka,sans-serif}
+.sub b{color:var(--red)}
+.sub b.m{color:var(--green)}
+.qs{display:grid;gap:10px}
+button{font:600 16px Fredoka,sans-serif;min-height:44px;padding:8px 14px;border-radius:12px;border:3px dashed var(--ink);background:transparent;color:var(--ink);cursor:pointer;text-align:left}
+button.on{background:var(--yellow);border-style:solid;color:#2d1a12}
+button:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.ctl{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
+.ctl button{text-align:center}
+h2{font:700 24px Fredoka,sans-serif;margin:0 0 10px}
+.small{font-size:14px;color:var(--mute)}
+@media(prefers-reduced-motion:reduce){.sway{animation:none!important}}
+.sway{animation:sway 3.6s ease-in-out infinite;transform-box:fill-box;transform-origin:50% 100%}
+@keyframes sway{50%{transform:rotate(1.5deg)}}
+</style>
+</head>
+<body>
+<section class="band">
+  <a class="home" href="../">← Animation styles</a>
+  <h1>Felt office hours</h1>
+  <p class="lede">Pip asks what every AI 410 student asks in week one. Moss, the TA, answers from the course's start-here pages. Pick a question, turn your sound up, and watch them talk.</p>
+</section>
+<section class="band" style="padding-top:0">
+  <div class="show">
+    <div>
+      <div class="stage"><svg id="sv" viewBox="0 0 800 600" aria-hidden="true"></svg></div>
+      <p class="sub" id="sub" aria-live="polite">Pick a question to start the show.</p>
+      <div class="ctl"><button id="playall">Play all questions</button><button id="stop">Stop</button></div>
+    </div>
+    <div><h2>Questions</h2><div class="qs" id="qs"></div><p class="small">Voices are generated with Kokoro TTS. If the audio does not play, the puppets still act out the captions.</p></div>
+  </div>
+</section>
+<script>
+{
+const QA=[
+ {q:'Can I use AI on my assignments?',a:'Mostly, yes. In the create and scaffold steps, using an assistant is expected. But some parts are by hand, like your first prediction, the understand and refine step, the post mortem and the quizzes. Each lesson labels those. And you answer for whatever you submit.'},
+ {q:'Will saying I used AI cost me points?',a:'No. Disclosing AI use never costs you points. Just say it plainly, in one or two sentences: which tool, what you asked it for, and what you did with the answer, including what it got wrong.'},
+ {q:'Which accounts do I need on day one?',a:'Just two before week one: GitHub, and a Google AI Studio key for Gemini. Upstash Redis can wait until AIC three, and Expo and Langfuse until AIC four. Every one has a free tier, with no credit card.'},
+ {q:'Where does my Gemini API key go?',a:'In your project’s dot env file, as GEMINI API KEY. Treat it like a password. And never paste the key, or your dot env file, into an AI chat.'},
+ {q:'Why does everyone keep saying Codespaces?',a:'Because it sidesteps the most common setup bug in this course: an old package on your own laptop quietly shadowing the one the project really needs. A Codespace starts clean every time.'}
+];
+const sv=document.getElementById('sv'),sub=document.getElementById('sub');
+const F={yel:'#f2c230',yelD:'#d9a21d',grn:'#4f8a3c',grnD:'#3a6b2b',grnL:'#6fae55',red:'#c8362b',redD:'#8e231c',wood:'#8a5a34',woodD:'#6b4426'};
+function fibers(id,col){let s='';for(let i=0;i<40;i++){const x=(i*37)%60,y=(i*53)%60,a=(i*47)%180;s+=`<path d="M${x} ${y}l${(4*Math.cos(a)).toFixed(1)} ${(4*Math.sin(a)).toFixed(1)}" stroke="${col}" stroke-width="1" opacity=".5"/>`}return`<pattern id="${id}" width="60" height="60" patternUnits="userSpaceOnUse">${s}</pattern>`}
+const defs=`<defs>${fibers('fy','#fff3b8')}${fibers('fg','#a8d98e')}${fibers('fr','#ff8a7d')}${fibers('fw','#c9915e')}</defs>`;
+function curtains(){let g=`<rect width="800" height="600" fill="#5a1512"/><rect width="800" height="600" fill="url(#fr)" opacity=".4"/>`;for(let i=0;i<8;i++){const x=i*100;g+=`<path d="M${x} 0q50 300 0 600h100q-50-300 0-600z" fill="${i%2?F.red:F.redD}"/>`}
+ g+=`<path d="M0 0h800v70q-100 30-200 0t-200 0-200 0-200 0z" fill="${F.redD}"/><path d="M0 0h800v56q-100 30-200 0t-200 0-200 0-200 0z" fill="${F.red}"/><path d="M0 50q100 30 200 0t200 0 200 0 200 0" fill="none" stroke="${F.yel}" stroke-width="4" stroke-dasharray="10 8"/>`;
+ g+=`<rect x="130" y="120" width="540" height="300" rx="10" fill="#f6ead8"/><rect x="130" y="120" width="540" height="300" rx="10" fill="url(#fw)" opacity=".15"/><rect x="150" y="140" width="500" height="200" rx="8" fill="#2e4a3a"/><text x="400" y="200" text-anchor="middle" font-family="Fredoka" font-size="30" fill="#e9f2e4">AI 410</text><text x="400" y="240" text-anchor="middle" font-family="Fredoka" font-size="22" fill="#e9f2e4" opacity=".85">office hours</text><path d="M200 300h60M290 300h90M410 290q20-20 40 0" stroke="#e9f2e4" stroke-width="3" opacity=".6" fill="none"/>`;return g}
+function booth(){return`<rect x="0" y="440" width="800" height="160" fill="${F.wood}"/><rect x="0" y="440" width="800" height="160" fill="url(#fw)"/><rect x="0" y="440" width="800" height="18" fill="${F.woodD}"/><path d="M0 452h800" stroke="#f2c230" stroke-width="3" stroke-dasharray="12 8"/>${[120,400,680].map(x=>`<circle cx="${x}" cy="530" r="26" fill="${F.yel}"/><circle cx="${x}" cy="530" r="20" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="4 3"/>`).join('')}`}
+function eye(x,y,r,lx,ly){return`<circle cx="${x}" cy="${y}" r="${r}" fill="#fff" stroke="#2d1a12" stroke-width="2"/><circle cx="${x+lx*r*.35}" cy="${y+ly*r*.35}" r="${r*.45}" fill="#1b1b1b"/><circle cx="${x+lx*r*.35+r*.15}" cy="${y+ly*r*.35-r*.18}" r="${r*.13}" fill="#fff"/>`}
+function pip(open,lift,look){const o=Math.max(0,Math.min(1,open)),y=430-lift;return`<g transform="translate(230 ${y})"><g class="sway">
+ <path d="M-70 40v-90q0-70 70-70t70 70v90z" fill="${F.yel}"/><path d="M-70 40v-90q0-70 70-70t70 70v90z" fill="url(#fy)"/>
+ <path d="M-58 36v-84q0-58 58-58t58 58v84" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="5 4" opacity=".8"/>
+ <path d="M-8 -120q-6-30 8-34q4 14 14 4q4 18-14 30z" fill="${F.yelD}"/>
+ <g transform="translate(0 ${-o*10})">${eye(-24,-62,17,look,0)}${eye(24,-62,17,look,0)}</g>
+ <path d="M-36 -26q36 ${(8+o*44).toFixed(1)} 72 0z" fill="#7a1f1a"/><path d="M-36 -26q36 ${(8+o*44).toFixed(1)} 72 0" fill="none" stroke="#2d1a12" stroke-width="3"/>
+ <ellipse cx="0" cy="${(-20+o*16).toFixed(1)}" rx="${(10+o*6).toFixed(1)}" ry="${(3+o*5).toFixed(1)}" fill="#e86a5c" opacity="${o>.15?1:0}"/>
+ <path d="M-40 -40q-8 6-4 14M40 -40q8 6 4 14" stroke="#e8875f" stroke-width="5" stroke-linecap="round" opacity=".5"/>
+ <path d="M-70 10q-40 -10 -50 -60" stroke="${F.yel}" stroke-width="20" stroke-linecap="round" fill="none"/></g></g>`}
+function moss(open,lift,look){const o=Math.max(0,Math.min(1,open)),y=440-lift;let fr='';for(let i=0;i<22;i++){const a=Math.PI*(1+i/21),x=Math.cos(a)*96,yy=-90+Math.sin(a)*96;fr+=`<path d="M${x.toFixed(0)} ${yy.toFixed(0)}l${(Math.cos(a)*16).toFixed(0)} ${(Math.sin(a)*16).toFixed(0)}" stroke="${i%2?F.grnL:F.grn}" stroke-width="9" stroke-linecap="round"/>`}
+ return`<g transform="translate(570 ${y})"><g class="sway" style="animation-delay:-1.4s">
+ <path d="M-96 50v-140a96 96 0 0 1 192 0v140z" fill="${F.grn}"/><path d="M-96 50v-140a96 96 0 0 1 192 0v140z" fill="url(#fg)"/>${fr}
+ <path d="M-30 -186q-10-24 6-34M30 -186q10-24-6-34" stroke="${F.grnD}" stroke-width="8" stroke-linecap="round" fill="none"/>
+ <g transform="translate(0 ${-o*8})">${eye(-32,-110,22,look,.1)}${eye(32,-110,22,look,.1)}<circle cx="-32" cy="-110" r="28" fill="none" stroke="#2d1a12" stroke-width="5"/><circle cx="32" cy="-110" r="28" fill="none" stroke="#2d1a12" stroke-width="5"/><path d="M-4 -112h8" stroke="#2d1a12" stroke-width="5"/></g>
+ <path d="M-56 -56q56 ${(10+o*60).toFixed(1)} 112 0z" fill="#3a1410"/><path d="M-56 -56q56 ${(10+o*60).toFixed(1)} 112 0" fill="none" stroke="#2d1a12" stroke-width="4"/>
+ <path d="M-30 -56v10M30 -56v10" stroke="#fff" stroke-width="10" opacity="${o>.2?1:0}"/>
+ <path d="M90 10q50-20 40-80" stroke="${F.grn}" stroke-width="26" stroke-linecap="round" fill="none"/></g></g>`}
+let st={who:null,open:0,pipLift:0,mossLift:0,amp:0};
+function draw(){sv.innerHTML=defs+curtains()+pip(st.who==='pip'?st.open:0,st.pipLift,st.who==='moss'?1:.4)+moss(st.who==='moss'?st.open:0,st.mossLift,st.who==='pip'?-1:-.3)+booth()}
+// audio with mouth sync
+const audio=new Audio();audio.preload='auto';let ac,an,buf,srcNode;
+function ensureAnalyser(){try{if(!ac){ac=new AudioContext();srcNode=ac.createMediaElementSource(audio);an=ac.createAnalyser();an.fftSize=512;buf=new Uint8Array(an.fftSize);srcNode.connect(an);an.connect(ac.destination)}if(ac.state==='suspended')ac.resume()}catch(e){an=null}}
+let speaking=false,fakeT=0,queue=[],cur=-1;
+function level(){if(an&&!audio.paused){an.getByteTimeDomainData(buf);let s=0;for(const v of buf){const d=(v-128)/128;s+=d*d}return Math.min(1,Math.sqrt(s/buf.length)*5)}if(speaking){fakeT+=.25;return(Math.sin(fakeT)*.5+.5)*(Math.sin(fakeT*.37)>-.6?1:0)}return 0}
+function say(who,text,file){return new Promise(res=>{st.who=who;sub.innerHTML=`<b class="${who==='moss'?'m':''}">${who==='pip'?'Pip':'Moss'}:</b> ${text}`;speaking=true;let done=false;const fin=()=>{if(done)return;done=true;speaking=false;st.open=0;setTimeout(res,450)};
+ const fallback=()=>{audio.pause();setTimeout(fin,Math.max(2500,text.length*58))};audio.onended=fin;audio.onerror=fallback;audio.src=file;ensureAnalyser();audio.play().catch(fallback)})}
+async function run(i){cur=i;[...document.querySelectorAll('#qs button')].forEach((b,k)=>b.classList.toggle('on',k===i));const token=Symbol();run.tok=token;
+ await say('pip',QA[i].q,`audio/q${i+1}-pip.mp3`);if(run.tok!==token)return;await say('moss',QA[i].a,`audio/q${i+1}-moss.mp3`);if(run.tok!==token)return;st.who=null;
+ if(queue.length){run(queue.shift())}}
+function frame(){const target=level();st.open+=(target-st.open)*.5;const wantPip=st.who==='pip'?22:8,wantMoss=st.who==='moss'?22:8;st.pipLift+=(wantPip-st.pipLift)*.15;st.mossLift+=(wantMoss-st.mossLift)*.15;draw();requestAnimationFrame(frame)}
+document.getElementById('qs').innerHTML=QA.map((x,i)=>`<button data-i="${i}">${x.q}</button>`).join('');
+document.getElementById('qs').onclick=e=>{const b=e.target.closest('button');if(!b)return;queue=[];audio.pause();run(+b.dataset.i)};
+document.getElementById('playall').onclick=()=>{audio.pause();queue=[1,2,3,4];run(0)};
+document.getElementById('stop').onclick=()=>{queue=[];run.tok=null;audio.pause();speaking=false;st.who=null;sub.textContent='Pick a question to start the show.';[...document.querySelectorAll('#qs button')].forEach(b=>b.classList.remove('on'))};
+window.FELT_QA=QA;
+requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>

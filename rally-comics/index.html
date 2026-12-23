@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rally comics</title>
+<meta name="claude:search" content="Turns volleyball computer-vision tracks (player boxes and ball points per frame) into an automatically drawn comic-book page: each tracked ball flight becomes a panel with inked players, speed lines, halftone dots and sound effects. Uses a sample rec-gym clip, or drop in your own tracks.csv.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bangers&family=Comic+Neue:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#ffe14d;--ink:#111;--red:#e63946;--blue:#1d4ed8;--paper:#fffdf5}
+:root[data-theme=dark]{--bg:#2a2410}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#2a2410}}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:17px/1.5 'Comic Neue',system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(18px,3vw,36px) max(5vw,16px);max-width:1200px;margin:0 auto}
+.home{font-size:14px;color:inherit}
+.top{background:var(--paper);border:4px solid var(--ink);box-shadow:8px 8px 0 var(--ink);padding:16px 20px;display:flex;flex-wrap:wrap;gap:12px 24px;align-items:end;justify-content:space-between}
+h1{font:400 clamp(40px,7vw,72px)/.95 Bangers,sans-serif;margin:4px 0 0;letter-spacing:.02em;color:var(--red);-webkit-text-stroke:2px var(--ink)}
+.top p{margin:0;max-width:52ch}
+.ctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+button,.file{font:700 16px 'Comic Neue',sans-serif;min-height:44px;padding:0 16px;border:3px solid var(--ink);background:#fff;color:var(--ink);cursor:pointer;box-shadow:3px 3px 0 var(--ink);display:inline-flex;align-items:center}
+button:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink)}
+button:focus-visible,.file:focus-within{outline:3px solid var(--blue);outline-offset:3px}
+.file input{position:absolute;opacity:0;width:1px;height:1px}
+.page{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:14px;background:#fff;border:4px solid var(--ink);padding:14px;box-shadow:8px 8px 0 var(--ink)}
+.panel{border:4px solid var(--ink);background:#fff;position:relative;overflow:hidden;grid-column:span 3;aspect-ratio:4/3}
+.panel.wide{grid-column:span 6;aspect-ratio:21/9}
+.panel.two{grid-column:span 2;aspect-ratio:3/4}
+.panel.four{grid-column:span 4;aspect-ratio:16/9}
+@media(max-width:640px){.panel,.panel.two,.panel.four{grid-column:span 6;aspect-ratio:4/3}.panel.wide{aspect-ratio:16/9}}
+.panel svg{position:absolute;inset:0;width:100%;height:100%}
+.cap{position:absolute;left:8px;top:8px;background:#fff36b;border:3px solid var(--ink);padding:2px 8px;font:700 14px/1.3 'Comic Neue',sans-serif;max-width:70%;z-index:2}
+.note{font-size:15px;margin:14px 0 0;background:var(--paper);border:3px solid var(--ink);padding:10px 14px;max-width:80ch}
+h2{font:400 34px/1 Bangers,sans-serif;margin:0 0 12px;letter-spacing:.02em}
+.how{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:16px}
+.how div{background:var(--paper);border:3px solid var(--ink);padding:12px 14px}
+.how p{margin:0}
+code{font-size:14px;overflow-wrap:anywhere}
+</style>
+</head>
+<body>
+<section class="band">
+  <div class="top">
+    <div><a class="home" href="../">← Animation styles</a><h1>Rally comics</h1><p id="sub">Your volleyball-cv tracks, inked as a comic page. Every ball flight the tracker caught becomes a panel.</p></div>
+    <div class="ctl">
+      <label class="file">Load your tracks.csv<input type="file" id="file" accept=".csv,text/csv"></label>
+      <button id="reset">Sample clip</button>
+    </div>
+  </div>
+</section>
+<section class="band" style="padding-top:0">
+  <div class="page" id="page"><p style="padding:20px">Reading the tracks…</p></div>
+  <p class="note" id="note"></p>
+</section>
+<section class="band how">
+  <div><h2>Panels</h2><p>The ball's detections are split into flights wherever the track breaks for more than three frames or jumps more than 220 pixels. Each flight of three or more points is one panel, cropped around the action.</p></div>
+  <div><h2>Sound effects</h2><p>Guessed from the path alone: a fast drop gets WHAM!, a slower drop THWIP, a rising ball FWOOP. They are labels for fun, not rule calls.</p></div>
+  <div><h2>Teams</h2><p>For the sample clip, feet below the centre line from <code>rec_gym_corner_court.json</code> are the near side (red) and above it the far side (blue). That file covers the first 4.7 s only, so later players are inked grey.</p></div>
+</section>
+<script>
+{
+const COURT={cl:[113,823],cr:[1281,736],valid:141};
+const $=id=>document.getElementById(id);
+function parse(txt){const rows=txt.trim().split(/\r?\n/),h=rows.shift().split(',');const ix=k=>h.indexOf(k);const F={};let W=0,Hh=0;
+ for(const r of rows){const c=r.split(',');const fr=+c[ix('frame')],cls=c[ix('class')],o={t:+c[ix('time_s')],x1:+c[ix('x1')],y1:+c[ix('y1')],x2:c[ix('x2')]===''?null:+c[ix('x2')],y2:c[ix('y2')]===''?null:+c[ix('y2')]};if(!Number.isFinite(fr))continue;(F[fr]??={players:[],ball:null,t:o.t});if(cls==='ball'){F[fr].ball={x:o.x2==null?o.x1:(o.x1+o.x2)/2,y:o.y2==null?o.y1:(o.y1+o.y2)/2}}else if(cls==='player'){F[fr].players.push(o);W=Math.max(W,o.x2);Hh=Math.max(Hh,o.y2)}}
+ return{F,W:W>1300?1920:1280,H:W>1300?1080:720}}
+function flights(F){const fr=Object.keys(F).map(Number).filter(f=>F[f].ball).sort((a,b)=>a-b);const out=[];let cur=[];
+ fr.forEach(f=>{const b=F[f].ball,p=cur[cur.length-1];if(p&&(f-p.f>3||Math.hypot(b.x-p.x,b.y-p.y)>220)){if(cur.length>=3)out.push(cur);cur=[]}cur.push({f,x:b.x,y:b.y})});if(cur.length>=3)out.push(cur);return out}
+function nearSide(p,f,useCourt){if(!useCourt||f>COURT.valid)return 0;const fx=(p.x1+p.x2)/2,fy=p.y2;const ly=COURT.cl[1]+(fx-COURT.cl[0])*(COURT.cr[1]-COURT.cl[1])/(COURT.cr[0]-COURT.cl[0]);return fy>ly?1:2}
+const COL=['#9aa0a6','#e63946','#1d4ed8'];
+function figure(p,team,reach,u){const w=p.x2-p.x1,h=p.y2-p.y1,cx=(p.x1+p.x2)/2,r=Math.min(w*.2,h*.09),hy=p.y1+r*1.1,sh=hy+r*1.4,hip=p.y1+h*.56,c=COL[team],k=Math.max(5,w*.04);
+ const arm=reach?`M${cx-w*.18} ${sh}L${cx-w*.32} ${p.y1-r*.4}M${cx+w*.18} ${sh}L${cx+w*.3} ${p.y1-r*.6}`:`M${cx-w*.2} ${sh}L${cx-w*.36} ${hip-h*.06}L${cx-w*.2} ${hip-h*.18}M${cx+w*.2} ${sh}L${cx+w*.36} ${hip-h*.06}L${cx+w*.18} ${hip-h*.18}`;
+ return`<g stroke="#111" stroke-linecap="round" stroke-linejoin="round"><path d="${arm}" stroke-width="${k*2.6}" fill="none"/><path d="${arm}" stroke="#f1c9a5" stroke-width="${k*1.4}" fill="none"/>
+ <path d="M${cx-w*.12} ${hip}L${cx-w*.2} ${p.y2}M${cx+w*.12} ${hip}L${cx+w*.22} ${p.y2}" stroke-width="${k*3}" fill="none"/><path d="M${cx-w*.12} ${hip}L${cx-w*.2} ${p.y2}M${cx+w*.12} ${hip}L${cx+w*.22} ${p.y2}" stroke="#2b2b2b" stroke-width="${k*1.7}" fill="none"/>
+ <path d="M${cx-w*.24} ${sh}Q${cx} ${sh-r*.6} ${cx+w*.24} ${sh}L${cx+w*.2} ${hip}H${cx-w*.2}Z" fill="${c}" stroke-width="${k}"/><path d="M${cx+w*.04} ${sh-r*.2}L${cx+w*.2} ${hip}H${cx+w*.04}Z" fill="url(#dots${u})" stroke="none"/>
+ <circle cx="${cx}" cy="${hy}" r="${r}" fill="#f1c9a5" stroke-width="${k}"/><path d="M${cx-r} ${hy-r*.1}Q${cx-r*.9} ${hy-r*1.3} ${cx} ${hy-r*1.05}Q${cx+r*.9} ${hy-r*1.2} ${cx+r} ${hy-r*.2}" fill="#3a2a1f" stroke-width="${k*.6}"/></g>`}
+function burst(x,y,r,fill){const p=Array.from({length:22},(_,i)=>{const a=i/22*Math.PI*2,rr=i%2?r*.55:r;return`${(x+rr*Math.cos(a)).toFixed(0)} ${(y+rr*Math.sin(a)).toFixed(0)}`});return`<path d="M${p.join('L')}Z" fill="${fill}" stroke="#111" stroke-width="7"/>`}
+function panel(D,fl,i,useCourt,cls){const u='p'+i;const F=D.F,last=fl[fl.length-1],first=fl[0];const frame=F[last.f];const ps=frame.players;
+ const xs=fl.map(p=>p.x),ys=fl.map(p=>p.y);let bx0=Math.min(...xs),bx1=Math.max(...xs),by0=Math.min(...ys),by1=Math.max(...ys);
+ const near=ps.map(p=>({p,d:Math.hypot((p.x1+p.x2)/2-last.x,p.y1-last.y)})).sort((a,b)=>a.d-b.d);near.slice(0,2).forEach(({p})=>{bx0=Math.min(bx0,p.x1);bx1=Math.max(bx1,p.x2);by0=Math.min(by0,p.y1);by1=Math.max(by1,p.y2)});
+ const ar=cls==='wide'?21/9:cls==='two'?3/4:cls==='four'?16/9:4/3;let w=Math.max(bx1-bx0+260,700),h=Math.max(by1-by0+200,500);if(w/h>ar)h=w/ar;else w=h*ar;w=Math.min(w,D.W);h=Math.min(h,D.H);
+ let vx=(bx0+bx1)/2-w/2,vy=(by0+by1)/2-h/2;vx=Math.max(0,Math.min(D.W-w,vx));vy=Math.max(0,Math.min(D.H-h,vy));
+ const dy=last.y-first.y,dt=(last.f-first.f)||1,sp=Math.hypot(last.x-first.x,dy)/dt;const sfx=dy>0?(sp>24?'WHAM!':'THWIP'):'FWOOP';
+ const reachId=near[0]?.p;
+ let o=`<defs><pattern id="dots${u}" width="16" height="16" patternUnits="userSpaceOnUse"><circle cx="8" cy="8" r="3.6" fill="#111" opacity=".3"/></pattern><pattern id="bg${u}" width="22" height="22" patternUnits="userSpaceOnUse"><circle cx="11" cy="11" r="4" fill="${dy>0?'#ffb3b8':'#b9d1ff'}"/></pattern></defs>`;
+ o+=`<rect x="0" y="0" width="${D.W}" height="${D.H}" fill="#fff"/><rect x="0" y="0" width="${D.W}" height="${D.H}" fill="url(#bg${u})"/>`;
+ const cx=last.x,cy=last.y;for(let k=0;k<26;k++){const a=k/26*Math.PI*2;o+=`<path d="M${cx+Math.cos(a)*220} ${cy+Math.sin(a)*220}L${cx+Math.cos(a)*3000} ${cy+Math.sin(a)*3000}" stroke="#fff" stroke-width="${k%3?26:46}"/>`}
+ if(useCourt&&last.f<=COURT.valid)o+=`<path d="M${COURT.cl[0]} ${COURT.cl[1]}L${COURT.cr[0]} ${COURT.cr[1]}" stroke="#111" stroke-width="10" stroke-dasharray="40 18"/><path d="M-72 721L747 691L1281 736L113 823Z" fill="#f2c46b" opacity=".45" stroke="#111" stroke-width="6"/>`;
+ [...ps].sort((a,b)=>a.y2-b.y2).forEach(p=>{o+=figure(p,nearSide(p,last.f,useCourt),p===reachId,u)});
+ const path=fl.map((p,k)=>(k?'L':'M')+p.x.toFixed(0)+' '+p.y.toFixed(0)).join('');
+ o+=`<path d="${path}" stroke="#111" stroke-width="34" fill="none" stroke-linecap="round" opacity=".9"/><path d="${path}" stroke="#fff" stroke-width="20" fill="none" stroke-linecap="round"/>`;
+ fl.slice(0,-1).forEach((p,k)=>{o+=`<circle cx="${p.x}" cy="${p.y}" r="${8+k}" fill="#111" opacity=".35"/>`});
+ o+=burst(cx,cy,90,'#ffe14d')+`<circle cx="${cx}" cy="${cy}" r="30" fill="#fff" stroke="#111" stroke-width="7"/><path d="M${cx-28} ${cy-6}Q${cx} ${cy+18} ${cx+26} ${cy-10}M${cx-6} ${cy-29}Q${cx+12} ${cy} ${cx+4} ${cy+29}" stroke="#111" stroke-width="5" fill="none"/>`;
+ const fs=Math.round(h*.17),hi=cy-vy<h*.38,tx=Math.max(vx+40,Math.min(vx+w-fs*2.6,cx+(cx-vx>w/2?-fs*2.8:120))),ty=hi?Math.min(vy+h-40,cy+fs*1.5):Math.max(vy+fs+60,cy-100);
+ o+=`<text x="${tx}" y="${ty}" font-family="Bangers" font-size="${fs}" fill="${dy>0?'#e63946':'#1d4ed8'}" stroke="#111" stroke-width="10" paint-order="stroke" transform="rotate(-8 ${tx} ${ty})">${sfx}</text>`;
+ const t0=F[first.f].t,t1=frame.t;
+ return`<div class="panel ${cls}"><div class="cap">${t0.toFixed(2)}–${t1.toFixed(2)} s · ${fl.length} ball points · ${dy>0?'coming down':'going up'}</div><svg viewBox="${vx.toFixed(0)} ${vy.toFixed(0)} ${w.toFixed(0)} ${h.toFixed(0)}" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Panel ${i+1}: ${sfx}">${o}</svg></div>`}
+function titlePanel(D,useCourt,label){const f0=Object.keys(D.F).map(Number).sort((a,b)=>a-b)[0];const ps=D.F[f0]?.players||[];let o=`<defs><pattern id="dotsT" width="16" height="16" patternUnits="userSpaceOnUse"><circle cx="8" cy="8" r="3.6" fill="#111" opacity=".3"/></pattern><pattern id="bgT" width="22" height="22" patternUnits="userSpaceOnUse"><circle cx="11" cy="11" r="4" fill="#ffd2a1"/></pattern></defs><rect width="${D.W}" height="${D.H}" fill="#fff"/><rect width="${D.W}" height="${D.H}" fill="url(#bgT)"/>`;
+ if(useCourt)o+=`<path d="M-72 721L747 691L1281 736L113 823Z" fill="#f2c46b" opacity=".45" stroke="#111" stroke-width="6"/><path d="M${COURT.cl[0]} ${COURT.cl[1]}L${COURT.cr[0]} ${COURT.cr[1]}" stroke="#111" stroke-width="10" stroke-dasharray="40 18"/>`;
+ [...ps].sort((a,b)=>a.y2-b.y2).forEach(p=>{o+=figure(p,nearSide(p,f0,useCourt),false,'T')});
+ o+=`<text x="60" y="${D.H*.36}" font-family="Bangers" font-size="${D.H*.16}" fill="#ffe14d" stroke="#111" stroke-width="12" paint-order="stroke">${label}</text>`;
+ return`<div class="panel wide"><div class="cap">${ps.length} players tracked in the first frame</div><svg viewBox="0 0 ${D.W} ${D.H}" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Title panel">${o}</svg></div>`}
+const LAYOUT=['','','two','four','four','two','','','wide'];
+function build(txt,sample){let D;try{D=parse(txt)}catch(e){$('page').innerHTML='<p style="padding:20px">That file could not be read as tracks.csv.</p>';return}
+ const fl=flights(D.F);const nF=Object.keys(D.F).length;
+ if(!fl.length){$('page').innerHTML=titlePanel(D,sample,'NO BALL FLIGHTS?!');$('note').textContent=`Read ${nF} frames but found no ball flight of three or more points.`;return}
+ $('page').innerHTML=titlePanel(D,sample,sample?'REC GYM · TWO RALLIES':'YOUR RALLY')+fl.slice(0,12).map((f,i,a)=>{let c=LAYOUT[i%LAYOUT.length];if(i===a.length-1){const used=a.slice(0,i).reduce((t,_,j)=>t+({'':3,two:2,four:4,wide:6})[LAYOUT[j%LAYOUT.length]],0)%6;c=used===0?'wide':used===3?'':used===2?'four':'two'}return panel(D,f,i,sample,c)}).join('');
+ const bp=fl.reduce((a,f)=>a+f.length,0);
+ $('note').textContent=`${nF} frames read. The tracker saw the ball in ${Object.values(D.F).filter(f=>f.ball).length} of them, and ${bp} of those points form ${fl.length} flights${fl.length>12?' (the first 12 are drawn)':''}.${sample?' Sample: rec-gym corner camera, 21 October 2026, 8.4 s at 30 fps, with a camera cut at 4.7 s.':''}`}
+$('file').onchange=e=>{const f=e.target.files[0];if(!f)return;f.text().then(t=>{$('sub').textContent=`Inked from ${f.name}.`;build(t,false)})};
+$('reset').onclick=()=>load();
+function load(){$('sub').textContent='Your volleyball-cv tracks, inked as a comic page. Every ball flight the tracker caught becomes a panel.';fetch('tracks.csv').then(r=>r.text()).then(t=>build(t,true)).catch(()=>{$('page').innerHTML='<p style="padding:20px">Could not load the sample tracks.csv.</p>'})}
+document.fonts?.ready.then(load);
+}
+</script>
+</body>
+</html>
