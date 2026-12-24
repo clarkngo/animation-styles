@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Brick Town · RiftRetail</title>
+<meta name="description" content="RiftRetail's microservices built as a toy-brick town: buy an item and watch the gateway, Feign calls, stock, Kafka and the herald at work.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#1d2433;--mute:#5d6782;--bg:#cfe6f7;--red:#d01012;--yel:#f6c700;--blu:#0057a8;--grn:#237841}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;height:100dvh;overflow:hidden;display:grid;grid-template-rows:auto minmax(0,1fr);font:15px/1.4 'Fredoka',system-ui,sans-serif;color:var(--ink);background:var(--bg)}
+a{color:var(--blu)}
+.top{display:flex;align-items:center;gap:12px;padding:8px 16px;background:var(--yel);border-bottom:4px solid #c49b00}
+.home{color:var(--ink);text-decoration:none;font-weight:500}
+.top h1{margin:0;font-size:22px;font-weight:700;letter-spacing:.5px}
+.top .tag{font-size:13px;background:#fff;border-radius:6px;padding:2px 8px;font-weight:500}
+.sp{flex:1}
+details.about{position:relative}
+details.about summary{list-style:none;cursor:pointer;font-weight:600;background:#fff;border-radius:8px;padding:4px 12px;box-shadow:0 3px 0 #c49b00}
+details.about summary::-webkit-details-marker{display:none}
+details.about .pop{position:absolute;right:0;top:calc(100% + 10px);width:min(440px,90vw);background:#fff;border-radius:12px;box-shadow:0 18px 40px rgba(0,0,0,.25);padding:12px 16px;z-index:9;font-size:14px}
+.app{display:grid;grid-template-columns:minmax(0,1fr) 360px;min-height:0}
+.stage{position:relative;min-height:0;overflow:hidden}
+#gl{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.labels{position:absolute;inset:0;pointer-events:none}
+.lab{position:absolute;transform:translate(-50%,-100%);background:#fff;border-radius:8px;padding:2px 8px;font-size:13px;font-weight:600;white-space:nowrap;box-shadow:0 3px 0 rgba(0,0,0,.18)}
+.lab small{font-family:'JetBrains Mono';font-weight:500;color:var(--mute);margin-left:4px;font-size:11px}
+.lab.db{background:#e6e9ef;font-size:11px;font-family:'JetBrains Mono';font-weight:500}
+.lab.k{background:#2b2d42;color:#ffd54f}
+.banner{position:absolute;left:50%;top:14px;transform:translateX(-50%) translateY(-140%);background:#2b2d42;color:#ffd54f;font-family:'JetBrains Mono';font-size:13px;padding:8px 14px;border-radius:10px;transition:transform .45s cubic-bezier(.3,1.5,.5,1);max-width:92%;text-align:center;box-shadow:0 6px 0 rgba(0,0,0,.2)}
+.banner.on{transform:translateX(-50%) translateY(0)}
+.banner.err{background:#7a0c0c;color:#ffd5d5}
+.side{background:#fff;border-left:4px solid #b6cde0;display:grid;grid-template-rows:minmax(0,1fr) auto;min-height:0}
+.body{overflow-y:auto;padding:14px 16px;display:grid;gap:12px;align-content:start}
+h2{margin:0;font-size:17px}
+.items{display:grid;gap:6px}
+.it{all:unset;cursor:pointer;display:grid;grid-template-columns:14px 1fr auto;gap:2px 10px;align-items:center;padding:8px 10px;border-radius:10px;background:#f2f5f9;border:2px solid transparent}
+.it[aria-pressed=true]{border-color:var(--blu);background:#e6f0fb}
+.it:focus-visible{outline:3px solid var(--blu)}
+.it i{width:14px;height:14px;border-radius:3px;grid-row:span 2}
+.it b{font-weight:600}.it .g{font-family:'JetBrains Mono';font-size:12px;color:#9a6b00}
+.it .st{font-size:12px;color:var(--mute);grid-column:2}.it .q{font-family:'JetBrains Mono';font-size:12px;grid-column:3}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.btn{font:600 15px 'Fredoka';border:0;border-radius:10px;padding:9px 14px;cursor:pointer;background:var(--red);color:#fff;box-shadow:0 4px 0 #8a0a0b}
+.btn.alt{background:#e8edf3;color:var(--ink);box-shadow:0 4px 0 #b6c2d0}
+.btn:active{transform:translateY(2px);box-shadow:0 2px 0 #8a0a0b}
+.btn:focus-visible{outline:3px solid var(--blu);outline-offset:2px}
+.sw{display:flex;align-items:center;gap:8px;font-weight:500;cursor:pointer}
+.sw input{width:18px;height:18px;accent-color:var(--red)}
+.log{font-family:'JetBrains Mono';font-size:11.5px;background:#1d2433;color:#c9d4e8;border-radius:10px;padding:8px 10px;height:170px;overflow-y:auto;line-height:1.5}
+.log div{white-space:pre-wrap;word-break:break-word}
+.log .w{color:#ffb4a8}.log .a{color:#ffd54f}.log .s{color:#8fe3a8}.log .h{color:#7fb8ff}
+.small{font-size:13px;color:var(--mute)}
+.steps{margin:0;padding-left:18px;font-size:13.5px;color:#39425a}
+.steps li.on{color:var(--red);font-weight:600}
+.foot{padding:10px 16px;border-top:2px solid #e3eaf2}
+.nogl[hidden]{display:none}.nogl{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:20px}
+@media (max-width:900px){.app{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) minmax(0,46dvh)}.side{border-left:0;border-top:4px solid #b6cde0}.top .tag{display:none}.log{height:120px}}
+@media (max-height:540px) and (orientation:landscape){.app{grid-template-columns:minmax(0,1fr) 300px;grid-template-rows:none}.side{border-left:4px solid #b6cde0;border-top:0}.top{padding:3px 12px}.top h1{font-size:17px}.log{height:90px}}
+</style>
+</head>
+<body>
+<header class="top">
+ <a class="home" href="../">← Styles</a>
+ <h1>BRICK TOWN</h1>
+ <span class="tag">RiftRetail microservices</span>
+ <span class="sp"></span>
+ <details class="about"><summary>About</summary><div class="pop">
+  <p style="margin-top:0">Each building is a service from <a href="https://github.com/clarkngo/rift-retail-microservices">RiftRetail</a>: the gateway on 8080, item, stock, purchase and herald services on 8081–8084, a Postgres vault per service, and the Kafka <code>purchase-topic</code> as a train line.</p>
+  <p>The flow follows <code>CheckoutService.complete()</code>: check stock over Feign, consume one unit, fetch the item, save the purchase, then send a <code>PurchaseEvent</code>. Item names, gold costs, stats and the starting stock of 50 come from the seed data. Log lines are the services' own messages.</p>
+  <p style="margin-bottom:0" class="small">Style: Brick Town. Glossy toy bricks with studs, built in code with Three.js. Drag to orbit, scroll to zoom.</p>
+ </div></details>
+</header>
+<main class="app">
+ <div class="stage" id="stage"><canvas id="gl"></canvas><div class="labels" id="labels"></div><div class="banner" id="banner" role="status"></div><div class="nogl" id="nogl" hidden>3D could not start in this browser. The flow and log on the right still work.</div></div>
+ <aside class="side">
+  <div class="body">
+   <div><h2>Item shop</h2><span class="small">Seeded in item-service · stock from stock-service</span></div>
+   <div class="items" id="items" role="group" aria-label="Choose an item"></div>
+   <div class="row"><button class="btn" id="buy">Buy</button><button class="btn alt" id="buy10">Buy ×10</button><span class="sp"></span></div>
+   <label class="sw"><input type="checkbox" id="kafka" checked> Kafka (the Arcane Stream) is up</label>
+   <ol class="steps" id="steps">
+    <li>rift-gateway routes <code>/purchases/**</code> to purchase-service</li>
+    <li>Feign: <code>GET /stock/check?itemId=</code></li>
+    <li>Feign: <code>POST /stock/consume</code></li>
+    <li>Feign: item-service returns the item</li>
+    <li>Save the Purchase in <code>rift_purchase_db</code></li>
+    <li>Send <code>PurchaseEvent</code> to <code>purchase-topic</code></li>
+    <li>herald-service consumes it and announces</li>
+   </ol>
+   <div class="log" id="log" aria-live="polite"></div>
+  </div>
+  <div class="foot small" id="queue">Queue empty.</div>
+ </aside>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/environments/RoomEnvironment.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+// ---------- seed data (item-service + stock-service) ----------
+const ITEMS=[
+ {id:1,name:'Infinity Edge',gold:3400,stats:'+55 Attack Damage, +25% Critical Rate',cat:'Attack',col:0xd01012},
+ {id:2,name:'Guardian Angel',gold:2800,stats:'+45 Attack Damage, +40 Armor',cat:'Defense',col:0xf6c700},
+ {id:3,name:"Luden's Echo",gold:2800,stats:'+85 Ability Power, +300 Mana',cat:'Magic',col:0x7a3fc0},
+ {id:4,name:'Sunfire Aegis',gold:2800,stats:'+400 Health, +35 Armor',cat:'Defense',col:0xf57d0d},
+ {id:5,name:"Zhonya's Hourglass",gold:2800,stats:'+100 Ability Power, +45 Armor',cat:'Magic',col:0x0aa3b5}];
+const STOCK={1:50,2:50,3:50,4:50,5:50};
+let sel=1;
+function hex(c){return '#'+c.toString(16).padStart(6,'0')}
+function renderItems(){$('items').innerHTML=ITEMS.map(i=>`<button class="it" data-id="${i.id}" aria-pressed="${sel===i.id}"><i style="background:${hex(i.col)}"></i><b>${i.name}</b><span class="g">${i.gold}g</span><span class="st">${i.cat} · ${i.stats}</span><span class="q">stock ${STOCK[i.id]}</span></button>`).join('');
+ document.querySelectorAll('.it').forEach(b=>b.onclick=()=>{sel=+b.dataset.id;renderItems()})}
+renderItems();
+// ---------- log ----------
+function ts(){const d=new Date();return d.toTimeString().slice(0,8)}
+function log(svc,msg,cls=''){const L=$('log');const e=document.createElement('div');e.className=cls;e.textContent=`${ts()} [${svc}] ${msg}`;L.appendChild(e);while(L.children.length>80)L.firstChild.remove();L.scrollTop=L.scrollHeight}
+function stepOn(i){document.querySelectorAll('#steps li').forEach((l,j)=>l.classList.toggle('on',j===i))}
+let bt;function banner(txt,err){const b=$('banner');b.textContent=txt;b.classList.toggle('err',!!err);b.classList.add('on');clearTimeout(bt);bt=setTimeout(()=>b.classList.remove('on'),2600)}
+// ---------- 3D ----------
+let R=null;const U=1,BH=1.2,PH=.4;
+const wait=ms=>new Promise(r=>setTimeout(r,ms/SPEED));let SPEED=1;
+function build3D(){
+ const cv=$('gl'),renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true});renderer.setPixelRatio(Math.min(1.5,devicePixelRatio||1));renderer.outputEncoding=THREE.sRGBEncoding;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=.95;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+ const scene=new THREE.Scene();scene.background=new THREE.Color(0xcfe6f7);scene.fog=new THREE.Fog(0xcfe6f7,120,220);
+ if(THREE.RoomEnvironment){const pm=new THREE.PMREMGenerator(renderer);scene.environment=pm.fromScene(new THREE.RoomEnvironment(),.04).texture}
+ const cam=new THREE.PerspectiveCamera(34,1,.5,400);cam.position.set(0,54,68);
+ const ctl=new THREE.OrbitControls(cam,cv);ctl.target.set(-1,0,-1);ctl.enableDamping=true;ctl.maxPolarAngle=1.25;ctl.minDistance=25;ctl.maxDistance=110;ctl.enablePan=false;
+ scene.add(new THREE.HemisphereLight(0xffffff,0x88aa77,.55));const sun=new THREE.DirectionalLight(0xffffff,1.6);sun.position.set(-30,50,30);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-45,right:45,top:35,bottom:-35,near:1,far:150});sun.shadow.bias=-.0005;scene.add(sun);
+ const MAT={};const mat=c=>MAT[c]||(MAT[c]=new THREE.MeshStandardMaterial({color:new THREE.Color(c).convertSRGBToLinear(),roughness:.28,metalness:0,envMapIntensity:.55}));
+ const boxG=new THREE.BoxGeometry(1,1,1);
+ // studs as one instanced mesh
+ const studG=new THREE.CylinderGeometry(.3,.3,.18,16);const studM=new THREE.MeshStandardMaterial({roughness:.28,envMapIntensity:.7});const MAXS=9000;const studs=new THREE.InstancedMesh(studG,studM,MAXS);studs.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(MAXS*3),3);studs.count=0;studs.castShadow=true;studs.receiveShadow=true;scene.add(studs);
+ const dummy=new THREE.Object3D(),tmpC=new THREE.Color();
+ function addStud(x,y,z,c){if(studs.count>=MAXS)return;dummy.position.set(x,y+.09,z);dummy.updateMatrix();studs.setMatrixAt(studs.count,dummy.matrix);studs.setColorAt(studs.count,tmpC.set(c).convertSRGBToLinear());studs.count++}
+ // brick: min corner x,z in studs, y = bottom height
+ function brick(x,y,z,w,d,h,c,{top=true,parent=scene}={}){const m=new THREE.Mesh(boxG,mat(c));m.scale.set(w*U-.04,h-.02,d*U-.04);m.position.set(x+w/2,y+h/2,z+d/2);m.castShadow=true;m.receiveShadow=true;parent.add(m);if(top&&parent===scene)for(let i=0;i<w;i++)for(let j=0;j<d;j++)addStud(x+i+.5,y+h,z+j+.5,c);return m}
+ function looseBrick(w,d,h,c){const g=new THREE.Group();const m=new THREE.Mesh(boxG,mat(c));m.scale.set(w-.04,h-.02,d-.04);m.position.y=h/2;m.castShadow=true;g.add(m);for(let i=0;i<w;i++)for(let j=0;j<d;j++){const s=new THREE.Mesh(studG,mat(c));s.position.set(i-w/2+.5,h+.09,j-d/2+.5);g.add(s)}return g}
+ // baseplate + roads
+ brick(-30,-PH,-20,60,40,PH,0x4b9f4a,{top:false});for(let i=-30;i<30;i+=2)for(let j=-20;j<20;j+=2)addStud(i+.5,0,j+.5,0x4b9f4a);
+ const road=0x9aa0a6;brick(-30,0,5,34,4,.2,road,{top:false});brick(-2,0,-3,4,8,.2,road,{top:false});brick(-14,0,-4,30,3,.2,road,{top:false});
+ // walls helper: hollow building with staggered bricks and windows
+ function building(x0,z0,w,d,rows,c,{win=0x9fd3ff,door=null,roof=0x333a44}={}){for(let r=0;r<rows;r++){const y=r*BH;const off=r%2?2:0;
+   const edge=(len,fn)=>{let p=-off;while(p<len){const a=Math.max(0,p),b=Math.min(len,p+4);if(b>a)fn(a,b-a);p+=4}};
+   const isWin=(r===1||r===2)&&rows>3;
+   edge(w,(a,l)=>{for(const zz of [z0,z0+d-1]){if(door&&zz===z0+d-1&&r<2&&a<=door&&a+l>door){if(door-a>0)brick(x0+a,y,zz,door-a,1,BH,c);const rest=a+l-(door+2);if(rest>0)brick(x0+door+2,y,zz,rest,1,BH,c);continue}
+     if(isWin&&l===4&&a>0&&a+l<w){brick(x0+a,y,zz,1,1,BH,c);brick(x0+a+3,y,zz,1,1,BH,c);const g=new THREE.Mesh(boxG,new THREE.MeshStandardMaterial({color:win,roughness:.05,transparent:true,opacity:.75,envMapIntensity:1.2}));g.scale.set(2,BH,.3);g.position.set(x0+a+2,y+BH/2,zz+.5);scene.add(g)}else brick(x0+a,y,zz,l,1,BH,c)}});
+   edge(d-2,(a,l)=>{for(const xx of [x0,x0+w-1])brick(xx,y,z0+1+a,1,l,BH,c)})}
+  brick(x0-.5,rows*BH,z0-.5,w+1,d+1,PH,roof);return {x:x0+w/2,z:z0+d/2,top:rows*BH+PH}}
+ function vault(x,z,label){for(let r=0;r<2;r++)brick(x,r*BH,z,3,3,BH,0x8c96a3,{top:r===1});brick(x+.5,2*BH,z+.5,2,2,PH,0x5f6a78);return {x:x+1.5,z:z+1.5,top:2*BH+PH,label}}
+ // ---- town ----
+ const P={};
+ // gateway arch
+ for(let r=0;r<5;r++){brick(-26,r*BH,3,2,2,BH,0x0057a8);brick(-26,r*BH,9,2,2,BH,0x0057a8)}brick(-26.5,5*BH,3,3,8,BH,0xf6c700);brick(-26,6*BH,5,2,4,PH,0xd01012);
+ const gateLamp=new THREE.Mesh(new THREE.SphereGeometry(.5,16,12),new THREE.MeshStandardMaterial({color:0x22c55e,emissive:0x22c55e,emissiveIntensity:.8}));gateLamp.position.set(-25,6*BH+.9,7);scene.add(gateLamp);P.gate={x:-25,z:7,top:6*BH+1.2};
+ P.purchase=building(-4,-12,8,9,5,0xd01012,{door:3});P.purchase.door={x:0,z:-2.5};
+ P.item=building(-22,-17,9,7,4,0xf2f2f2,{door:3,roof:0x0057a8});P.item.door={x:-17.5,z:-9.5};
+ P.stock=building(12,-17,10,7,4,0x6d4c2f,{door:4,roof:0x333a44});P.stock.door={x:17,z:-9.5};
+ // herald tower
+ for(let r=0;r<9;r++)brick(20,r*BH,6,4,4,BH,r%3===2?0xf6c700:0x7a3fc0,{top:r===8});const bell=looseBrick(2,2,BH,0xf6c700);bell.position.set(22,9*BH+.2,8);scene.add(bell);P.herald={x:22,z:8,top:9*BH+2};
+ // vaults
+ P.dbItem=vault(-26,-12,'rift_item_db');P.dbPurchase=vault(5,-8,'rift_purchase_db');P.dbStock=vault(24,-12,'postgres-stock');
+ // crate stacks in front of the warehouse, one per item; 1 crate = 10 units
+ const crates={};ITEMS.forEach((it,i)=>{crates[it.id]=[];for(let k=0;k<5;k++){const b=looseBrick(2,2,BH,it.col);b.position.set(13+i*2.2,k*BH,-7.5);scene.add(b);crates[it.id].push(b)}});
+ // kafka track + train
+ brick(-6,0,13,30,2,.2,0x3b3f46,{top:false});for(let i=-6;i<24;i+=2)brick(i,.2,13,1,2,.15,0x6d4c2f,{top:false});
+ const station={x:-4,z:14};brick(-8,0,10,6,2,BH*.5,0xe0e0e0);
+ const train=new THREE.Group();const loco=looseBrick(3,2,BH,0x2b2d42);loco.position.set(0,.4,0);train.add(loco);const cab=looseBrick(2,2,BH,0xd01012);cab.position.set(-.5,.4+BH,0);train.add(cab);const chim=new THREE.Mesh(new THREE.CylinderGeometry(.35,.35,1,12),mat(0x2b2d42));chim.position.set(1,.4+BH+.5,0);train.add(chim);train.position.set(station.x,0,station.z);scene.add(train);
+ const cargo=new THREE.Group();cargo.position.set(-3,.4,0);train.add(cargo);const flat=looseBrick(3,2,PH,0x9aa0a6);cargo.add(flat);
+ // labels
+ const LAB=[['gate','rift-gateway',':8080'],['item','item-service',':8081'],['stock','stock-service',':8082'],['purchase','purchase-service',':8083'],['herald','herald-service',':8084']].map(([k,n,p])=>({k,html:`${n}<small>${p}</small>`,cls:''}));
+ LAB.push({k:'dbItem',html:'rift_item_db',cls:'db'},{k:'dbPurchase',html:'rift_purchase_db',cls:'db'},{k:'dbStock',html:'stock db',cls:'db'},{k:'track',html:'kafka · purchase-topic',cls:'k'});P.track={x:10,z:14,top:1};
+ $('labels').innerHTML=LAB.map((l,i)=>`<div class="lab ${l.cls}" id="lab${i}">${l.html}</div>`).join('');
+ // movers
+ const movers=[];
+ function figure(c){const g=new THREE.Group();const legs=looseBrick(2,1,BH,0x0057a8);g.add(legs);const torso=looseBrick(2,1,BH,c);torso.position.y=BH;g.add(torso);const head=new THREE.Mesh(new THREE.CylinderGeometry(.55,.55,.9,20),mat(0xf6c700));head.position.y=2*BH+.5;head.castShadow=true;g.add(head);scene.add(g);return g}
+ function courier(c){const g=new THREE.Group();const body=looseBrick(2,3,PH*2,c);g.add(body);const cab=looseBrick(2,1,BH,0xf2f2f2);cab.position.set(0,PH*2,.8);g.add(cab);g.scale.setScalar(.8);scene.add(g);return g}
+ function move(obj,pts,dur,{hop=0}={}){return new Promise(res=>movers.push({obj,pts,dur:dur/1000/SPEED,t:0,hop,res}))}
+ function upd(dt){for(let i=movers.length-1;i>=0;i--){const m=movers[i];m.t+=dt/m.dur;const k=Math.min(1,m.t);const e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;const seg=m.pts.length-1,f=e*seg,si=Math.min(seg-1,Math.floor(f)),sf=f-si;const a=m.pts[si],b=m.pts[si+1];
+  m.obj.position.set(a[0]+(b[0]-a[0])*sf,(a[1]||0)+((b[1]||0)-(a[1]||0))*sf+Math.sin(e*Math.PI)*m.hop,a[2]+(b[2]-a[2])*sf);const dx=b[0]-a[0],dz=b[2]-a[2];if(Math.abs(dx)+Math.abs(dz)>.01)m.obj.rotation.y=Math.atan2(dx,dz);if(m.t>=1){movers.splice(i,1);m.res()}}}
+ // resize + loop
+ const stage=$('stage');function size(){const r=stage.getBoundingClientRect();renderer.setSize(r.width,r.height,false);cam.aspect=r.width/r.height;cam.updateProjectionMatrix()}new ResizeObserver(size).observe(stage);size();
+ const v=new THREE.Vector3();let last=0,bellT=0,lampT=0;
+ function loop(now){const dt=Math.min(.2,(now-last)/1000||0);last=now;upd(dt);ctl.update();
+  if(bellT>0){bellT-=dt;bell.rotation.z=Math.sin(bellT*30)*.35*bellT}else bell.rotation.z=0;
+  if(lampT>0){lampT-=dt;gateLamp.material.emissiveIntensity=.8+Math.sin(lampT*30)*.8}
+  chim.scale.y=1+Math.sin(now/120)*.05*(movers.some(m=>m.obj===train)?1:0);
+  renderer.render(scene,cam);
+  const r=stage.getBoundingClientRect();LAB.forEach((l,i)=>{const p=P[l.k];v.set(p.x,p.top+.6,p.z).project(cam);const e=$('lab'+i);e.style.left=((v.x+1)/2*r.width)+'px';e.style.top=((1-v.y)/2*r.height)+'px'});
+  requestAnimationFrame(loop)}
+ requestAnimationFrame(loop);
+ return {P,figure,courier,move,looseBrick,scene,crates,train,cargo,station,ring:()=>bellT=1.2,blinkGate:()=>lampT=.8,gateLamp,remove:o=>scene.remove(o)}
+}
+try{if(!window.THREE)throw new Error('no three');R=build3D()}catch(e){console.warn(e);$('nogl').hidden=false}
+// ---------- the checkout flow ----------
+let queue=[],busy=false,summonerBase=100;
+function enqueue(n){for(let i=0;i<n;i++)queue.push({itemId:sel,summonerId:++summonerBase+Math.floor(Math.random()*9)});updQ();if(!busy)runNext()}
+function updQ(){$('queue').textContent=queue.length?`${queue.length} purchase${queue.length>1?'s':''} waiting${SPEED>1?' · fast-forward':''}.`:(busy?'Processing a purchase…':'Queue empty.')}
+async function runNext(){if(!queue.length){busy=false;SPEED=1;stepOn(-1);updQ();return}busy=true;SPEED=queue.length>2?3:queue.length>0&&queue.length<=2&&SPEED>1?2:SPEED;const job=queue.shift();updQ();try{await purchase(job)}catch(e){console.error(e)}runNext()}
+async function purchase({itemId,summonerId}){const it=ITEMS.find(i=>i.id===itemId);
+ // 1 gateway
+ stepOn(0);log('rift-gateway',`POST /purchases → purchase-service (summoner ${summonerId}, itemId ${itemId})`,'h');
+ let fig=null;if(R){R.blinkGate();fig=R.figure(it.col);const P=R.P;await R.move(fig,[[-30,0,7],[-25,0,7],[0,0,7],[P.purchase.door.x,0,P.purchase.door.z]],2200)}else await wait(800);
+ // 2 stock check
+ stepOn(1);log('purchase-service',`Feign → stock-service GET /stock/check?itemId=${itemId}`);
+ const ok=STOCK[itemId]>0;
+ if(R){const P=R.P,c=R.courier(0xf6c700);const path=[[1,0,-1.5],[1,0,-2.5],[16,0,-2.5],[P.stock.door.x,0,P.stock.door.z]];await R.move(c,path,1100);log('stock-service',`check itemId=${itemId} → ${ok}`,ok?'s':'w');const flag=R.looseBrick(1,1,BH,ok?0x22c55e:0xd01012);flag.position.y=1.2;c.add(flag);await R.move(c,path.slice().reverse(),1100);R.remove(c)}else{await wait(600);log('stock-service',`check itemId=${itemId} → ${ok}`,ok?'s':'w')}
+ if(!ok){log('purchase-service','400 BAD_REQUEST: Not Enough Gold/Stock','w');banner('400 · Not Enough Gold/Stock',true);if(fig){await R.move(fig,[[fig.position.x,0,fig.position.z],[0,0,7],[-30,0,7]],1800);R.remove(fig)}return}
+ // 3 consume
+ stepOn(2);log('purchase-service',`Feign → stock-service POST /stock/consume (itemId ${itemId})`);
+ STOCK[itemId]--;renderItems();
+ if(R){const P=R.P,c=R.courier(0xf6c700);const path=[[1,0,-1.5],[1,0,-2.5],[16,0,-2.5],[P.stock.door.x,0,P.stock.door.z]];await R.move(c,path,900);
+  const stack=R.crates[itemId],want=Math.ceil(STOCK[itemId]/10);while(stack.length>want){const top=stack.pop();await R.move(top,[[top.position.x,top.position.y,top.position.z],[top.position.x,top.position.y+4,top.position.z+2]],500);R.remove(top)}
+  log('stock-service',`consumed 1 × itemId ${itemId} → ${STOCK[itemId]} left`);await R.move(c,path.slice().reverse(),900);R.remove(c)}else{await wait(500);log('stock-service',`consumed 1 × itemId ${itemId} → ${STOCK[itemId]} left`)}
+ // 4 item
+ stepOn(3);log('purchase-service',`Feign → item-service GET item ${itemId}`);
+ let held=null;if(R){const P=R.P,c=R.courier(0x0057a8);const path=[[-1,0,-1.5],[-1,0,-2.5],[-17.5,0,-2.5],[P.item.door.x,0,P.item.door.z]];await R.move(c,path,1100);held=R.looseBrick(1,1,BH,it.col);held.position.y=1.2;c.add(held);await R.move(c,path.slice().reverse(),1100);R.remove(c)}else await wait(500);
+ log('item-service',`ItemDTO[${it.name}, ${it.gold} gold, ${it.cat}]`);
+ // 5 save
+ stepOn(4);log('purchase-service',`save Purchase(summonerId=${summonerId}, itemName=${it.name}) → rift_purchase_db`);
+ if(R){const P=R.P,b=R.looseBrick(1,1,PH,it.col);R.scene.add(b);await R.move(b,[[0,6,-4],[P.dbPurchase.x,P.dbPurchase.top+3,P.dbPurchase.z],[P.dbPurchase.x,P.dbPurchase.top,P.dbPurchase.z]],700,{hop:2});setTimeout(()=>R.remove(b),400)}else await wait(400);
+ // figure leaves with the item
+ if(fig){const t=R.looseBrick(1,1,BH,it.col);t.position.set(0,2*BH+1.2,0);fig.add(t);R.move(fig,[[fig.position.x,0,fig.position.z],[0,0,7],[-30,0,7]],2600).then(()=>R.remove(fig))}
+ // 6 kafka
+ stepOn(5);const up=$('kafka').checked;
+ if(!up){await wait(500);log('purchase-service','Arcane Stream hiccup — could not announce purchase: Kafka broker unavailable','w');banner('Purchase saved · announcement lost (Kafka down)',true);return}
+ log('purchase-service','PurchaseEvent dispatched to purchase-topic — Herald incoming!','s');
+ if(R){const car=R.looseBrick(2,2,BH,it.col);car.position.set(-.5,PH,0);R.cargo.add(car);const tr=R.train,s=R.station;await R.move(tr,[[s.x,0,s.z],[20,0,s.z]],1500);R.cargo.remove(car);
+  // 7 herald
+  stepOn(6);R.ring();announce(summonerId,it);await R.move(tr,[[20,0,s.z],[s.x,0,s.z]],1100/1)}else{await wait(600);stepOn(6);announce(summonerId,it)}}
+function announce(id,it){const m=`ANNOUNCEMENT: Summoner ${id} has acquired [${it.name}]!`;log('herald-service',m,'a');banner(m)}
+$('buy').onclick=()=>enqueue(1);$('buy10').onclick=()=>enqueue(10);
+$('kafka').onchange=e=>log('kafka',e.target.checked?'broker back online':'broker stopped',e.target.checked?'s':'w');
+log('rift-gateway','routes: /items/** → item-service, /purchases/** → purchase-service','h');
+window.__bt={enqueue,STOCK,get busy(){return busy}};
+</script>
+</body>
+</html>

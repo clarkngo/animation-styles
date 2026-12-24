@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Polygon Pop · Leavenworth</title>
+<meta name="description" content="A low-poly prototype of Leavenworth, Washington, for Little Landmarks: five scenes from the Cascades to the winter lights.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#1f2a44;--mute:#5a6480;--acc:#ff6b4a}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{height:100dvh;overflow:hidden;font:16px/1.45 'Baloo 2',system-ui,sans-serif;color:var(--ink);background:#9fd0f0}
+a{color:#e0502e}
+#gl{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.top{position:fixed;left:0;right:0;top:0;display:flex;align-items:center;gap:12px;padding:10px 16px;pointer-events:none}
+.top>*{pointer-events:auto}
+.chip{background:rgba(255,255,255,.88);border-radius:14px;padding:4px 12px;box-shadow:0 4px 0 rgba(31,42,68,.15);text-decoration:none;color:var(--ink);font-weight:700}
+.top h1{margin:0;font-size:20px;font-weight:800;background:rgba(255,255,255,.88);border-radius:14px;padding:2px 14px;box-shadow:0 4px 0 rgba(31,42,68,.15)}
+.sp{flex:1}
+details.about{position:relative}
+details.about summary{list-style:none;cursor:pointer}
+details.about summary::-webkit-details-marker{display:none}
+details.about .pop{position:absolute;right:0;top:calc(100% + 10px);width:min(420px,90vw);background:#fff;border-radius:16px;box-shadow:0 18px 40px rgba(0,0,0,.25);padding:12px 16px;font-size:15px;font-weight:500}
+.card{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);width:min(640px,calc(100% - 24px));background:rgba(255,255,255,.92);border-radius:22px;box-shadow:0 8px 0 rgba(31,42,68,.18),0 20px 50px rgba(31,42,68,.2);padding:14px 18px 12px;display:grid;gap:6px}
+.kicker{font-size:13px;font-weight:800;letter-spacing:.12em;color:var(--acc);text-transform:uppercase}
+.card h2{margin:0;font-size:clamp(22px,3vw,30px);line-height:1.05;font-weight:800}
+.card p{margin:0;color:#34405e;font-weight:500;min-height:3em}
+.ctl{display:flex;align-items:center;gap:8px;margin-top:4px}
+.dots{display:flex;gap:6px;flex:1;justify-content:center}
+.dots button{all:unset;cursor:pointer;width:12px;height:12px;border-radius:50%;background:#d5dbe8;transition:transform .2s,background .2s}
+.dots button.on{background:var(--acc);transform:scale(1.3)}
+.dots button:focus-visible{outline:2px solid var(--acc);outline-offset:3px}
+.btn{font:800 15px 'Baloo 2';border:0;border-radius:14px;padding:7px 14px;cursor:pointer;background:#eef1f7;color:var(--ink);box-shadow:0 4px 0 #c9d0de}
+.btn.pri{background:var(--acc);color:#fff;box-shadow:0 4px 0 #c2442a}
+.btn:active{transform:translateY(2px);box-shadow:0 2px 0 #c9d0de}
+.btn:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.nogl[hidden]{display:none}.nogl{position:fixed;inset:0;display:grid;place-items:center;padding:20px;text-align:center}
+@media (max-height:540px) and (orientation:landscape){.card{left:auto;right:10px;transform:none;width:330px;bottom:10px;padding:10px 14px}.card p{font-size:14px;min-height:0}.card h2{font-size:20px}}
+</style>
+</head>
+<body>
+<canvas id="gl" aria-label="Low-poly 3D Leavenworth"></canvas>
+<header class="top">
+ <a class="chip" href="../">← Styles</a>
+ <h1>Leavenworth</h1>
+ <span class="sp"></span>
+ <details class="about"><summary class="chip">About</summary><div class="pop">
+  <p style="margin-top:0">A prototype for the Leavenworth page that <a href="https://github.com/clarkngo/little-landmarks">Little Landmarks</a> lists as planned: five scenes, from the drive into the Cascades to the winter lights.</p>
+  <p>The village, river and mountains are a toy model, not a map. The text keeps to well-known facts about the town.</p>
+  <p style="margin-bottom:0;font-size:13px;color:var(--mute)">Style: Polygon Pop. Faceted low-poly shapes, flat shading and bright toy colours in Three.js, with no textures. Drag to look around.</p>
+ </div></details>
+</header>
+<section class="card" aria-live="polite">
+ <div class="kicker" id="k"></div><h2 id="h"></h2><p id="p"></p>
+ <div class="ctl"><button class="btn" id="prev" aria-label="Previous scene">◀</button><div class="dots" id="dots"></div><button class="btn" id="play" aria-pressed="false">▶ Play</button><button class="btn pri" id="next">Next ▶</button></div>
+</section>
+<div class="nogl" id="nogl" hidden>3D could not start in this browser.</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const SCENES=[
+ {k:'Scene 1 · The drive',h:'Into the Cascades',p:'About two hours east of Seattle, the highway comes down from Stevens Pass into a valley ringed by mountains.',cam:[[18,78,96],[0,4,-14]],time:0},
+ {k:'Scene 2 · Front Street',h:'A Bavarian village',p:'In the 1960s the town remade itself in Bavarian style: painted chalets, timber balconies and window boxes full of flowers.',cam:[[-16,9,26],[4,4,0]],time:.1},
+ {k:'Scene 3 · The river',h:'Down by the Wenatchee',p:'The Wenatchee River runs right past the edge of town, cold and clear from the mountains.',cam:[[10,13,40],[-6,0,18]],time:.25},
+ {k:'Scene 4 · Winter',h:'First snow',p:'In winter the snow settles on every roof and pine, and the whole valley goes quiet and white.',cam:[[44,26,44],[0,3,0]],time:.45,snow:1},
+ {k:'Scene 5 · Lights',h:'Lights on',p:'Then the sun goes down and the village switches on its holiday lights, roof by roof.',cam:[[-30,14,34],[2,4,0]],time:1,snow:1,lights:1}];
+let cur=0,playing=false,playT=0;
+function setScene(i){cur=(i+SCENES.length)%SCENES.length;const S=SCENES[cur];$('k').textContent=S.k;$('h').textContent=S.h;$('p').textContent=S.p;document.querySelectorAll('#dots button').forEach((b,j)=>b.classList.toggle('on',j===cur));if(W)W.go(S);playT=0}
+$('dots').innerHTML=SCENES.map((s,i)=>`<button aria-label="${s.h}"></button>`).join('');document.querySelectorAll('#dots button').forEach((b,i)=>b.onclick=()=>setScene(i));
+$('next').onclick=()=>setScene(cur+1);$('prev').onclick=()=>setScene(cur-1);
+$('play').onclick=()=>{playing=!playing;$('play').textContent=playing?'❚❚ Pause':'▶ Play';$('play').setAttribute('aria-pressed',playing)};
+addEventListener('keydown',e=>{if(e.target.closest('details'))return;if(e.key==='ArrowRight')setScene(cur+1);if(e.key==='ArrowLeft')setScene(cur-1)});
+// ---------- world ----------
+let W=null;
+function world(){
+ const cv=$('gl'),r=new THREE.WebGLRenderer({canvas:cv,antialias:true});r.setPixelRatio(Math.min(1.75,devicePixelRatio||1));r.outputEncoding=THREE.sRGBEncoding;r.shadowMap.enabled=true;r.shadowMap.type=THREE.PCFSoftShadowMap;
+ const scene=new THREE.Scene();const cam=new THREE.PerspectiveCamera(40,1,.5,900);
+ const ctl=new THREE.OrbitControls(cam,cv);ctl.enableDamping=true;ctl.enablePan=false;ctl.maxPolarAngle=1.45;ctl.minDistance=12;ctl.maxDistance=220;
+ const C=h=>new THREE.Color(h).convertSRGBToLinear();
+ const M={};const mat=(h,o={})=>{const k=h+JSON.stringify(o);return M[k]||(M[k]=new THREE.MeshStandardMaterial({color:C(h),flatShading:true,roughness:.85,...o}))};
+ const hemi=new THREE.HemisphereLight(0xdff2ff,0x6a8a5a,.6);scene.add(hemi);
+ const sun=new THREE.DirectionalLight(0xfff1d6,1.5);sun.position.set(-60,90,50);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-70,right:70,top:70,bottom:-70,far:300});sun.shadow.bias=-.0008;scene.add(sun);scene.add(sun.target);
+ // noise
+ const hash=(x,z)=>{const s=Math.sin(x*127.1+z*311.7)*43758.5453;return s-Math.floor(s)};
+ const vn=(x,z)=>{const xi=Math.floor(x),zi=Math.floor(z),xf=x-xi,zf=z-zi,u=xf*xf*(3-2*xf),v=zf*zf*(3-2*zf);const a=hash(xi,zi),b=hash(xi+1,zi),c=hash(xi,zi+1),d=hash(xi+1,zi+1);return a+(b-a)*u+(c-a)*v+(a-b-c+d)*u*v};
+ const fbm=(x,z)=>vn(x,z)*.55+vn(x*2.1,z*2.1)*.28+vn(x*4.3,z*4.3)*.17;
+ const riverZ=x=>20+Math.sin(x/16)*5;
+ function H(x,z){const r=Math.hypot(x*.85,z*1.05);let h=fbm(x/22,z/22)*2.2;const m=Math.max(0,r-42);h+=Math.min(58,Math.pow(m,1.18)*.42*(.55+fbm(x/30+5,z/30)*.9));const dr=Math.abs(z-riverZ(x));if(dr<7&&r<110)h-=(7-dr)*.55;return h}
+ // terrain with per-face colours
+ let tg=new THREE.PlaneGeometry(380,380,95,95);tg.rotateX(-Math.PI/2);const pos=tg.attributes.position;for(let i=0;i<pos.count;i++){const x=pos.getX(i)+(hash(i,1)-.5)*1.5,z=pos.getZ(i)+(hash(i,2)-.5)*1.5;pos.setXYZ(i,x,H(x,z),z)}
+ tg=tg.toNonIndexed();tg.computeVertexNormals();const p2=tg.attributes.position;const col=new Float32Array(p2.count*3);const snowCols=new Float32Array(p2.count*3);
+ const cG=C('#7cc46a'),cG2=C('#5fae5a'),cR=C('#8b8f9e'),cS=C('#ffffff'),cB=C('#c9b48a'),tmp=new THREE.Color();
+ for(let i=0;i<p2.count;i+=3){const y=(p2.getY(i)+p2.getY(i+1)+p2.getY(i+2))/3;const n=new THREE.Vector3().fromBufferAttribute(tg.attributes.normal,i);const steep=1-n.y;
+  let c=y<-.8?cB:(y>34?cS:(y>16||steep>.45?cR:(hash(i,7)<.5?cG:cG2)));let s=y<-.8?cB:(steep>.55&&y<34?cR:cS);
+  for(let k=0;k<3;k++){col.set([c.r,c.g,c.b],(i+k)*3);snowCols.set([s.r,s.g,s.b],(i+k)*3)}}
+ const sumCols=col.slice();tg.setAttribute('color',new THREE.BufferAttribute(col,3));
+ const terrain=new THREE.Mesh(tg,new THREE.MeshStandardMaterial({vertexColors:true,flatShading:true,roughness:.95}));terrain.receiveShadow=true;scene.add(terrain);
+ // river
+ const rg=new THREE.PlaneGeometry(260,12,64,3);rg.rotateX(-Math.PI/2);const rp=rg.attributes.position;for(let i=0;i<rp.count;i++){const x=rp.getX(i);rp.setZ(i,rp.getZ(i)+riverZ(x));rp.setY(i,-.9)}
+ const river=new THREE.Mesh(rg,new THREE.MeshStandardMaterial({color:C('#4fb3e8'),flatShading:true,roughness:.25,metalness:.1,transparent:true,opacity:.92}));scene.add(river);const rBase=Float32Array.from(rp.array);
+ // ---- village ----
+ const town=new THREE.Group();scene.add(town);const roofs=[],snowRoofs=[],lightPts=[];
+ const walls=['#fff4dc','#ffd8c8','#d8f0d8','#fde89a','#dce8ff','#ffe2ee'],roofC=['#b8432f','#6b3b2a','#3f6b4a','#8a2f3f'];
+ function prism(w,h,d){const s=new THREE.Shape();s.moveTo(-w/2,0);s.lineTo(w/2,0);s.lineTo(0,h);s.lineTo(-w/2,0);const g=new THREE.ExtrudeGeometry(s,{depth:d,bevelEnabled:false});g.translate(0,0,-d/2);return g}
+ function chalet(x,z,rot,i){const g=new THREE.Group();g.position.set(x,H(x,z)<0?0:Math.min(1.2,H(x,z)),z);g.rotation.y=rot;const w=6+hash(i,3)*2.5,h=4.5+hash(i,4)*3,d=6;
+  const body=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(walls[i%walls.length]));body.position.y=h/2;g.add(body);
+  const band=new THREE.Mesh(new THREE.BoxGeometry(w+.1,.35,d+.1),mat('#6b3b2a'));band.position.y=h*.55;g.add(band);
+  const rh=2.6+hash(i,5)*1.6;const roof=new THREE.Mesh(prism(w+1.6,rh,d+1.4),mat(roofC[i%roofC.length]));roof.position.y=h;roof.rotation.y=Math.PI/2*0;g.add(roof);roofs.push(roof);
+  const sr=new THREE.Mesh(prism(w+1.8,rh+.25,d+1.6),mat('#ffffff'));sr.position.y=h+.12;sr.scale.y=.0001;g.add(sr);snowRoofs.push(sr);
+  const bal=new THREE.Mesh(new THREE.BoxGeometry(w*.7,.5,1.2),mat('#7a4a2e'));bal.position.set(0,h*.62,d/2+.6);g.add(bal);
+  for(let k=0;k<3;k++){const fb=new THREE.Mesh(new THREE.BoxGeometry(1.2,.6,.6),mat(['#e0443a','#ff8fb0','#ffb020'][k]));fb.position.set(-w*.3+k*w*.3,h*.28,d/2+.35);g.add(fb);const win=new THREE.Mesh(new THREE.BoxGeometry(1,1.2,.15),mat('#4a6fa8',{emissive:C('#ffcf73'),emissiveIntensity:0}));win.position.set(-w*.3+k*w*.3,h*.28+1.1,d/2+.05);win.userData.win=1;g.add(win)}
+  const door=new THREE.Mesh(new THREE.BoxGeometry(1.3,2,.2),mat('#5a3320'));door.position.set(w*.36,1,d/2+.05);g.add(door);
+  g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});town.add(g);
+  // light points along both roof slopes (world space later)
+  for(let k=0;k<=8;k++){const t=k/8;lightPts.push({g,p:new THREE.Vector3(-(w+1.6)/2+t*(w+1.6)/2,h+t*rh,d/2+.75)},{g,p:new THREE.Vector3((w+1.6)/2-t*(w+1.6)/2,h+t*rh,d/2+.75)})}}
+ let ci=0;for(let x=-34;x<=34;x+=8.6){chalet(x+hash(ci,9)*1.2,-7,0,ci++);if(Math.abs(x)>6)chalet(x+hash(ci,9)*1.2,7,Math.PI,ci++)}
+ // street + gazebo
+ const street=new THREE.Mesh(new THREE.BoxGeometry(80,.2,6),mat('#b9b2a6'));street.position.y=.1;street.receiveShadow=true;town.add(street);
+ const gz=new THREE.Group();gz.position.set(0,.2,9);const base=new THREE.Mesh(new THREE.CylinderGeometry(3.2,3.4,.6,8),mat('#f4ead8'));base.position.y=.3;gz.add(base);for(let k=0;k<8;k++){const a=k/8*6.283;const c=new THREE.Mesh(new THREE.CylinderGeometry(.15,.15,3,5),mat('#ffffff'));c.position.set(Math.cos(a)*2.8,2,Math.sin(a)*2.8);gz.add(c)}
+ const gr=new THREE.Mesh(new THREE.ConeGeometry(4,2.6,8),mat('#3f6b4a'));gr.position.y=4.7;gz.add(gr);const gs=new THREE.Mesh(new THREE.ConeGeometry(4.1,2.7,8),mat('#ffffff'));gs.position.y=4.75;gs.scale.y=.0001;gz.add(gs);snowRoofs.push(gs);gz.traverse(o=>{if(o.isMesh)o.castShadow=true});town.add(gz);
+ for(let k=0;k<16;k++){const a=k/16*6.283;lightPts.push({g:gz,p:new THREE.Vector3(Math.cos(a)*4,3.4,Math.sin(a)*4)})}
+ // pines
+ const trunkG=new THREE.CylinderGeometry(.3,.4,1.6,5),coneG=new THREE.ConeGeometry(2,4.4,6),coneG2=new THREE.ConeGeometry(1.5,3.4,6);const pineMat=mat('#2f7a4f'),pineMat2=mat('#3e9460'),snowMat=mat('#ffffff');
+ const trees=[];for(let i=0;i<420;i++){const a=hash(i,11)*6.283,rr=26+hash(i,12)*85;const x=Math.cos(a)*rr,z=Math.sin(a)*rr;if(Math.abs(z)<13&&Math.abs(x)<44)continue;if(Math.abs(z-riverZ(x))<8)continue;if(x>-14&&x<30&&z>24&&z<48)continue;const y=H(x,z);if(y>26)continue;
+  const t=new THREE.Group();t.position.set(x,y,z);const s=.7+hash(i,13)*.9;t.scale.setScalar(s);const tr=new THREE.Mesh(trunkG,mat('#6b4a2e'));tr.position.y=.8;t.add(tr);const c1=new THREE.Mesh(coneG,i%2?pineMat:pineMat2);c1.position.y=3;t.add(c1);const c2=new THREE.Mesh(coneG2,i%2?pineMat2:pineMat);c2.position.y=4.9;t.add(c2);
+  const sc=new THREE.Mesh(new THREE.ConeGeometry(.9,1.6,6),snowMat);sc.position.y=6.1;sc.scale.setScalar(.0001);t.add(sc);trees.push(sc);t.traverse(o=>{if(o.isMesh)o.castShadow=true});scene.add(t)}
+ // holiday lights (instanced, world space)
+ town.updateMatrixWorld(true);const LN=lightPts.length;const bulbs=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(.22,0),new THREE.MeshBasicMaterial({color:0xffffff}),LN);bulbs.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(LN*3),3);
+ const dm=new THREE.Object3D(),bulbCols=['#ffd36b','#ff6b6b','#7be0ff','#9dff8a','#ffb0f0'].map(C);lightPts.forEach((l,i)=>{const w=l.p.clone().applyMatrix4(l.g.matrixWorld);dm.position.copy(w);dm.updateMatrix();bulbs.setMatrixAt(i,dm.matrix);bulbs.setColorAt(i,bulbCols[i%5])});bulbs.visible=false;scene.add(bulbs);
+ // glow sprites
+ const gc=document.createElement('canvas');gc.width=gc.height=64;const gg=gc.getContext('2d');const rad=gg.createRadialGradient(32,32,0,32,32,32);rad.addColorStop(0,'rgba(255,220,150,1)');rad.addColorStop(1,'rgba(255,220,150,0)');gg.fillStyle=rad;gg.fillRect(0,0,64,64);
+ const glowTex=new THREE.CanvasTexture(gc);const glows=new THREE.Group();glows.visible=false;scene.add(glows);lightPts.forEach((l,i)=>{if(i%3)return;const s=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:bulbCols[i%5],blending:THREE.AdditiveBlending,depthWrite:false,transparent:true,opacity:.7}));s.position.copy(l.p.clone().applyMatrix4(l.g.matrixWorld));s.scale.setScalar(2.2);glows.add(s)});
+ // snow
+ const SN=1600;const flakes=new THREE.InstancedMesh(new THREE.TetrahedronGeometry(.18,0),new THREE.MeshBasicMaterial({color:0xffffff}),SN);const fl=[];for(let i=0;i<SN;i++)fl.push([(hash(i,21)-.5)*140,hash(i,22)*60,(hash(i,23)-.5)*140,.6+hash(i,24)]);flakes.visible=false;scene.add(flakes);
+ // sky
+ const skyDay=C('#9fd0f0'),skyDusk=C('#2b2f63'),skyMid=C('#f4a7a0');scene.background=new THREE.Color();scene.fog=new THREE.Fog(0x9fd0f0,140,420);
+ // state + tweens
+ let camFrom=null,camTo=null,camT=1,timeNow=0,timeFrom=0,timeTo=0,snowAmt=0,snowTo=0,lightsOn=0,lightsTo=0;
+ function go(S){camFrom=[cam.position.clone(),ctl.target.clone()];camTo=[new THREE.Vector3(...S.cam[0]),new THREE.Vector3(...S.cam[1])];camT=0;timeFrom=timeNow;timeTo=S.time;snowTo=S.snow||0;lightsTo=S.lights||0}
+ cam.position.set(...SCENES[0].cam[0]);ctl.target.set(...SCENES[0].cam[1]);
+ function size(){r.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}addEventListener('resize',size);size();
+ const ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;let last=0;
+ function loop(now){const dt=Math.min(.1,(now-last)/1000||0),t=now/1000;last=now;
+  if(camT<1){camT=Math.min(1,camT+dt/2.6);const e=ease(camT);cam.position.lerpVectors(camFrom[0],camTo[0],e);ctl.target.lerpVectors(camFrom[1],camTo[1],e);timeNow=timeFrom+(timeTo-timeFrom)*e}
+  snowAmt+=(snowTo-snowAmt)*Math.min(1,dt*.8);lightsOn+=(lightsTo-lightsOn)*Math.min(1,dt*1.2);
+  // time of day
+  const k=timeNow;const sky=k<.6?skyDay.clone().lerp(skyMid,k/.6*.4):skyMid.clone().lerp(skyDusk,(k-.6)/.4).lerp(skyDusk,0);if(k>=.6)sky.copy(skyDay.clone().lerp(skyMid,.4)).lerp(skyDusk,(k-.6)/.4);scene.background.copy(sky);scene.fog.color.copy(sky);
+  sun.intensity=1.5*(1-k*.9);sun.color.setHSL(.1,.6,.9-k*.25);hemi.intensity=.6-k*.42;sun.position.set(-60+k*20,90-k*60,50);
+  // snow coverage on terrain, roofs and trees
+  const cc=tg.attributes.color.array;for(let i=0;i<cc.length;i++)cc[i]=sumCols[i]+(snowCols[i]-sumCols[i])*snowAmt;tg.attributes.color.needsUpdate=true;
+  snowRoofs.forEach(s=>s.scale.y=Math.max(.0001,snowAmt));trees.forEach(s=>s.scale.setScalar(Math.max(.0001,snowAmt)));
+  flakes.visible=snowAmt>.05;if(flakes.visible){for(let i=0;i<SN;i++){const f=fl[i];f[1]-=dt*3*f[3];if(f[1]<0)f[1]=60;dm.position.set(f[0]+Math.sin(t+i)*1.2+cam.position.x*.0,f[1],f[2]);dm.rotation.set(t*f[3],i,t);dm.updateMatrix();flakes.setMatrixAt(i,dm.matrix)}flakes.instanceMatrix.needsUpdate=true}
+  bulbs.visible=glows.visible=lightsOn>.05;if(bulbs.visible){const on=Math.floor(lightsOn*LN);bulbs.count=on;glows.children.forEach((s,i)=>{s.visible=i*3<on;s.material.opacity=.55+.3*Math.sin(t*3+i)})}
+  town.traverse(o=>{if(o.userData.win)o.material.emissiveIntensity=lightsOn*1.2});
+  for(let i=0;i<rp.count;i++){rp.setY(i,rBase[i*3+1]+Math.sin(t*1.5+rp.getX(i)*.3+i)*.12)}rp.needsUpdate=true;
+  if(playing){playT+=dt;if(playT>8)setScene(cur+1)}
+  ctl.update();r.render(scene,cam);requestAnimationFrame(loop)}
+ requestAnimationFrame(loop);
+ return {go}}
+try{if(!window.THREE)throw new Error('no three');W=world()}catch(e){console.warn(e);$('nogl').hidden=false}
+setScene(0);
+window.__pp={setScene};
+</script>
+</body>
+</html>

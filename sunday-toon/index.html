@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sunday Toon · Wok &amp; Talk at the noodle house</title>
+<meta name="description" content="A Sunday-funnies strip you play: order at a Lanzhou noodle house in Mandarin, using Wok &amp; Talk's real dialogue and menu.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Luckiest+Guy&family=Patrick+Hand&family=Noto+Sans+SC:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{--paper:#f6ecd2;--paper2:#efe0bd;--ink:#1b1410;--red:#d8432f;--yel:#ffcf4a;--blue:#2f6fb3;--teal:#1f8f8a;--mute:#6b5a48}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;height:100dvh;overflow:hidden;display:grid;grid-template-rows:auto minmax(0,1fr) auto;color:var(--ink);font:19px/1.3 'Patrick Hand',system-ui,sans-serif;
+ background:var(--paper) radial-gradient(rgba(120,90,40,.10) 1px,transparent 1.2px) 0 0/5px 5px}
+.zh{font-family:'Noto Sans SC','PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif;font-weight:700}
+a{color:var(--blue)}
+.mast{display:flex;align-items:center;gap:12px;padding:6px 14px;border-bottom:3px double var(--ink)}
+.home{font-size:16px;text-decoration:none;color:var(--ink)}
+.mast h1{margin:0;font:400 clamp(20px,3vw,30px)/1 'Luckiest Guy',cursive;letter-spacing:1px;color:var(--red);-webkit-text-stroke:1.5px var(--ink);text-shadow:2px 2px 0 var(--yel)}
+.mast .ed{font-size:15px;color:var(--mute);white-space:nowrap}
+.sp{flex:1}
+.tg,details.about summary{font:18px 'Patrick Hand';background:#fff8e6;border:2px solid var(--ink);border-radius:6px;padding:1px 10px;cursor:pointer;list-style:none;box-shadow:2px 2px 0 var(--ink)}
+.tg[aria-pressed=false]{background:transparent;box-shadow:none;color:var(--mute)}
+details.about{position:relative}details.about summary::-webkit-details-marker{display:none}
+details.about .pop{position:absolute;right:0;top:calc(100% + 8px);width:min(440px,90vw);z-index:9;background:#fffaf0;border:2.5px solid var(--ink);box-shadow:4px 4px 0 var(--ink);padding:10px 14px;font-size:17px}
+.app{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,380px);gap:14px;padding:12px 16px 8px;min-height:0}
+.stage{min-height:0;display:flex;align-items:center;justify-content:center}
+.panel{position:relative;background:#fff;border:4px solid var(--ink);box-shadow:5px 5px 0 var(--ink);container-type:inline-size;overflow:hidden}
+.panel canvas{display:block;width:100%;height:100%}
+.balloons{position:absolute;inset:0;pointer-events:none}
+.bal{position:absolute;background:#fff;border:max(2px,.35cqw) solid var(--ink);border-radius:50%/42%;padding:1.6cqw 2.6cqw;text-align:center;max-width:46%;transform-origin:var(--ox,50%) 110%;animation:pop .35s cubic-bezier(.3,1.6,.5,1) both;line-height:1.15}
+.bal.you{background:#eafaf6}
+.bal::after{content:'';position:absolute;bottom:-2.6cqw;left:var(--tx,30%);width:3cqw;height:3.2cqw;background:inherit;border-right:max(2px,.35cqw) solid var(--ink);border-bottom:max(2px,.35cqw) solid var(--ink);transform:skewX(var(--sk,-30deg)) rotate(45deg) translateY(-50%);z-index:-0}
+.bal .zh{display:block;font-size:3.5cqw}
+.bal .py{display:block;font-size:2.4cqw;color:#3a3a6a}
+.bal .en{display:block;font-size:2.2cqw;color:var(--mute);margin-top:.4cqw}
+.cap{position:absolute;left:1.2cqw;top:1.2cqw;max-width:56%;background:var(--yel);border:max(2px,.35cqw) solid var(--ink);padding:1cqw 1.8cqw;font-size:2.4cqw;line-height:1.15;animation:pop .35s both}
+.cap .zh{font-size:3cqw}
+.cap .py{display:block;font-size:2.1cqw;color:#3a3a6a}.cap .en{display:block;font-size:2.1cqw;color:#5b4423}
+.noen .en{display:none!important}
+@keyframes pop{from{transform:scale(.2);opacity:0}}
+.side{min-height:0;display:grid;grid-template-rows:minmax(0,1fr) auto;background:#fffaf0;border:3px solid var(--ink);box-shadow:4px 4px 0 var(--ink)}
+.body{overflow-y:auto;padding:12px 14px;display:grid;gap:10px;align-content:start}
+.who{font:400 15px 'Luckiest Guy';letter-spacing:.5px;color:var(--red)}
+.ask{margin:0;font-size:19px}
+.chs{display:grid;gap:7px}
+.ch{all:unset;cursor:pointer;display:block;background:#fff;border:2.5px solid var(--ink);border-radius:8px;padding:7px 10px;box-shadow:3px 3px 0 var(--ink);transition:transform .08s}
+.ch:hover{transform:translate(-1px,-1px);box-shadow:4px 4px 0 var(--ink)}
+.ch:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.ch .zh{font-size:20px}.ch .py{display:block;font-size:15px;color:#3a3a6a}.ch .en{display:block;font-size:15px;color:var(--mute)}
+.ch[disabled]{opacity:.45;cursor:default;transform:none;box-shadow:none;text-decoration:line-through}
+.ch.sel{background:var(--yel)}
+.grp{display:grid;gap:5px}.grp>b{font-size:16px}
+.pills{display:flex;flex-wrap:wrap;gap:6px}
+.pill{all:unset;cursor:pointer;border:2px solid var(--ink);border-radius:20px;padding:2px 10px;background:#fff;font-size:16px}
+.pill[aria-pressed=true]{background:var(--teal);color:#fff}
+.pill:focus-visible{outline:3px solid var(--blue)}
+.fb{border-left:5px solid var(--teal);background:#eefaf6;padding:6px 10px;font-size:17px}
+.fb.ok{border-color:#d89a1a;background:#fff6df}.fb.wrong{border-color:var(--red);background:#fdeeea}
+.fb b{font-family:'Luckiest Guy';font-weight:400;letter-spacing:.5px}
+.note{font-size:16px;color:#4d3e2e;background:var(--paper2);border:1.5px dashed #b39a6e;padding:6px 10px}
+.note::before{content:'✎ Note  ';font-weight:700}
+.nav{display:flex;gap:10px;align-items:center;padding:10px 14px;border-top:2.5px solid var(--ink)}
+.btn{font:400 17px 'Luckiest Guy';letter-spacing:.5px;color:var(--ink);background:var(--yel);border:3px solid var(--ink);box-shadow:3px 3px 0 var(--ink);padding:8px 14px;cursor:pointer;border-radius:4px}
+.btn:disabled{opacity:.4;cursor:default;box-shadow:none}
+.btn:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.hint{font-size:15px;color:var(--mute);flex:1}
+.strip{display:flex;gap:6px;padding:6px 16px 10px;align-items:center;overflow-x:auto}
+.strip b{font:400 13px 'Luckiest Guy';color:var(--mute);margin-right:4px;white-space:nowrap}
+.th{all:unset;cursor:pointer;flex:none;width:72px;height:45px;border:2.5px solid var(--ink);background:#fff;position:relative}
+.th canvas{width:100%;height:100%;display:block}
+.th.cur{outline:3px solid var(--red);outline-offset:1px}
+.th:focus-visible{outline:3px solid var(--blue)}
+.th.empty{background:repeating-linear-gradient(45deg,#efe2c4 0 6px,#f6ecd2 6px 12px);cursor:default;border-style:dashed;border-color:#b39a6e}
+.page{position:fixed;inset:0;z-index:20;background:rgba(40,30,20,.6);display:none;padding:16px;overflow:auto}
+.page.on{display:block}
+.sheet{max-width:1100px;margin:0 auto;background:var(--paper) radial-gradient(rgba(120,90,40,.12) 1px,transparent 1.2px) 0 0/5px 5px;border:3px solid var(--ink);padding:14px}
+.sheet h2{margin:0 0 4px;text-align:center;font:400 clamp(26px,5vw,48px)/1 'Luckiest Guy';color:var(--red);-webkit-text-stroke:2px var(--ink);text-shadow:3px 3px 0 var(--yel)}
+.sheet .by{text-align:center;margin:0 0 10px;color:var(--mute)}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.grid .panel{aspect-ratio:8/5;box-shadow:3px 3px 0 var(--ink);border-width:3px}
+.grid .bal,.grid .cap{animation:none}
+@media (max-width:860px){.grid{grid-template-columns:repeat(2,1fr)}}
+@media (max-width:900px) and (orientation:portrait){
+ .app{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr);padding:8px 10px}
+ .mast .ed{display:none}
+ .strip{padding:4px 10px 8px}.th{width:56px;height:35px}
+}
+@media (max-height:540px) and (orientation:landscape){.strip{display:none}.app{grid-template-columns:minmax(0,1fr) 300px;padding:6px 10px}body{font-size:16px}.mast{padding:3px 10px}}
+</style>
+</head>
+<body>
+<header class="mast">
+ <a class="home" href="../">← Styles</a>
+ <h1>WOK &amp; TALK</h1>
+ <span class="ed">Sunday Edition · the noodle house</span>
+ <span class="sp"></span>
+ <button class="tg" id="tgEn" aria-pressed="true">English</button>
+ <details class="about"><summary>About</summary><div class="pop">
+  <p style="margin-top:0">A Sunday-funnies strip you play. Every line, choice, note, menu option and price comes from the Lanzhou noodle house in <a href="https://github.com/clarkngo/wok-and-talk">Wok &amp; Talk</a> (<code>data/restaurants/noodle-shop.json</code>). Pick what to say, and the strip draws the next panel. A wrong line gets a gag panel and you try again.</p>
+  <p style="margin-bottom:0;font-size:15px;color:var(--mute)">Style: Sunday Toon. Thick ink, flat print colours slightly off-register, Ben-Day dots and hand lettering, all drawn in code. Characters are original. At the end you can read the whole page.</p>
+ </div></details>
+</header>
+<main class="app" id="app">
+ <div class="stage" id="stage"><div class="panel" id="main"><canvas id="cv"></canvas><div class="balloons" id="bl"></div></div></div>
+ <aside class="side"><div class="body" id="sb" aria-live="polite"></div>
+  <div class="nav"><button class="btn" id="back">◀</button><span class="hint" id="hint"></span><button class="btn" id="next">Next panel ▶</button></div></aside>
+</main>
+<nav class="strip" id="strip" aria-label="Panels so far"></nav>
+<div class="page" id="page" role="dialog" aria-label="The whole Sunday page"><div class="sheet"><h2>WOK &amp; TALK</h2><p class="by">Sunday Edition · “The Noodle House” · <button class="btn" id="closePage" style="font-size:14px;padding:4px 10px">Close ✕</button></p><div class="grid" id="grid"></div></div></div>
+<script>
+const $=id=>document.getElementById(id);
+const LW=800,LH=500;let D=null;
+// ---------- drawing kit ----------
+const INK='#1b1410',SK='#f4c79c',SK2='#e2a679';
+let X,K=1;// current ctx, line scale
+function P(){X.beginPath()}
+function inkS(w=3.2){X.lineWidth=w;X.strokeStyle=INK;X.lineJoin='round';X.lineCap='round';X.stroke()}
+// off-register fill: colour shifted a little from the line
+function blob(path,fill,w=3.2,off=true){X.save();if(off)X.translate(1.8,1.2);P();path();X.fillStyle=fill;X.fill();X.restore();P();path();if(w)inkS(w)}
+function ell(cx,cy,rx,ry,rot=0){return()=>X.ellipse(cx,cy,rx,ry,rot,0,Math.PI*2)}
+function rr(x,y,w,h,r){return()=>X.roundRect(x,y,w,h,r)}
+function poly(pts){return()=>{X.moveTo(pts[0],pts[1]);for(let i=2;i<pts.length;i+=2)X.lineTo(pts[i],pts[i+1]);X.closePath()}}
+const DOT={};function dots(col,step=7,r=1.6){const k=col+step+r;if(DOT[k])return DOT[k];const c=document.createElement('canvas');c.width=c.height=step;const g=c.getContext('2d');g.fillStyle=col;g.beginPath();g.arc(step/2,step/2,r,0,7);g.fill();return DOT[k]=c}
+function dotFill(path,col,step,r){X.save();P();path();X.clip();X.fillStyle=X.createPattern(dots(col,step,r),'repeat');X.fillRect(0,0,LW,LH);X.restore()}
+function line(pts,w=3.2,col=INK){P();X.moveTo(pts[0],pts[1]);for(let i=2;i<pts.length;i+=2)X.lineTo(pts[i],pts[i+1]);X.lineWidth=w;X.strokeStyle=col;X.lineCap='round';X.lineJoin='round';X.stroke()}
+function curve(a,b,c,d,e,f,w=3.2,col=INK){P();X.moveTo(a,b);X.quadraticCurveTo(c,d,e,f);X.lineWidth=w;X.strokeStyle=col;X.lineCap='round';X.stroke()}
+function sfx(txt,x,y,size,col,rot=0){X.save();X.translate(x,y);X.rotate(rot);X.font=`${size}px 'Luckiest Guy'`;X.textAlign='center';X.textBaseline='middle';X.lineJoin='round';X.lineWidth=size*.22;X.strokeStyle=INK;X.strokeText(txt,0,0);X.fillStyle=col;X.fillText(txt,0,0);X.restore()}
+function zhText(txt,x,y,size,col=INK,align='center'){X.font=`700 ${size}px 'Noto Sans SC','PingFang SC',sans-serif`;X.textAlign=align;X.textBaseline='middle';X.fillStyle=col;X.fillText(txt,x,y)}
+// ---------- scenery ----------
+function wall(t,{door=false,kitchen=false,counter=false}={}){
+ X.fillStyle='#ffd27a';X.fillRect(0,0,LW,LH);dotFill(()=>X.rect(0,0,LW,140),'#f0a64a',8,2);
+ // wainscot
+ X.fillStyle='#c2492f';X.fillRect(0,300,LW,200);dotFill(()=>X.rect(0,300,LW,200),'#9e3522',7,1.8);line([0,300,LW,300],4);
+ // menu board
+ blob(rr(470,40,230,92,6),'#3b2a1e');[['牛肉拉面','18'],['牛肉炒拉面','20'],['番茄鸡蛋拌面','16']].forEach(([n,p],i)=>{zhText(n,490,64+i*25,17,'#fff6da','left');zhText('¥'+p,685,64+i*25,16,'#ffcf4a','right')});
+ // lanterns
+ [[90,0],[360,1],[760,2]].forEach(([lx,i])=>{const sw=Math.sin(t*1.6+i)*4;line([lx,0,lx+sw,34],2.5);blob(ell(lx+sw,62,26,30),'#e2382b');line([lx+sw-26,62,lx+sw+26,62],2,'#9e1f14');curve(lx+sw-14,34,lx+sw-20,62,lx+sw-14,90,2,'#9e1f14');curve(lx+sw+14,34,lx+sw+20,62,lx+sw+14,90,2,'#9e1f14');blob(rr(lx+sw-10,90,20,8,2),'#ffcf4a',2,false);for(let k=0;k<5;k++)line([lx+sw-6+k*3,98,lx+sw-6+k*3,112+Math.sin(t*3+k)*2],1.6,'#ffcf4a')});
+ if(door){blob(rr(20,120,150,300,4),'#8a5a32');blob(rr(34,136,122,150,3),'#cfe8f2');line([95,136,95,286],3);dotFill(rr(34,136,122,150,3),'#9cc7dd',6,1.4);blob(ell(146,300,6,6),'#ffcf4a',2)}
+ if(kitchen){blob(rr(40,110,300,170,6),'#f7f1e4');dotFill(rr(40,110,300,170,6),'#e6dcc6',6,1.3);blob(rr(40,250,300,26,3),'#a0a8b0');zhText('后厨',190,128,15,'#7a6a58')}
+ if(counter){blob(rr(470,300,330,200,4),'#8a5a32');line([470,340,800,340],3)}
+ // floor
+ X.fillStyle='#d9b98a';X.fillRect(0,440,LW,60);line([0,440,LW,440],4);for(let i=0;i<10;i++)line([i*90-20,440,i*90-60,500],2,'#b8966a');
+}
+function table(x,y,w=230){blob(rr(x,y,w,16,4),'#a86a3a');line([x+20,y+16,x+20,y+120],6);line([x+w-20,y+16,x+w-20,y+120],6)}
+function stool(x,y){blob(ell(x,y,32,9),'#d8432f');line([x-18,y+6,x-24,y+60],5);line([x+18,y+6,x+24,y+60],5)}
+function bowl(x,y,s=1,t=0,steam=true,full=1){X.save();X.translate(x,y);X.scale(s,s);
+ if(full>0){blob(ell(0,-6,62,16),'#f3e2b8',2.5,false);for(let i=0;i<7;i++)curve(-50+i*15,-8,-44+i*15,-14+Math.sin(i)*3,-38+i*15,-6,2.2,'#d9a441');blob(ell(-18,-10,12,5),'#7a3a20',2);blob(ell(20,-8,10,4),'#7a3a20',2);for(let i=0;i<5;i++)blob(ell(-30+i*14,-5,3,2),'#4fae4f',1);for(let i=0;i<4;i++)blob(ell(-10+i*12,-4,4,2),'#e0472f',1)}
+ blob(()=>{X.moveTo(-66,-8);X.quadraticCurveTo(-60,44,0,46);X.quadraticCurveTo(60,44,66,-8);X.closePath()},'#fffaf0',3);line([-56,10,56,10],2.5,'#2f6fb3');line([-50,20,50,20],2,'#2f6fb3');
+ if(steam)for(let i=0;i<3;i++){const ph=(t*.7+i/3)%1;X.globalAlpha=1-ph;curve(-26+i*26,-24-ph*60,-36+i*26+Math.sin(t*3+i)*8,-44-ph*60,-24+i*26,-64-ph*60,3,'#ffffff');X.globalAlpha=1}
+ X.restore()}
+// ---------- toon people ----------
+const CAST={
+ you:{shirt:'#1f8f8a',shirt2:'#156a66',hair:'#2a1c14',style:'short',bag:true},
+ host:{shirt:'#ffffff',shirt2:'#d8d0c0',apron:'#d8432f',hair:'#2a1c14',style:'bun',lips:true},
+ server:{shirt:'#ffffff',shirt2:'#d8d0c0',apron:'#3b2a1e',hair:'#2a1c14',style:'cap'},
+ cashier:{shirt:'#2f6fb3',shirt2:'#245a92',vest:'#3a8a4a',hair:'#4a2c1a',style:'part',glasses:true}};
+// pose: hands as offsets from shoulders; face: mouth, eyes, brows
+function toon(who,x,y,s,{pose='idle',mouth='smile',eyes='open',brow=0,flip=false,t=0,sweat=false,bob=1,hold=null,blush=false}={}){
+ const c=CAST[who];X.save();X.translate(x,y-Math.abs(Math.sin(t*2.2))*3*bob);X.scale(flip?-s:s,s);
+ const wv=Math.sin(t*9)*.5;
+ // hands (relative to body origin at feet 0,0; height ~240)
+ const SH={l:[-38,-150],r:[38,-150]};let H={l:[-46,-82],r:[46,-82]};
+ if(pose==='wave')H={l:[-46,-82],r:[70+Math.cos(wv)*10,-210+Math.sin(wv)*14]};
+ if(pose==='point')H={l:[-46,-82],r:[112,-150]};
+ if(pose==='hold')H={l:[-26,-118],r:[26,-118]};
+ if(pose==='up')H={l:[-46,-82],r:[52,-226]};
+ if(pose==='eat')H={l:[-34,-104],r:[16,-170]};
+ if(pose==='give')H={l:[-46,-82],r:[96,-128]};
+ if(pose==='pull')H={l:[-92+Math.sin(t*5)*20,-130],r:[92-Math.sin(t*5)*20,-130]};
+ if(pose==='sit'){H={l:[-30,-112],r:[30,-112]}}
+ // legs
+ if(pose!=='sit'){line([-16,-40,-18,0],14);line([16,-40,18,0],14);blob(ell(-22,0,18,8),INK,0,false);blob(ell(22,0,18,8),INK,0,false)}
+ // body
+ const body=()=>{X.moveTo(-42,-160);X.quadraticCurveTo(-56,-70,-46,-36);X.lineTo(46,-36);X.quadraticCurveTo(56,-70,42,-160);X.quadraticCurveTo(0,-176,-42,-160);X.closePath()};
+ blob(body,c.shirt);dotFill(()=>{X.moveTo(10,-168);X.lineTo(46,-160);X.quadraticCurveTo(56,-70,46,-36);X.lineTo(14,-36);X.closePath()},c.shirt2,6,1.5);P();body();inkS();
+ if(c.apron)blob(()=>{X.moveTo(-30,-128);X.lineTo(30,-128);X.lineTo(36,-38);X.lineTo(-36,-38);X.closePath()},c.apron,2.5);
+ if(c.vest){blob(poly([-42,-158,-12,-158,-20,-38,-46,-38]),c.vest,2.5);blob(poly([42,-158,12,-158,20,-38,46,-38]),c.vest,2.5)}
+ if(c.bag)line([-30,-160,26,-60],6,'#7a4a20');
+ // arms
+ [['l',-1],['r',1]].forEach(([k,sd])=>{const [sx,sy]=SH[k],[hx,hy]=H[k];const ex=(sx+hx)/2+sd*14,ey=(sy+hy)/2+12;P();X.moveTo(sx,sy);X.quadraticCurveTo(ex,ey,hx,hy);X.lineWidth=18;X.strokeStyle=INK;X.lineCap='round';X.stroke();P();X.moveTo(sx,sy);X.quadraticCurveTo(ex,ey,hx,hy);X.lineWidth=12;X.strokeStyle=c.shirt;X.stroke();blob(ell(hx,hy,11,11),SK,2.6)});
+ if(hold)hold(H);
+ // head
+ X.save();X.translate(0,-200);X.rotate(pose==='eat'?.12:Math.sin(t*1.3)*.03);
+ if(c.style==='bun')blob(ell(0,-58,22,20),c.hair);
+ blob(ell(0,0,52,56),SK);dotFill(()=>X.ellipse(16,6,38,50,0,0,7),SK2,6,1.3);P();X.ellipse(0,0,52,56,0,0,7);inkS();
+ blob(ell(-52,6,9,12),SK,2.6);blob(ell(52,6,9,12),SK,2.6);
+ // hair
+ if(c.style==='short')blob(()=>{X.moveTo(-54,-6);X.quadraticCurveTo(-58,-66,0,-62);X.quadraticCurveTo(56,-64,54,-8);X.quadraticCurveTo(30,-36,10,-30);X.quadraticCurveTo(-20,-44,-54,-6);X.closePath()},c.hair);
+ if(c.style==='bun'||c.style==='part')blob(()=>{X.moveTo(-54,4);X.quadraticCurveTo(-56,-62,0,-58);X.quadraticCurveTo(56,-60,54,4);X.quadraticCurveTo(46,-30,4,-34);X.quadraticCurveTo(-40,-30,-54,4);X.closePath()},c.hair);
+ if(c.style==='cap'){blob(()=>{X.moveTo(-54,-14);X.quadraticCurveTo(-50,-78,0,-74);X.quadraticCurveTo(50,-78,54,-14);X.closePath()},'#ffffff');line([-54,-16,54,-16],3)}
+ // face
+ const bl=(Math.floor(t*10)%38===0)||eyes==='closed';
+ [-19,19].forEach(ex=>{if(bl||eyes==='happy'){curve(ex-9,6,ex,-2,ex+9,6,3.4)}else{blob(ell(ex,4,9,eyes==='wide'?14:11),'#fff',2.6,false);blob(ell(ex+2,6,4.5,6),INK,0,false)}});
+ if(brow)[-19,19].forEach((ex,i)=>line([ex-10,-14+(i?brow:-brow)*3,ex+10,-14+(i?-brow:brow)*3],3.4));
+ if(c.glasses){X.lineWidth=3;X.strokeStyle=INK;P();X.arc(-19,5,15,0,7);X.stroke();P();X.arc(19,5,15,0,7);X.stroke();line([-4,4,4,4],3)}
+ if(blush||c.lips){X.fillStyle='rgba(230,90,80,.45)';P();X.ellipse(-32,24,9,5,0,0,7);X.ellipse(32,24,9,5,0,0,7);X.fill()}
+ if(mouth==='smile')curve(-14,26,0,40,14,26,3.4);
+ if(mouth==='open'){blob(()=>{X.moveTo(-15,24);X.quadraticCurveTo(0,52,15,24);X.closePath()},'#8a2a20',3,false);blob(ell(0,36,7,4),'#e76a5a',0,false)}
+ if(mouth==='o')blob(ell(0,32,7,9),'#8a2a20',3,false);
+ if(mouth==='flat')line([-12,32,12,32],3.4);
+ if(mouth==='wavy'){P();X.moveTo(-14,32);for(let i=1;i<=4;i++)X.lineTo(-14+i*7,32+(i%2?-4:4));inkS(3)}
+ if(mouth==='full'){blob(ell(0,30,18,10),'#8a2a20',3,false);for(let i=0;i<4;i++)curve(-10+i*7,24,-14+i*7,40+Math.sin(t*20+i)*4,-12+i*7,62,2.4,'#d9a441')}
+ if(sweat){const k=(t*1.2)%1;blob(()=>{X.moveTo(58,-30+k*20);X.quadraticCurveTo(70,-10+k*20,58,0+k*20);X.quadraticCurveTo(46,-10+k*20,58,-30+k*20)},'#9cd3f0',2.4,false)}
+ X.restore();X.restore()}
+// ---------- props in hands ----------
+const menuCard=H=>{const [lx,ly]=H.l,[rx,ry]=H.r;blob(rr(lx-34,ly-14,rx-lx+68,80,4),'#d8432f',3);blob(rr(lx-26,ly-6,rx-lx+52,64,2),'#fff6da',2);zhText('菜单',(lx+rx)/2,ly+10,15,'#d8432f');for(let i=0;i<3;i++)line([lx-16,ly+26+i*11,rx+16,ly+26+i*11],2,'#b39a6e')};
+const pad=H=>{const [x,y]=H.l;blob(rr(x-24,y-40,40,52,3),'#fff',2.6);for(let i=0;i<3;i++)line([x-18,y-28+i*10,x+8,y-28+i*10],1.6,'#2f6fb3');const [px,py]=H.r;line([px,py,px-28,py-34],4,'#e0a020')};
+const phone=H=>{const [x,y]=H.r;blob(rr(x-12,y-44,26,46,5),'#2a2a3a',2.6);blob(rr(x-8,y-40,18,34,2),'#9cd3f0',0,false)};
+const sticks=H=>{const [x,y]=H.r;line([x-4,y,x+30,y+60],3.5,'#b07a3a');line([x+4,y,x+40,y+56],3.5,'#b07a3a')};
+// ---------- panels ----------
+// balloon slots: npc on the right, you on the left. [left%, top%, tail-x within balloon %, tail skew]
+const SIDE={npc:{x:52,y:4,tx:'38%',sk:'-25deg'},you:{x:3,y:4,tx:'62%',sk:'25deg'}};
+const SCENES={
+ greet(t,st){wall(t,{door:true});toon('you',250,446,.78,{t,pose:'idle',mouth:st.picked?'open':'smile',eyes:st.wrong?'wide':'open',sweat:st.wrong});toon('host',570,446,.82,{t,pose:st.wrong?'idle':'wave',mouth:st.wrong?'flat':'open',brow:st.wrong?1:0,flip:true});if(!st.picked)sfx('DING-DONG!',110,140,34,'#ffcf4a',-.15);if(st.wrong)sfx('?',660,215,64,'#fff')},
+ seat(t){wall(t);table(470,330,250);stool(520,392);stool(670,392);toon('host',330,446,.82,{t,pose:'point',mouth:'open'});toon('you',130,446,.78,{t,mouth:'smile',eyes:'happy'})},
+ 'server-greet'(t,st){wall(t);table(130,340,260);toon('you',210,446,.78,{t,pose:'sit',mouth:st.picked?'open':'smile',sweat:st.wrong,eyes:st.wrong?'wide':'open'});X.fillStyle='#a86a3a';stool(210,446);toon('server',590,446,.82,{t,pose:'hold',hold:pad,mouth:st.wrong?'o':'open',brow:st.wrong?1:0,flip:true,sweat:st.wrong});if(st.wrong)sfx('ALREADY?!',600,140,34,'#ffcf4a',.08)},
+ recommend(t){wall(t);blob(rr(550,250,170,90,8),'#fff6da',3.5);zhText('招牌',635,278,30,'#d8432f');zhText('牛肉拉面',635,318,22);for(let i=0;i<8;i++){const a=i/8*6.28+t;line([635+Math.cos(a)*100,295+Math.sin(a)*58,635+Math.cos(a)*118,295+Math.sin(a)*70],3,'#d8432f')}toon('server',420,446,.82,{t,pose:'point',mouth:'open',eyes:'happy',flip:false});toon('you',150,446,.74,{t,mouth:'o',eyes:'wide'})},
+ menu(t,st){wall(t);table(240,350,330);toon('you',400,446,.8,{t,pose:'hold',hold:menuCard,mouth:'flat',eyes:'open',brow:st.order?0:-1});if(st.order){sfx('!',480,120,56,'#ffcf4a')}else{sfx('?',330,110,50,'#fff');sfx('?',470,90,40,'#fff')}},
+ confirm(t,st){wall(t);table(130,340,260);toon('you',210,446,.78,{t,pose:'sit',mouth:st.picked?'open':'smile'});toon('server',590,446,.82,{t,pose:'hold',hold:pad,mouth:'open',flip:true});bowl(240,338,.5,t,false,0)},
+ wait(t){wall(t,{kitchen:true});
+  // chef pulling noodles in the kitchen window
+  X.save();X.beginPath();X.rect(42,112,296,138);X.clip();toon('server',190,300,.62,{t,pose:'pull',mouth:'open',eyes:'happy',bob:0});const p=Math.sin(t*5)*20,hy=300-130*.62,hl=190+(-92+p)*.62,hr=190+(92-p)*.62;for(let i=0;i<7;i++)curve(hl,hy,190,hy+14+i*4+Math.sin(t*5+i)*5,hr,hy,2.2,'#e8c66a');X.restore();
+  sfx('STRETCH!',190,108,26,'#ffcf4a',-.06);
+  table(420,350,300);toon('you',560,446,.78,{t,pose:'sit',mouth:'smile',eyes:'happy',hold:sticks})},
+ food(t,st){wall(t);table(130,340,260);toon('you',210,446,.78,{t,pose:'sit',mouth:st.wrong?'wavy':(st.picked?'open':'o'),eyes:st.wrong?'wide':'wide',sweat:st.wrong});bowl(262,330,.75,t);toon('server',590,446,.82,{t,pose:'give',mouth:st.wrong?'flat':'smile',brow:st.wrong?1:0,flip:true});if(!st.picked)sfx('TA-DA!',420,120,40,'#ffcf4a',-.1)},
+ chopsticks(t){wall(t);table(130,340,260);toon('you',210,446,.78,{t,pose:'sit',mouth:'smile',eyes:'happy'});bowl(262,330,.75,t);toon('server',560,446,.82,{t,pose:'give',hold:H=>{const [x,y]=H.r;line([x-60,y-6,x+4,y],4,'#b07a3a');line([x-60,y+4,x+4,y+6],4,'#b07a3a')},mouth:'open',flip:true})},
+ eat(t){wall(t);table(200,340,400);toon('you',400,446,.86,{t,pose:'eat',mouth:'full',eyes:'happy',blush:true,hold:H=>{const [x,y]=H.r;line([x-6,y+10,x+20,y-46],3.5,'#b07a3a');line([x+4,y+10,x+30,y-40],3.5,'#b07a3a')}});bowl(400,334,.9,t,true,1);sfx('SLUUURP!',620,170,52,'#ffcf4a',.12);sfx('♥',190,150,44,'#e2382b',-.2)},
+ bill(t,st){wall(t);table(130,340,260);toon('you',210,446,.78,{t,pose:st.picked&&!st.wrong?'up':'sit',mouth:st.picked?'open':'smile',eyes:'happy',sweat:st.wrong});bowl(262,330,.75,t,false,0);if(!st.picked)sfx('BURP',330,170,30,'#fff',.2);if(st.wrong){sfx('WAIT!',600,150,48,'#e2382b',-.12)}},
+ pay(t,st){wall(t,{counter:true});blob(rr(560,226,74,74,4),'#ffffff',3);for(let i=0;i<6;i++)for(let j=0;j<6;j++)if((i*7+j*3)%4<2)X.fillRect(570+i*9,236+j*9,8,8);zhText('扫码',597,316,15,'#fff');toon('cashier',700,446,.8,{t,pose:'idle',mouth:'open',flip:true});toon('you',330,446,.78,{t,pose:st.pick==='best0'||!st.picked?'give':'give',hold:st.pick==='cash'?H=>{const [x,y]=H.r;blob(rr(x-6,y-18,46,24,3),'#cfe6b0',2.4);zhText('¥',x+17,y-6,15,'#3a8a4a')}:phone,mouth:'smile'})},
+ goodbye(t,st){wall(t,{counter:true});toon('cashier',680,446,.8,{t,pose:'wave',mouth:st.wrong?'o':'open',flip:true,brow:st.tip?1:0});toon('you',330,446,.78,{t,pose:'wave',mouth:'open',eyes:'happy'});if(st.tip)sfx('NO NEED!',500,215,36,'#ffcf4a',-.08)},
+ checkout(t){wall(t,{door:true});toon('host',420,446,.82,{t,pose:'wave',mouth:'open',eyes:'happy',flip:true});X.save();X.beginPath();X.rect(34,136,122,150);X.clip();toon('you',95,470,.5,{t,pose:'wave',mouth:'smile',eyes:'happy'});X.restore();sfx('THE END',640,420,44,'#ffcf4a',-.06)}
+};
+// ---------- story state ----------
+let hist=[],view=0,showEn=true,order=null;
+function fill(str){return order?str.replace('{order}',order.zh).replace('{total}',order.total):str}
+function fillL(line){if(!line)return line;const o={};for(const k of ['zh','py','en'])o[k]=(line[k]||'').replace('{order}',order?order[k]:'…').replace('{total}',order?order.total:'…');return o}
+function nodeAt(i){return D.dialogue[hist[i].id]}
+function start(){hist=[{id:D.startNode,tries:[],pick:null}];view=0;order=null;show()}
+function cur(){return hist[view]}
+// ---------- balloons ----------
+function balloonHTML(line,who,narr){const L=fillL(line);if(narr)return `<div class="cap"><span class="zh">${L.zh}</span><span class="py">${L.py}</span><span class="en">${L.en}</span></div>`;const sd=SIDE[who==='you'?'you':'npc'];return `<div class="bal ${who==='you'?'you':''}" style="left:${sd.x}%;top:${who==='you'?(narr?30:sd.y+(who==='you'&&!narr?0:0)):sd.y}%;--tx:${sd.tx};--sk:${sd.sk}"><span class="zh">${L.zh}</span><span class="py">${L.py}</span><span class="en">${L.en}</span></div>`}
+function panelBalloons(i){const h=hist[i],n=D.dialogue[h.id];let out='';const narr=n.speaker==='narrator';
+ out+=balloonHTML(n.line,'npc',narr);
+ const said=h.pick?h.pick.text:(h.tries.length?h.tries[h.tries.length-1].text:null);
+ if(said){const L=said;out+=`<div class="bal you" style="left:${narr?3:3}%;top:${narr?30:4}%;--tx:62%;--sk:25deg"><span class="zh">${fillL(L).zh}</span><span class="py">${fillL(L).py}</span><span class="en">${fillL(L).en}</span></div>`}
+ if(h.id==='menu'&&order)out+=`<div class="bal you" style="left:3%;top:4%;--tx:70%;--sk:25deg"><span class="zh">${order.phrase.zh}</span><span class="py">${order.phrase.py}</span><span class="en">${order.phrase.en}</span></div>`;
+ return out}
+function sceneState(i){const h=hist[i];const wrong=!h.pick&&h.tries.length>0;return {picked:!!h.pick||wrong,wrong,order:h.id==='menu'?order:null,pick:h.pick?.id,tip:h.pick?.id==='tip'||(h.pick&&/小费/.test(h.pick.text.zh))}}
+// ---------- side panel ----------
+const SPEAK={narrator:{en:'Narrator',zh:'旁白'}};
+function show(){const h=cur(),n=D.dialogue[h.id],sb=$('sb');const live=view===hist.length-1;const sp=n.speaker==='narrator'?SPEAK.narrator:{en:D.npcs[n.speaker].name.en,zh:D.npcs[n.speaker].name.zh};
+ let html=`<div class="who">PANEL ${view+1} · <span class="zh" style="font-family:inherit">${sp.zh}</span> ${sp.en}</div>`;
+ const L=fillL(n.line);html+=`<p class="ask"><span class="zh">${L.zh}</span><br><span style="color:#3a3a6a">${L.py}</span><br><span class="en" style="color:var(--mute)">${L.en}</span></p>`;
+ if(n.action==='openMenu'){html+=menuHTML(live)}
+ else if(n.choices){html+=`<div class="who" style="color:var(--teal)">YOUR LINE</div><div class="chs">`+n.choices.map((c,j)=>{const tried=h.tries.some(x=>x.id===c.id),sel=h.pick&&h.pick.id===c.id;const C=fillL(c.text);return `<button class="ch ${sel?'sel':''}" data-j="${j}" ${(!live||h.pick||tried)?'disabled':''}><span class="zh">${C.zh}</span><span class="py">${C.py}</span><span class="en">${C.en}</span></button>`}).join('')+'</div>';
+  const last=h.pick||h.tries[h.tries.length-1];if(last){const g=last.grade;html+=`<div class="fb ${g==='wrong'?'wrong':g==='ok'?'ok':''}"><b>${g==='wrong'?'TRY AGAIN':g==='ok'?'WORKS':'NICE'}</b> · ${last.feedback}</div>`;if(last.note)html+=`<div class="note">${last.note}</div>`}}
+ if(n.note)html+=`<div class="note">${n.note}</div>`;
+ sb.innerHTML=html;sb.scrollTop=0;
+ sb.querySelectorAll('.ch').forEach(b=>b.onclick=()=>pick(+b.dataset.j));
+ if(n.action==='openMenu')wireMenu();
+ const canNext=view<hist.length-1||(!n.choices&&!n.action&&n.next)||h.pick||(n.action==='openMenu'&&order)||isEnd(h);
+ $('next').disabled=!canNext;$('next').textContent=isEnd(h)&&view===hist.length-1?'Read the page ▶':'Next panel ▶';$('back').disabled=view===0;
+ $('hint').textContent=live&&!canNext?(n.action==='openMenu'?'Order something first.':'Pick your line.'):'';
+ $('bl').innerHTML=panelBalloons(view);
+ renderStrip()}
+function isEnd(h){const n=D.dialogue[h.id];return h.id==='checkout'||(!n.next&&!n.choices&&!n.action)}
+// menu
+let mSel={item:'beef-noodle-soup',noodleShape:'erxi',spice:'less'};
+function menuHTML(live){const M=D.menu,items=M.categories[0].items,G=M.optionGroups;const it=items.find(i=>i.id===mSel.item);
+ return `<div class="who" style="color:var(--teal)">ORDER FROM THE MENU</div>
+ <div class="grp"><b class="zh">${M.categories[0].name.zh} <span style="font-family:'Patrick Hand';font-weight:400">${M.categories[0].name.en}</span></b><div class="pills">${items.map(i=>`<button class="pill" data-g="item" data-v="${i.id}" aria-pressed="${mSel.item===i.id}" ${live&&!order?'':'disabled'}><span class="zh">${i.name.zh}</span> ¥${i.price}</button>`).join('')}</div><span class="en" style="font-size:15px;color:var(--mute)">${it.name.en}</span></div>
+ ${['noodleShape','spice'].filter(g=>it.options.includes(g)).map(g=>`<div class="grp"><b><span class="zh">${G[g].label.zh}</span> ${G[g].label.en}</b><div class="pills">${G[g].choices.map(c=>`<button class="pill" data-g="${g}" data-v="${c.id}" aria-pressed="${mSel[g]===c.id}" ${live&&!order?'':'disabled'}><span class="zh">${c.text.zh}</span> <span class="en">${c.text.en}</span></button>`).join('')}</div>${G[g].note?`<span style="font-size:15px;color:var(--mute)">${G[g].note}</span>`:''}</div>`).join('')}
+ ${it.note?`<div class="note">${it.note}</div>`:''}
+ ${order?`<div class="fb"><b>ORDERED</b> · You say: <span class="zh">${order.phrase.zh}</span> <span class="py" style="color:#3a3a6a">${order.phrase.py}</span></div>`:(live?'<button class="btn" id="orderBtn" style="justify-self:start">Say my order</button>':'')}`}
+function wireMenu(){document.querySelectorAll('.pill').forEach(b=>b.onclick=()=>{mSel[b.dataset.g]=b.dataset.v;show()});const ob=$('orderBtn');if(ob)ob.onclick=placeOrder}
+function placeOrder(){const M=D.menu,G=M.optionGroups,it=M.categories[0].items.find(i=>i.id===mSel.item);const opts=['noodleShape','spice'].filter(g=>it.options.includes(g)).map(g=>G[g].choices.find(c=>c.id===mSel[g]));
+ const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
+ order={zh:it.name.zh+(opts.length?'（'+opts.map(o=>o.text.zh).join('、')+'）':''),py:it.name.py+(opts.length?' ('+opts.map(o=>o.text.py).join(', ')+')':''),en:it.name.en+(opts.length?' ('+opts.map(o=>o.text.en).join(', ')+')':''),total:it.price,
+  phrase:{zh:[it.name.zh,...opts.map(o=>o.text.zh)].join('，')+'。',py:cap([it.name.py,...opts.map(o=>o.text.py)].join(', '))+'.',en:cap([it.name.en,...opts.map(o=>o.text.en)].join(', '))+'.'}};
+ boing();show()}
+function pick(j){const h=cur(),n=D.dialogue[h.id],c=n.choices[j];const rec={id:c.id,text:c.text,grade:c.grade,feedback:c.feedback,note:c.note,next:c.next};
+ if(c.grade==='wrong'||!c.next){h.tries.push(rec);bonk()}else{h.pick=rec;boing()}show()}
+function nextPanel(){const h=cur();if(view<hist.length-1){view++;show();return}if(isEnd(h)){openPage();return}
+ const n=D.dialogue[h.id];const nx=h.pick?h.pick.next:n.next;if(!nx)return;hist.push({id:nx,tries:[],pick:null});view=hist.length-1;show()}
+$('next').onclick=nextPanel;$('back').onclick=()=>{if(view>0){view--;show()}};
+$('tgEn').onclick=()=>{showEn=!showEn;$('tgEn').setAttribute('aria-pressed',showEn);document.body.classList.toggle('noen',!showEn)};
+addEventListener('keydown',e=>{if(e.target.closest('details')||$('page').classList.contains('on')&&e.key!=='Escape')return;if(e.key==='ArrowRight'&&!$('next').disabled)nextPanel();if(e.key==='ArrowLeft'&&view>0){view--;show()}if(e.key==='Escape')$('page').classList.remove('on')});
+// ---------- sound ----------
+let AC;function tone(f,d,type='sine',v=.06,sl=0){try{AC=AC||new AudioContext();const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.value=f;if(sl)o.frequency.exponentialRampToValueAtTime(f*sl,AC.currentTime+d);g.gain.value=v;g.gain.exponentialRampToValueAtTime(.0001,AC.currentTime+d);o.connect(g).connect(AC.destination);o.start();o.stop(AC.currentTime+d)}catch(e){}}
+const boing=()=>tone(300,.25,'triangle',.07,2.4),bonk=()=>{tone(180,.18,'square',.04,.5);setTimeout(()=>tone(120,.2,'square',.04,.6),90)};
+// ---------- render ----------
+const cv=$('cv');let S=1;
+function sizeCanvas(c,w,h){const d=Math.min(2,devicePixelRatio||1);c.width=Math.round(w*d);c.height=Math.round(h*d);return d}
+function drawPanel(ctx,i,t,w,h,d){X=ctx;X.setTransform(d*w/LW,0,0,d*h/LH,0,0);X.clearRect(0,0,LW,LH);(SCENES[hist[i].id]||SCENES.seat)(t,sceneState(i))}
+function fit(){const st=$('stage').getBoundingClientRect();let w=Math.min(st.width-8,(st.height-8)*LW/LH);w=Math.max(200,w);const h=w*LH/LW;const m=$('main');m.style.width=w+'px';m.style.height=h+'px';S=sizeCanvas(cv,w,h);cv._w=w;cv._h=h}
+new ResizeObserver(fit).observe($('stage'));
+function loop(now){const t=now/1000;if(D&&cv._w)drawPanel(cv.getContext('2d'),view,t,cv._w,cv._h,S);requestAnimationFrame(loop)}
+// strip of thumbnails
+function renderStrip(){const s=$('strip');const total=Math.max(12,hist.length);s.innerHTML='<b>THE PAGE</b>'+Array.from({length:total},(_,i)=>i<hist.length?`<button class="th ${i===view?'cur':''}" data-i="${i}" aria-label="Panel ${i+1}"><canvas></canvas></button>`:`<span class="th empty"></span>`).join('');
+ s.querySelectorAll('.th[data-i]').forEach(b=>{const i=+b.dataset.i,c=b.querySelector('canvas');const d=sizeCanvas(c,72,45);drawPanel(c.getContext('2d'),i,1.3,72,45,d);b.onclick=()=>{view=i;show()}})}
+// whole page
+function openPage(){const g=$('grid');g.innerHTML=hist.map((h,i)=>`<div class="panel" data-i="${i}"><canvas></canvas><div class="balloons">${panelBalloons(i)}</div></div>`).join('');$('page').classList.add('on');
+ requestAnimationFrame(()=>g.querySelectorAll('.panel').forEach(p=>{const r=p.getBoundingClientRect(),c=p.querySelector('canvas');const d=sizeCanvas(c,r.width,r.height);drawPanel(c.getContext('2d'),+p.dataset.i,1.3,r.width,r.height,d)}));$('closePage').focus()}
+$('closePage').onclick=()=>$('page').classList.remove('on');
+fetch('noodle-shop.json').then(r=>r.json()).then(d=>{D=d;document.fonts.ready.then(()=>{start();fit();requestAnimationFrame(loop)})});
+window.__st={get hist(){return hist},pick,nextPanel,placeOrder,openPage,go:i=>{view=i;show()}};
+</script>
+</body>
+</html>

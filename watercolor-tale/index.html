@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Watercolor Tale · The Starlight Fox</title>
+<meta name="description" content="A watercolor picture-book prototype for The Starlight Fox from Tiny TaleBots, painted in code.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;1,9..144,400&family=Caveat:wght@500&display=swap" rel="stylesheet">
+<style>
+:root{--paper:#f6efe0;--ink:#3b2f2a;--mute:#86766a;--acc:#c8643b}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;height:100dvh;overflow:hidden;display:grid;grid-template-rows:auto minmax(0,1fr) auto;background:#e9e0cf;color:var(--ink);font:19px/1.5 'Fraunces',Georgia,serif}
+a{color:var(--acc)}
+.top{display:flex;align-items:center;gap:12px;padding:8px 16px}
+.home{color:var(--mute);text-decoration:none;font-size:15px}
+.top h1{margin:0;font-size:17px;font-weight:600}
+.top .by{font-size:14px;color:var(--mute);font-style:italic}
+.sp{flex:1}
+details.about{position:relative}
+details.about summary{list-style:none;cursor:pointer;font-size:15px;border:1px solid #c9bba4;border-radius:999px;padding:3px 12px;background:var(--paper)}
+details.about summary::-webkit-details-marker{display:none}
+details.about .pop{position:absolute;right:0;top:calc(100% + 8px);width:min(430px,90vw);background:var(--paper);border:1px solid #c9bba4;border-radius:10px;box-shadow:0 16px 40px rgba(60,40,20,.2);padding:12px 16px;z-index:5;font-size:15px}
+.book{min-height:0;display:flex;align-items:center;justify-content:center;padding:6px 16px}
+.page{background:var(--paper);box-shadow:0 1px 0 #d7cbb5,0 14px 40px rgba(70,50,30,.25);border-radius:4px;padding:clamp(10px,1.6vw,22px);display:grid;grid-template-rows:auto auto;gap:10px;max-height:100%}
+canvas{display:block;border-radius:2px}
+.text{margin:0;max-width:62ch;justify-self:center;text-align:center;font-size:clamp(16px,1.7vw,21px);min-height:3em;transition:opacity .6s}
+.text.fade{opacity:0}
+.text .h{display:block;font-weight:600;font-size:1.25em;margin-bottom:2px}
+.nav{display:flex;align-items:center;justify-content:center;gap:14px;padding:4px 16px 14px}
+.btn{font:500 16px 'Fraunces';background:var(--paper);border:1px solid #c9bba4;border-radius:999px;padding:7px 18px;cursor:pointer;color:var(--ink)}
+.btn:disabled{opacity:.4;cursor:default}
+.btn:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.pg{font:500 22px 'Caveat';color:var(--mute);min-width:70px;text-align:center}
+.note{font-size:13px;color:var(--mute)}
+@media (max-width:560px){.top .by{display:none}.top h1{white-space:nowrap;font-size:16px}.home{white-space:nowrap}.btn{padding:7px 12px;font-size:15px}}
+</style>
+</head>
+<body>
+<header class="top">
+ <a class="home" href="../">← Styles</a>
+ <h1>The Starlight Fox</h1><span class="by">a Tiny TaleBots story</span>
+ <span class="sp"></span>
+ <details class="about"><summary>About</summary><div class="pop">
+  <p style="margin-top:0">A watercolor picture-book prototype for <a href="https://clarkngo.github.io/AI-storybooks/">Tiny TaleBots</a>. The pages follow the published description of <i>The Starlight Fox</i>: a child and their glowing AI friend turn math into games, draw and make music, and take make-believe trips to outer space and the deep sea.</p>
+  <p>The short page text here is a retelling written for this prototype, not the full story. The full storybook and its read-aloud video are on the Tiny TaleBots site.</p>
+  <p style="margin-bottom:0" class="note">Style: Watercolor Tale. Every page is painted in code from dozens of thin, translucent, ragged-edged layers on a paper grain, then brought to life with a few moving details. Keys: ← →.</p>
+ </div></details>
+</header>
+<main class="book"><div class="page" id="page"><canvas id="cv" role="img" aria-label="Watercolor illustration"></canvas><p class="text" id="txt" aria-live="polite"></p></div></main>
+<nav class="nav"><button class="btn" id="prev">← Back</button><span class="pg" id="pg"></span><button class="btn" id="next">Turn the page →</button></nav>
+<script>
+const $=id=>document.getElementById(id);
+const LW=960,LH=560;
+// ---------- seeded randomness ----------
+function rng(seed){let s=seed>>>0||1;return()=>{s=(s+0x6D2B79F5)>>>0;let t=s;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296}}
+let R=rng(1);const gauss=()=>{let u=0,v=0;while(!u)u=R();while(!v)v=R();return Math.sqrt(-2*Math.log(u))*Math.cos(6.283*v)};
+// ---------- watercolor kit ----------
+function deform(pts,depth,v){for(let d=0;d<depth;d++){const o=[];for(let i=0;i<pts.length;i++){const a=pts[i],b=pts[(i+1)%pts.length];const len=Math.hypot(b[0]-a[0],b[1]-a[1]);const ang=R()*6.283;const m=gauss()*len*v*.5;o.push(a,[(a[0]+b[0])/2+Math.cos(ang)*m,(a[1]+b[1])/2+Math.sin(ang)*m])}pts=o}return pts}
+function ellPts(cx,cy,rx,ry,n=10,rot=0){return Array.from({length:n},(_,i)=>{const a=i/n*6.283;const x=Math.cos(a)*rx,y=Math.sin(a)*ry;return[cx+x*Math.cos(rot)-y*Math.sin(rot),cy+x*Math.sin(rot)+y*Math.cos(rot)]})}
+function fillPts(g,p){g.beginPath();g.moveTo(p[0][0],p[0][1]);for(let i=1;i<p.length;i++)g.lineTo(p[i][0],p[i][1]);g.closePath();g.fill()}
+function rgba(hex,a){const n=parseInt(hex.slice(1),16);return `rgba(${n>>16},${n>>8&255},${n&255},${a})`}
+// a wash: many thin deformed layers of one colour
+function wash(g,base,col,{layers=22,a=.05,v=.42,edge=true}={}){const b=deform(base,3,v);g.fillStyle=rgba(col,a);for(let i=0;i<layers;i++)fillPts(g,deform(b,2,v*.65));if(edge){g.strokeStyle=rgba(col,.12);g.lineWidth=1.2;g.beginPath();const e=deform(b,1,v*.4);g.moveTo(e[0][0],e[0][1]);e.forEach(p=>g.lineTo(p[0],p[1]));g.closePath();g.stroke()}}
+const blob=(g,cx,cy,rx,ry,col,o={})=>wash(g,ellPts(cx,cy,rx,ry,o.n||10,o.rot||0),col,o);
+function sky(g,top,bot,{y0=0,y1=LH}={}){for(let i=0;i<14;i++){const t=i/13;const c=mix(top,bot,t);wash(g,[[-60,y0+(y1-y0)*t-40],[LW+60,y0+(y1-y0)*t-50],[LW+60,y0+(y1-y0)*t+70],[-60,y0+(y1-y0)*t+60]],c,{layers:10,a:.07,v:.25,edge:false})}}
+function mix(a,b,t){const A=parseInt(a.slice(1),16),B=parseInt(b.slice(1),16);const c=k=>Math.round(((A>>k)&255)*(1-t)+((B>>k)&255)*t);return '#'+[16,8,0].map(k=>c(k).toString(16).padStart(2,'0')).join('')}
+function pencil(g,pts,closed=true){g.strokeStyle='rgba(70,52,44,.35)';g.lineWidth=1.1;for(let k=0;k<2;k++){g.beginPath();pts.forEach((p,i)=>{const x=p[0]+gauss()*.8,y=p[1]+gauss()*.8;i?g.lineTo(x,y):g.moveTo(x,y)});if(closed)g.closePath();g.stroke()}}
+const pEll=(g,cx,cy,rx,ry,rot=0)=>pencil(g,ellPts(cx,cy,rx,ry,28,rot));
+function spatter(g,col,n,x0,y0,x1,y1,r=3){for(let i=0;i<n;i++){g.fillStyle=rgba(col,.15+R()*.3);g.beginPath();g.arc(x0+R()*(x1-x0),y0+R()*(y1-y0),R()*r+.4,0,7);g.fill()}}
+// ---------- paper ----------
+const PAPER=(()=>{const c=document.createElement('canvas');c.width=LW;c.height=LH;const g=c.getContext('2d');g.fillStyle='#ffffff';g.fillRect(0,0,LW,LH);const r=rng(9);
+ for(let i=0;i<26000;i++){const v=200+r()*55|0;g.fillStyle=`rgba(${v},${v-8},${v-20},.18)`;g.fillRect(r()*LW,r()*LH,1+r()*1.5,1+r()*1.5)}
+ g.strokeStyle='rgba(150,130,100,.06)';for(let i=0;i<500;i++){const x=r()*LW,y=r()*LH,a=r()*6.28,l=4+r()*14;g.beginPath();g.moveTo(x,y);g.lineTo(x+Math.cos(a)*l,y+Math.sin(a)*l);g.stroke()}
+ const v=g.createRadialGradient(LW/2,LH/2,LH*.35,LW/2,LH/2,LH*.95);v.addColorStop(0,'rgba(255,255,255,0)');v.addColorStop(1,'rgba(190,160,120,.35)');g.fillStyle=v;g.fillRect(0,0,LW,LH);return c})();
+// ---------- characters ----------
+function child(g,x,y,s=1,{look=1,arm=0}={}){g.save();g.translate(x,y);g.scale(s,s);
+ blob(g,0,-40,34,46,'#5b8fc7',{layers:18});// sweater
+ blob(g,0,-108,30,32,'#f0c4a0',{layers:16});// face
+ wash(g,[[-34,-118],[-26,-146],[0,-150],[28,-144],[34,-116],[20,-132],[-10,-134]],'#5a3b2a',{layers:16,a:.07});// hair
+ blob(g,-30+arm*10,-62-arm*30,10,10,'#f0c4a0',{layers:10});blob(g,30,-60,10,10,'#f0c4a0',{layers:10});
+ pEll(g,0,-108,30,32);pencil(g,[[-34,-6],[-30,-70],[0,-82],[30,-70],[34,-6]],false);
+ g.fillStyle='rgba(60,40,30,.8)';g.beginPath();g.arc(-10+look*3,-108,3,0,7);g.arc(10+look*3,-108,3,0,7);g.fill();
+ g.strokeStyle='rgba(120,60,50,.7)';g.lineWidth=2;g.beginPath();g.arc(look*2,-98,8,.3,2.8);g.stroke();
+ blob(g,-18,-98,6,4,'#e88a7a',{layers:6,edge:false});blob(g,18,-98,6,4,'#e88a7a',{layers:6,edge:false});g.restore()}
+function fox(g,x,y,s=1,{dir=1}={}){g.save();g.translate(x,y);g.scale(s*dir,s);
+ // tail
+ wash(g,[[-40,-20],[-90,-40],[-110,-80],[-80,-60],[-50,-44]],'#e8873e',{layers:16,a:.08});blob(g,-104,-74,12,10,'#fff6e6',{layers:8});
+ blob(g,0,-30,46,28,'#ec8c3c',{layers:20});blob(g,12,-18,24,12,'#fff3e0',{layers:10,edge:false});
+ blob(g,40,-64,26,24,'#f09444',{layers:18});// head
+ wash(g,[[24,-80],[28,-112],[42,-86]],'#e07a2e',{layers:12,a:.09});wash(g,[[46,-84],[62,-110],[62,-78]],'#e07a2e',{layers:12,a:.09});
+ wash(g,[[52,-58],[78,-54],[56,-46]],'#fff3e0',{layers:10,a:.1});
+ pEll(g,0,-30,46,28);pEll(g,40,-64,26,24);
+ g.fillStyle='rgba(50,30,25,.85)';g.beginPath();g.arc(46,-68,3,0,7);g.arc(78,-55,3.2,0,7);g.fill();
+ [[-24,0],[-8,0],[18,0],[30,0]].forEach(([lx])=>blob(g,lx,-4,6,8,'#c9692a',{layers:6}));
+ g.restore()}
+// ---------- pages ----------
+const PAGES=[
+ {h:'The Starlight Fox',t:'Every evening, when the first star came out, a soft glow appeared at Mia’s window. It was her friend, the Starlight Fox.',
+  paint(g){sky(g,'#24305e','#7b6aa8');blob(g,740,120,46,46,'#fff3c4',{layers:24,a:.06});spatter(g,'#fff7dd',140,0,0,LW,330,2);
+   wash(g,[[0,420],[220,360],[480,400],[760,350],[960,390],[960,560],[0,560]],'#3d4f7a',{layers:20,a:.07});
+   // window frame
+   wash(g,[[-40,60],[600,40],[600,600],[-40,600]],'#c99a74',{layers:16,a:.07,v:.08});wash(g,[[-40,40],[300,-40],[640,50]],'#9c5a48',{layers:14,a:.08,v:.1});wash(g,[[120,120],[520,120],[520,470],[120,470]],'#e9d6b8',{layers:10,a:.08,v:.1});wash(g,[[150,150],[490,150],[490,440],[150,440]],'#2c3d70',{layers:14,a:.06,v:.12});pencil(g,[[150,150],[490,150],[490,440],[150,440]]);pencil(g,[[320,150],[320,440]],false);
+   child(g,290,470,1.25,{look:1});fox(g,640,470,1.15)},
+  anim:'stars'},
+ {h:'Numbers that hop',t:'Math homework? The fox turned the sums into stepping stones. “Three plus two,” it laughed, “jump to five!”',
+  paint(g){sky(g,'#bfe0d8','#f3e1b8');blob(g,200,520,420,90,'#8fbf6f',{layers:18});blob(g,760,540,380,80,'#7aae62',{layers:18});
+   ['3','+','2','=','5'].forEach((n,i)=>{const sx=190+i*150,sy=400-Math.sin(i*.9)*40;blob(g,sx,sy,52,30,['#e8b04a','#d9d0c0','#6fa0d8','#d9d0c0','#e86a5a'][i],{layers:16});g.font="500 46px Caveat";g.textAlign='center';g.textBaseline='middle';g.fillStyle='rgba(70,52,44,.78)';g.fillText(n,sx,sy-2)});
+   child(g,120,500,1.05,{arm:1});},
+  anim:'hops'},
+ {h:'Colours and music',t:'They painted a purple whale and a lemon sun. When Mia hummed, the fox turned each note into a floating bubble of colour.',
+  paint(g){sky(g,'#fbe7d4','#f6d2c4');blob(g,480,540,560,70,'#d8b89a',{layers:12});
+   wash(g,[[560,140],[820,150],[810,380],[570,370]],'#fffaf0',{layers:10,a:.08,v:.1});pencil(g,[[560,140],[820,150],[810,380],[570,370]]);pencil(g,[[600,380],[560,520]],false);pencil(g,[[780,380],[820,520]],false);
+   blob(g,660,280,60,30,'#8a6fc0',{layers:18});blob(g,760,200,30,30,'#f3d35a',{layers:18});
+   child(g,330,500,1.15,{arm:1,look:1});fox(g,140,500,.9)},
+  anim:'notes'},
+ {h:'Off to the stars',t:'A cardboard box became a rocket. The fox glowed brighter and brighter, and off they zoomed past rings and moons.',
+  paint(g){sky(g,'#121a3e','#3a2f6e');spatter(g,'#fff8e0',260,0,0,LW,LH,2.2);blob(g,190,150,70,70,'#e58a5a',{layers:22});blob(g,190,150,120,18,'#f2cfa0',{layers:12,rot:-.3});blob(g,820,430,90,90,'#5a9ec8',{layers:22});blob(g,800,410,30,20,'#88c08a',{layers:10});
+   g.save();g.translate(480,300);g.rotate(-.25);wash(g,[[-120,-60],[120,-60],[150,0],[120,60],[-120,60]],'#c9945e',{layers:18,a:.07,v:.15});pencil(g,[[-120,-60],[120,-60],[150,0],[120,60],[-120,60]]);
+   wash(g,[[-120,-40],[-200,-10],[-120,40]],'#f2b84a',{layers:14,a:.08});child(g,-40,0,.8);fox(g,70,10,.6);g.restore()},
+  anim:'rocket'},
+ {h:'Down to the deep sea',t:'Then down, down into the blue. The fox lit the dark water like a lantern, and shy little fish came out to say hello.',
+  paint(g){sky(g,'#2f7fa8','#0e2c4f');for(let i=0;i<6;i++)wash(g,[[i*170-40,0],[i*170+40,0],[i*170+120,LH],[i*170+20,LH]],'#9fd6e8',{layers:6,a:.035,edge:false});
+   wash(g,[[0,500],[300,470],[600,510],[960,480],[960,560],[0,560]],'#3d5a4a',{layers:14,a:.08});[[120,480],[220,470],[820,490]].forEach(([x,y])=>wash(g,[[x,y],[x-18,y-120],[x+6,y-60],[x+20,y-140],[x+18,y]],'#4f8a5e',{layers:10,a:.08}));
+   child(g,420,420,1,{look:1});fox(g,580,430,.95)},
+  anim:'sea'},
+ {h:'Goodnight, Starlight Fox',t:'Back home, Mia yawned. Learning had felt like playing all day. “Same time tomorrow?” The fox curled up and glowed softly. “Always.”',
+  paint(g){sky(g,'#30406e','#8c7aa8');blob(g,780,110,40,40,'#fff3c4',{layers:22});spatter(g,'#fff7dd',80,0,0,LW,260,1.8);
+   wash(g,[[0,330],[960,330],[960,560],[0,560]],'#e8d2b4',{layers:12,a:.07,v:.12});wash(g,[[160,340],[700,340],[720,470],[140,470]],'#8fa8d8',{layers:16,a:.07,v:.12});wash(g,[[150,330],[300,320],[300,370],[150,380]],'#fffaf0',{layers:10,a:.08});
+   child(g,240,420,.9,{look:1});fox(g,520,430,.8)},
+  anim:'glow'}];
+// ---------- render pages to cached canvases ----------
+const D=Math.min(2,devicePixelRatio||1);const CACHE={};
+function painted(i){if(CACHE[i])return CACHE[i];const c=document.createElement('canvas');c.width=LW*D;c.height=LH*D;const g=c.getContext('2d');g.scale(D,D);R=rng(100+i*17);g.fillStyle='#fbf6ea';g.fillRect(0,0,LW,LH);PAGES[i].paint(g);g.globalCompositeOperation='multiply';g.drawImage(PAPER,0,0);g.globalCompositeOperation='source-over';return CACHE[i]=c}
+// moving painted sprites
+function sprite(w,h,fn,seed){const c=document.createElement('canvas');c.width=w*D;c.height=h*D;const g=c.getContext('2d');g.scale(D,D);R=rng(seed);fn(g);return c}
+const SPR={glow:sprite(240,240,g=>{const r=g.createRadialGradient(120,120,10,120,120,118);r.addColorStop(0,'rgba(255,240,180,.55)');r.addColorStop(1,'rgba(255,240,180,0)');g.fillStyle=r;g.fillRect(0,0,240,240)},1),
+ note:['#e86a5a','#6fa0d8','#8a6fc0','#e8b04a'].map((c,i)=>sprite(60,70,g=>{blob(g,24,50,14,11,c,{layers:14});wash(g,[[36,48],[40,6],[46,8],[42,50]],c,{layers:10,a:.1})},20+i)),
+ bubble:sprite(40,40,g=>{blob(g,20,20,14,14,'#cfefff',{layers:10,a:.06});g.strokeStyle='rgba(255,255,255,.6)';g.lineWidth=1.5;g.beginPath();g.arc(16,15,5,3.6,5);g.stroke()},30),
+ fish:['#f2b84a','#e86a5a','#88c08a'].map((c,i)=>sprite(80,50,g=>{blob(g,34,25,24,13,c,{layers:14});wash(g,[[56,25],[74,12],[74,38]],c,{layers:10,a:.09});g.fillStyle='rgba(40,30,30,.8)';g.beginPath();g.arc(20,22,2.4,0,7);g.fill()},40+i)),
+ star:sprite(30,30,g=>{const r=g.createRadialGradient(15,15,1,15,15,14);r.addColorStop(0,'rgba(255,250,220,1)');r.addColorStop(1,'rgba(255,250,220,0)');g.fillStyle=r;g.fillRect(0,0,30,30)},2),
+ fox:sprite(240,160,g=>fox(g,130,150,1.05),8),
+ flame:sprite(90,60,g=>{blob(g,50,30,34,14,'#f2b84a',{layers:12});blob(g,40,30,18,8,'#e8603a',{layers:10})},5)};
+// ---------- display ----------
+const cv=$('cv'),x=cv.getContext('2d');let page=0,prevPage=-1,turnT=1,W=LW,H=LH;
+function fit(){const b=document.querySelector('.book').getBoundingClientRect();const tH=$('txt').getBoundingClientRect().height+40;let w=Math.min(b.width-60,(b.height-tH-30)*LW/LH);w=Math.max(260,w);W=w;H=w*LH/LW;cv.style.width=W+'px';cv.style.height=H+'px';cv.width=Math.round(W*D);cv.height=Math.round(H*D);$('page').style.width=(W+2*Math.min(22,Math.max(10,innerWidth*.016)))+'px'}
+new ResizeObserver(fit).observe(document.querySelector('.book'));
+// the reveal: a ragged wet edge spreading from one side
+const REV=(()=>{R=rng(77);return deform(ellPts(0,0,1,1,14),4,.25)})();
+function anims(i,t){const k=PAGES[i].anim;x.save();
+ if(k==='stars'||k==='glow'){for(let s=0;s<14;s++){const sx=(s*137)%LW,sy=(s*71)%260+10,a=.3+.7*Math.abs(Math.sin(t*1.3+s));x.globalAlpha=a;x.drawImage(SPR.star,sx-15,sy-15,30,30)}x.globalAlpha=.75+.25*Math.sin(t*2);const fx=k==='stars'?690:560,fy=k==='stars'?410:390;x.globalCompositeOperation='screen';x.drawImage(SPR.glow,fx-170,fy-170,340,340)}
+ if(k==='hops'){const s=(t*.7)%4,j=Math.floor(s),f=s-j;const px=190+j*150+f*150,py=330-Math.sin(j*.9)*40-Math.sin(f*Math.PI)*110;x.globalCompositeOperation='screen';x.drawImage(SPR.glow,px-90,py-110,180,180);x.globalCompositeOperation='source-over';x.globalAlpha=1;x.save();x.translate(px,py+60);x.scale(.007,.007);x.restore();
+  x.drawImage(SPR.fox,px-100,py-69,190,127)}
+ if(k==='notes'){for(let n=0;n<6;n++){const ph=(t*.18+n/6)%1;x.globalAlpha=Math.sin(ph*Math.PI);x.drawImage(SPR.note[n%4],300+Math.sin(t+n)*30+n*28,420-ph*360,42,49)}}
+ if(k==='rocket'){x.translate(480,300);x.rotate(-.25);x.globalAlpha=.6+.4*Math.sin(t*12);x.drawImage(SPR.flame,-250-Math.sin(t*10)*8,-30,90,60);x.setTransform(1,0,0,1,0,0);x.setTransform(D*W/LW,0,0,D*H/LH,0,0);for(let s=0;s<20;s++){const sx=LW-((t*120+s*97)%LW),sy=(s*53)%LH;x.globalAlpha=.6;x.fillStyle='#fff';x.fillRect(sx,sy,12,1.2)}}
+ if(k==='sea'){x.globalCompositeOperation='screen';x.globalAlpha=.8+.2*Math.sin(t*2);x.drawImage(SPR.glow,370,170,420,420);x.globalCompositeOperation='source-over';for(let b=0;b<14;b++){const ph=(t*.12+b/14)%1;x.globalAlpha=1-ph;x.drawImage(SPR.bubble,(b*71)%LW+Math.sin(t+b)*8,LH-ph*LH,22,22)}
+  for(let f=0;f<3;f++){const fx=((t*(30+f*12)+f*320)%(LW+160))-80;x.globalAlpha=1;x.save();x.translate(LW-fx,230+f*70+Math.sin(t*1.5+f)*10);x.drawImage(SPR.fish[f],-40,-25,80,50);x.restore()}}
+ x.restore()}
+function frame(now){const t=now/1000;x.setTransform(D*W/LW,0,0,D*H/LH,0,0);
+ if(turnT<1){turnT=Math.min(1,turnT+1/60);}
+ if(prevPage>=0&&turnT<1){x.drawImage(painted(prevPage),0,0,LW,LH);anims(prevPage,t);x.save();x.beginPath();const r=Math.pow(turnT,1.3)*LW*1.25;REV.forEach((p,i)=>{const px=LW*.1+p[0]*r,py=LH*.5+p[1]*r*.8;i?x.lineTo(px,py):x.moveTo(px,py)});x.closePath();x.clip();x.drawImage(painted(page),0,0,LW,LH);anims(page,t);x.restore()}
+ else{x.drawImage(painted(page),0,0,LW,LH);anims(page,t)}
+ requestAnimationFrame(frame)}
+function show(i,from){prevPage=from;page=i;turnT=from==null||from<0?1:0;const P=PAGES[i];$('txt').classList.add('fade');setTimeout(()=>{$('txt').innerHTML=`<span class="h">${P.h}</span>${P.t}`;$('txt').classList.remove('fade')},from==null?0:250);
+ $('pg').textContent=i===0?'cover':`page ${i} of ${PAGES.length-1}`;$('prev').disabled=i===0;$('next').textContent=i===PAGES.length-1?'Read it again ↺':'Turn the page →';setTimeout(()=>{if(PAGES[i+1])painted(i+1)},500)}
+$('next').onclick=()=>show((page+1)%PAGES.length,page);$('prev').onclick=()=>{if(page>0)show(page-1,page)};
+addEventListener('keydown',e=>{if(e.target.closest('details'))return;if(e.key==='ArrowRight')$('next').click();if(e.key==='ArrowLeft')$('prev').click()});
+let sx0=null;cv.addEventListener('pointerdown',e=>sx0=e.clientX);cv.addEventListener('pointerup',e=>{if(sx0==null)return;const d=e.clientX-sx0;sx0=null;if(d<-40)$('next').click();else if(d>40)$('prev').click()});
+document.fonts.ready.then(()=>{show(0);fit();requestAnimationFrame(frame)});
+window.__wt={show:i=>show(i,page)};
+</script>
+</body>
+</html>

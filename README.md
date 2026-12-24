@@ -1,6 +1,6 @@
 # Animation styles
 
-Ten browser prototypes, each built in a different illustration and animation style and each tied to an existing project. Every page is a single static HTML file drawn live with SVG, canvas or Three.js. There is no build step.
+Eighteen browser prototypes, each built in a different illustration and animation style and each tied to an existing project. Every page is a single static HTML file drawn live with SVG, canvas or Three.js. There is no build step.
 
 **Live:** https://clarkngo.github.io/animation-styles/
 
@@ -17,6 +17,13 @@ Ten browser prototypes, each built in a different illustration and animation sty
 | [Voxel port twin](voxel-port/) | 3D voxel art | A container terminal digital twin (ai440, maritime) |
 | [Felt office hours](felt-office-hours/) | Felt puppet | AI 410 start-here FAQs, with Kokoro voices |
 | [Clay dim sum](clay-dim-sum/) | Stop motion clay | wok-and-talk's dim sum phrases, as a lit 3D plasticine miniature ([flat first draft](clay-dim-sum/v1/)) |
+| [Pixel Quest](pixel-quest/) | Pixel quest | The Thundering Herd boss and its five question cards (sysdesign-rpg) |
+| [Wok & Talk Sunday strip](sunday-toon/) | Sunday toon | The Lanzhou noodle house dialogue, menu and prices (wok-and-talk) |
+| [Rate limiter explainer](clean-vector/) | Clean vector | `api-rate-limiter.json` from how-systems-work, with a live demo token bucket |
+| [Brick Town RiftRetail](brick-town/) | Brick town | RiftRetail's services, seed items, stock and `CheckoutService` flow (rift-retail-microservices) |
+| [The Starlight Fox](watercolor-tale/) | Watercolor tale | The Tiny TaleBots story description, retold as six painted pages (AI-storybooks) |
+| [Low-poly Leavenworth](polygon-pop/) | Polygon pop | A prototype for the planned Leavenworth page (little-landmarks) |
+| [Pass · Set · Attack](feature-3d/) | Feature 3D | The built-in demo play from volley-tactics, keyframes unchanged |
 
 ## Run locally
 

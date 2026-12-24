@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pixel Quest · Thundering Herd</title>
+<meta name="description" content="A 16-bit pixel battle against the Thundering Herd boss from SysDesign RPG, using its real question cards.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600;700&family=Press+Start+2P&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0b0a1a;--ink:#f4f1e8;--mute:#a9a6c6;--win1:#2b3a9e;--win2:#121a5c;--gold:#ffd25e;--red:#ff5a6a;--grn:#7cf07c}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.35 'Pixelify Sans',monospace;display:grid;grid-template-rows:auto minmax(0,1fr);height:100dvh;overflow:hidden}
+a{color:var(--gold)}
+.top{display:flex;align-items:center;gap:12px;padding:8px 14px;border-bottom:2px solid #262457}
+.home{font-size:15px;text-decoration:none}
+h1{font:400 14px/1 'Press Start 2P',monospace;margin:0;color:var(--gold);letter-spacing:1px;white-space:nowrap}
+.sp{flex:1}
+.top button,details.about summary{font:600 15px 'Pixelify Sans';color:var(--ink);background:#1b1a40;border:2px solid #4b48a0;padding:3px 10px;cursor:pointer;list-style:none;border-radius:3px}
+details.about{position:relative}
+details.about summary::-webkit-details-marker{display:none}
+details.about .pop{position:absolute;right:0;top:calc(100% + 8px);width:min(440px,90vw);z-index:5;font-size:15px}
+.app{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;gap:10px;padding:10px clamp(8px,2vw,18px) 12px;min-height:0;justify-items:center}
+.stage{width:100%;min-width:0;overflow:hidden;min-height:0;display:flex;align-items:center;justify-content:center}
+canvas{display:block;image-rendering:pixelated;image-rendering:crisp-edges;border:3px solid #f4f1e8;border-radius:4px;box-shadow:0 0 0 3px #101040,0 10px 30px #000}
+.win{background:linear-gradient(180deg,var(--win1),var(--win2));border:3px solid #f4f1e8;border-radius:6px;box-shadow:inset 0 0 0 2px #0a0f3a,0 0 0 3px #101040;padding:12px 16px}
+.panel{width:min(100%,var(--w,960px));max-width:100%;min-width:0;overflow-wrap:anywhere;height:clamp(230px,40dvh,360px);overflow-y:auto;display:grid;gap:8px;align-content:start}
+.threat{color:var(--red);font-weight:700}
+.threat b{font:400 10px 'Press Start 2P';color:var(--gold);margin-right:6px}
+.scen{margin:0;color:#dcdaf3}
+.menu{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:4px 16px}
+@media (max-width:760px){.menu{grid-template-columns:1fr}}
+.menu button{all:unset;display:flex;gap:8px;cursor:pointer;padding:4px 6px 4px 24px;position:relative;border-radius:3px;line-height:1.3}
+.menu button:hover,.menu button.cur{background:rgba(255,255,255,.08)}
+.menu button.cur::before{content:'';position:absolute;left:6px;top:.55em;border:6px solid transparent;border-left:9px solid var(--gold);animation:bob .5s steps(2) infinite}
+@keyframes bob{50%{transform:translateX(3px)}}
+.menu button:focus-visible{outline:2px solid var(--gold)}
+.menu .k{color:var(--gold);font-weight:700}
+.menu button.right{color:var(--grn)}.menu button.wrong{color:var(--red)}
+.menu button:disabled{cursor:default}
+.res{border-top:2px dashed rgba(255,255,255,.25);padding-top:8px}
+.res b{font:400 11px 'Press Start 2P';display:block;margin-bottom:4px}
+.res .hit{color:var(--grn)}.res .miss{color:var(--red)}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.go{font:400 12px 'Press Start 2P';color:#111;background:var(--gold);border:3px solid #f4f1e8;padding:10px 14px;cursor:pointer;border-radius:3px}
+.go:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.small{font-size:14px;color:var(--mute)}
+@media (max-width:760px){body{font-size:16px}.panel{height:50dvh}}
+@media (max-width:520px){.top{gap:8px;padding:8px 10px}h1{font-size:10px;letter-spacing:0;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}.sp{display:none}.home{font-size:13px}.top button,details.about summary{font-size:13px;padding:2px 7px}}
+</style>
+</head>
+<body>
+<header class="top">
+ <a class="home" href="../">← Styles</a>
+ <h1>PIXEL QUEST</h1>
+ <span class="sp"></span>
+ <button id="snd" aria-pressed="true" aria-label="Sound">♪ On</button>
+ <details class="about"><summary>About</summary><div class="pop win">
+  <p style="margin-top:0">A 16-bit battle against the <b>Thundering Herd</b>, a boss from <a href="https://github.com/clarkngo/sysdesign-rpg">SysDesign RPG</a>. The five question cards, their damage, the boss heal on a miss and the uptime penalty all come from the game's own boss file. Pick the right trade-off and your party strikes. Pick wrong and the herd stampedes your origin.</p>
+  <p><b>Bestiary.</b> <span id="best"></span></p>
+  <p style="margin-bottom:0" class="small">Style: Pixel Quest. Everything is drawn in code on a 384 × 216 canvas and scaled up with hard pixel edges. Keys: ↑ ↓ or 1–4 to choose, Enter to confirm.</p>
+ </div></details>
+</header>
+<main class="app">
+ <div class="stage" id="stage"><canvas id="cv" width="384" height="216" role="img" aria-label="Pixel battle scene"></canvas></div>
+ <section class="panel win" id="panel" aria-live="polite"></section>
+</main>
+<script>
+const BOSS_URL='herd.json';
+const cv=document.getElementById('cv'),x=cv.getContext('2d'),W=384,H=216;x.imageSmoothingEnabled=false;
+const $=id=>document.getElementById(id);
+// ---------- palette + sprites ----------
+const PAL={k:'#0b0a1a',K:'#232142',
+ B:'#5a6aa8',b:'#34407a',l:'#8fa0e0',h:'#e9e2c8',e:'#ff4060',E:'#ffb0b8',d:'#6b5a3a',
+ P:'#7b4fd0',p:'#4e2f96',q:'#b48cff',S:'#f2c9a0',s:'#c9956e',y:'#ffd25e',Y:'#fff3b0',w:'#ffffff',
+ A:'#9aa3b8',a:'#5d667e',Z:'#d8deea',r:'#d63a4a',R:'#8a1e2a',G:'#7cf07c',g:'#2f9a5a',C:'#e8eef8',c:'#9eb0c8',u:'#3aa0ff',U:'#a8dcff',o:'#ff9a3a'};
+const SPR={
+beast0:[
+"......hh..........",
+".....h.kkkkk......",
+"..hhhkkbBBBBkk....",
+"...kkbBBlBBBBBk...",
+"..kbBeBBBBBBBBBk..",
+"..kBBBBBBBBBBBBBk.",
+"..kbBBBBBBBBBBBBk.",
+"...kbBBBBBBBBBBBk.",
+"....kbbBBBBBBBbk..",
+"....kk.kb..kb.kk..",
+"....kk.kk..kk.kk..",
+"..................",],
+beast1:[
+"......hh..........",
+".....h.kkkkk......",
+"..hhhkkbBBBBkk....",
+"...kkbBBlBBBBBk...",
+"..kbBeBBBBBBBBBk..",
+"..kBBBBBBBBBBBBBk.",
+"..kbBBBBBBBBBBBBk.",
+"...kbBBBBBBBBBBBk.",
+"....kbbBBBBBBBbk..",
+"...kk..kb.kb..kk..",
+"..kk...kk.kk...kk.",
+"..................",],
+mage:[
+".......kk.......",
+"......kqPk......",
+".....kqPPPk.....",
+"....kqPPPPPk....",
+"..kkkkkkkkkkkk..",
+".....kSSSSk.....",
+".....keSSSk.....",
+".....kSSssk.....",
+"....kPPPPPPk..y.",
+"...kPPPqPPPPkyYy",
+"..kSPPPqPPPPkky.",
+"...kPPPqPPPPk.y.",
+"...kPPPPPPPPk.y.",
+"...kpPPPPPPpk.y.",
+"...kppPPPPppk.y.",
+"....kk...kk...y.",],
+knight:[
+".....kkkkk......",
+"....kZAAAZk.....",
+"....kAkkkAk.....",
+"....kAkeSAk.....",
+"....kAAAAAk.....",
+"..kkkAZZZAkk....",
+".kuUuAAAAAAAk...",
+".kuUuAZZZAAak...",
+".kuuuAAAAAAak...",
+".kuUuaAAAAAak...",
+".kkukAAaaAAAk...",
+"....kAAk.kAAk...",
+"....kaak.kaak...",
+"....kkk..kkk....",],
+cleric:[
+"......kkkk......",
+".....kCCCCk.....",
+"....kCrCCCCk....",
+"....kSSSSSk.....",
+"....keSSSsk.....",
+"....kSSSSsk.....",
+"...kCCCCCCCk.cc.",
+"..kSCCrCCCCkcUUc",
+"...kCCrCCCCkcUUc",
+"...kCrrrCCCkcccc",
+"...kCCrCCCCkcUUc",
+"...kCCCCCCCk.cc.",
+"...kcCCCCCck..c.",
+"...kccCCCcck..c.",
+"....kk...kk...c.",],
+db:[
+"....kkkkkkkk....",
+"..kkCCCCCCCCkk..",
+".kCCcccccccCCCk.",
+".kCCCCCCCCCCCCk.",
+".kccCCCCCCCCcck.",
+".kCCccccccccCCk.",
+".kCCCCCCCCCCCCk.",
+".kccCCCCCCCCcck.",
+".kCCccccccccCCk.",
+".kCCCuCCCCCCCCk.",
+".kccCCCCCCCCcck.",
+"..kkccccccccck..",
+"....kkkkkkkk....",]};
+const SC={};function sprite(name,flash){const k=name+(flash||'');if(SC[k])return SC[k];const a=SPR[name],c=document.createElement('canvas');c.width=a[0].length;c.height=a.length;const g=c.getContext('2d');a.forEach((row,y)=>[...row].forEach((ch,xx)=>{if(ch==='.')return;g.fillStyle=flash?(ch==='k'?'#000':flash):PAL[ch];g.fillRect(xx,y,1,1)}));return SC[k]=c}
+function spr(name,px,py,flip=false,flash,z=2){const s=sprite(name,flash);x.save();x.translate(Math.round(px),Math.round(py));if(flip){x.translate(s.width*z,0);x.scale(-1,1)}x.drawImage(s,0,0,s.width*z,s.height*z);x.restore()}
+function R(c,a,b,w,h){x.fillStyle=c;x.fillRect(Math.round(a),Math.round(b),w,h)}
+function T(s,a,b,col='#fff',size=8,align='left'){x.font=`${size}px "Press Start 2P"`;x.textAlign=align;x.textBaseline='top';x.fillStyle='#000';x.fillText(s,Math.round(a)+1,Math.round(b)+1);x.fillStyle=col;x.fillText(s,Math.round(a),Math.round(b))}
+function box(a,b,w,h){R('#f4f1e8',a,b,w,h);R('#101040',a+1,b+1,w-2,h-2);const g=x.createLinearGradient(0,b,0,b+h);g.addColorStop(0,'#2b3a9e');g.addColorStop(1,'#121a5c');x.fillStyle=g;x.fillRect(a+2,b+2,w-4,h-4)}
+// ---------- background (painted once) ----------
+const BG=document.createElement('canvas');BG.width=W;BG.height=H;(function(){const g=BG.getContext('2d');const r=(c,a,b,w,h)=>{g.fillStyle=c;g.fillRect(a,b,w,h)};
+ r('#151335',0,0,W,H);for(let y=0;y<120;y+=2)r(y%8?'#1a1840':'#17153a',0,y,W,1);
+ // back racks
+ for(let i=0;i<12;i++){const rx=4+i*32;r('#0e0d26',rx,22,28,92);r('#26245a',rx+1,23,26,90);for(let u=0;u<10;u++){r('#1a1946',rx+3,26+u*9,22,7);r('#34327a',rx+3,26+u*9,22,1)}}
+ // cable tray
+ r('#2c2a5e',0,16,W,4);r('#3e3c84',0,16,W,1);
+ // floor
+ r('#232048',0,114,W,H-114);for(let i=0;i<9;i++){const y=114+i*i*1.6;r('#2e2b60',0,Math.round(y),W,1)}for(let i=-12;i<=12;i++){g.strokeStyle='#2e2b60';g.beginPath();g.moveTo(W/2+i*8,114);g.lineTo(W/2+i*60,H);g.stroke()}
+ r('#0b0a1a',0,113,W,2)})();
+const LEDS=(()=>{const q=[];let s=7;const rnd=()=>(s=(s*16807)%2147483647)/2147483647;for(let i=0;i<12;i++)for(let u=0;u<10;u++)if(rnd()<.6)q.push([4+i*32+5+Math.floor(rnd()*16),26+u*9+3,rnd()<.15?'#ff4060':rnd()<.5?'#7cf07c':'#3aa0ff',rnd()*6]);return q})();
+// ---------- state ----------
+let BOSS=null,ci=0,hp=100,uptime=99.95,xp=0,phase='ask',cur=0,picked=null,hist=[];
+const FX=[];let shake=0,flashBoss=0,flashParty=0,actor=-1,actT=0,lastT=0,clock=0,herdCharge=0;
+const HEROES=[{name:'MAGE',role:'Cache',spr:'mage',cat:'caching',x:282,y:98},{name:'KNIGHT',role:'Load bal.',spr:'knight',cat:'loadBalancing',x:312,y:132},{name:'CLERIC',role:'Database',spr:'cleric',cat:'database',x:280,y:166}];
+function beastsLeft(){return Math.max(0,Math.ceil(hp/100*8))}
+// ---------- audio ----------
+let AC=null,soundOn=true;function beep(f,d=.08,type='square',v=.05,slide=0){if(!soundOn)return;try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.value=f;if(slide)o.frequency.linearRampToValueAtTime(f+slide,AC.currentTime+d);g.gain.value=v;g.gain.exponentialRampToValueAtTime(.0001,AC.currentTime+d);o.connect(g);g.connect(AC.destination);o.start();o.stop(AC.currentTime+d)}catch(e){}}
+const SFX={move:()=>beep(660,.04),ok:()=>beep(880,.06),hit:()=>{beep(220,.12,'sawtooth',.06,-120);setTimeout(()=>beep(140,.15,'square',.05,-60),60)},miss:()=>{beep(120,.3,'sawtooth',.07,-60)},heal:()=>beep(520,.15,'triangle',.06,300),win:()=>[523,659,784,1046,784,1046].forEach((f,i)=>setTimeout(()=>beep(f,.14,'square',.05),i*130))};
+$('snd').onclick=()=>{soundOn=!soundOn;$('snd').textContent=soundOn?'♪ On':'♪ Off';$('snd').setAttribute('aria-pressed',soundOn)};
+// ---------- render ----------
+function draw(t){clock=t;x.setTransform(1,0,0,1,0,0);const sx=shake>0?Math.round((Math.random()-.5)*shake*2):0,sy=shake>0?Math.round((Math.random()-.5)*shake):0;x.translate(sx,sy);
+ x.drawImage(BG,0,0);LEDS.forEach(([a,b,c,ph])=>{if(Math.sin(t*3+ph*7)>-.3)R(c,a,b,2,1)});
+ // origin DB behind the party
+ const dbShake=herdCharge>0?Math.round(Math.sin(t*60)*1):0;spr('db',338+dbShake,70);T('ORIGIN',354,100,'#a8dcff',5,'center');
+ // herd
+ const n=beastsLeft(),frame=Math.floor(t*8)%2;const charge=herdCharge>0?Math.sin((1-herdCharge)*Math.PI)*170:0;
+ for(let i=0;i<n;i++){const col=i%4,row=Math.floor(i/4);const bx=14+col*40+row*18+Math.sin(t*2+i)*2+charge,by=108+row*42+(i%2)*8+((frame+i)%2)*2;spr(i%2?'beast1':'beast0',bx,by,false,flashBoss>0&&Math.floor(flashBoss*20)%2?'#ffffff':null);
+  R('rgba(0,0,0,.35)',bx+6,by+22,26,3);if(Math.floor(t*6+i)%3===0)R('rgba(200,190,150,.5)',bx-4,by+20,4,3)}
+ if(n===0&&phase==='end'){T('DEFEATED',100,130,'#ffd25e',10,'center')}
+ // party
+ HEROES.forEach((hh,i)=>{let px=hh.x,py=hh.y+(Math.floor(t*3+i)%2)*2;R('rgba(0,0,0,.35)',px+4,hh.y+30,24,3);if(actor===i){const k=Math.sin(Math.min(1,actT)*Math.PI);px-=k*40}
+  spr(hh.spr,px,py,false,flashParty>0&&Math.floor(flashParty*20)%2?'#ff4060':null)});
+ // effects
+ for(let i=FX.length-1;i>=0;i--){const f=FX[i];f.t+=1/60;if(f.t>f.life){FX.splice(i,1);continue}const k=f.t/f.life;
+  if(f.kind==='num'){T(f.s,f.x,f.y-k*14,f.col,8,'center')}
+  else if(f.kind==='bolt'){const px=lerp(f.x0,f.x1,Math.min(1,k*1.6)),py=lerp(f.y0,f.y1,Math.min(1,k*1.6));for(let j=0;j<7;j++)R(j%2?'#fff':f.col,px-j*5,py+Math.round(Math.sin(j+k*20)*3),4,4);if(k>.6)for(let j=0;j<14;j++){const a=j/14*6.28;R(j%2?'#fff':f.col,f.x1+Math.cos(a)*k*40,f.y1+Math.sin(a)*k*22,3,3)}}
+  else if(f.kind==='dust'){for(let j=0;j<22;j++)R('rgba(210,200,160,'+(1-k)+')',f.x+((j*37)%80)-40+k*30,f.y+((j*13)%30)-k*14,4,4)}}
+ x.setTransform(1,0,0,1,0,0);
+ // HUD: boss
+ box(4,4,150,48);T(BOSS?BOSS.name.toUpperCase():'',10,9,'#fff',6);R('#000',10,20,138,8);const f=hp/100;R(f>.5?'#7cf07c':f>.25?'#ffd25e':'#ff4060',11,21,Math.round(136*f),6);T(Math.round(hp)+'/100',148,21,'#fff',5,'right');
+ // HUD: party
+ box(W-118,4,114,52);HEROES.forEach((hh,i)=>{T(hh.name,W-112,10+i*10,actor===i?'#ffd25e':'#fff',6);T(hh.role,W-10,10+i*10,'#a9a6c6',5,'right')});T('UPTIME '+uptime.toFixed(2)+'%',W-112,43,uptime<99.5?'#ff4060':'#7cf07c',6);
+ T('XP '+xp,10,40,'#ffd25e',6);
+}
+const lerp=(a,b,t)=>a+(b-a)*t;
+function loop(now){const t=now/1000,dt=lastT?Math.min(.05,t-lastT):0;lastT=t;if(shake>0)shake=Math.max(0,shake-dt*20);if(flashBoss>0)flashBoss=Math.max(0,flashBoss-dt);if(flashParty>0)flashParty=Math.max(0,flashParty-dt);if(actor>=0){actT+=dt*1.6;if(actT>1){actor=-1;actT=0}}if(herdCharge>0)herdCharge=Math.max(0,herdCharge-dt*1.3);draw(t);requestAnimationFrame(loop)}
+// ---------- battle ----------
+function card(){return BOSS.cards[ci]}
+function render(){const p=$('panel');if(phase==='end'){const won=hp<=0;p.innerHTML=`<div class="threat"><b>${won?'VICTORY':'RETREAT'}</b>${won?'The Thundering Herd is broken up.':'The herd falls back, but it will be back at the next synced expiry.'}</div><p class="scen">Hits ${hist.filter(h=>h).length} of ${hist.length} · XP ${xp} · Uptime ${uptime.toFixed(2)}%</p><p class="scen"><span class="k" style="color:var(--gold)">Weakness:</span> ${BOSS.weakness}. ${BOSS.fieldNotes}</p><div class="row"><span class="small">Boss data from SysDesign RPG, standard difficulty.</span><button class="go" id="again">Fight again ▶</button></div>`;$('again').onclick=reset;$('again').focus();return}
+ const c=card();p.innerHTML=`<div class="threat"><b>${ci+1}/${BOSS.cards.length}</b>${c.threat}</div><p class="scen">${c.scenario}</p><div class="menu" role="listbox" aria-label="Choose a move">${c.choices.map((ch,i)=>`<button role="option" data-i="${i}" class="${i===cur&&phase==='ask'?'cur':''} ${phase==='res'?(ch.id===c.correct?'right':(i===picked?'wrong':'')):''}" ${phase==='res'?'disabled':''}><span class="k">${ch.id}</span><span>${ch.text}</span></button>`).join('')}</div>`+
+ (phase==='res'?`<div class="res">${c.choices[picked].id===c.correct?`<b class="hit">HIT! −${c.dmg} HP</b>${c.breakdown[c.correct]}`:`<b class="miss">MISS · boss heals +${c.heal} · uptime −${c.uptime}%</b>${c.breakdown[c.choices[picked].id]}<br><span style="color:var(--grn)">Better: ${c.correct}.</span> ${c.breakdown[c.correct]}`}<div class="row" style="margin-top:8px"><span class="small">${HEROES.find(h=>h.cat===c.category)?.name||'MAGE'} answers ${c.category==='loadBalancing'?'load-balancing':c.category} cards.</span><button class="go" id="nx">${ci<BOSS.cards.length-1&&hp>0?'Next turn ▶':'Finish ▶'}</button></div></div>`:'');
+ p.querySelectorAll('.menu button').forEach(b=>{b.onclick=()=>choose(+b.dataset.i);b.onmouseenter=()=>{if(phase==='ask'&&cur!==+b.dataset.i){cur=+b.dataset.i;SFX.move();mark()}}});
+ if(phase==='res'){$('nx').onclick=next;$('nx').focus({preventScroll:true});$('panel').scrollTop=$('panel').scrollHeight}}
+function mark(){document.querySelectorAll('.menu button').forEach((b,i)=>b.classList.toggle('cur',i===cur))}
+function choose(i){if(phase!=='ask')return;picked=i;phase='res';const c=card(),ok=c.choices[i].id===c.correct;hist.push(ok);const hi=Math.max(0,HEROES.findIndex(h=>h.cat===c.category));
+ if(ok){SFX.ok();actor=hi;actT=0;setTimeout(()=>{FX.push({kind:'bolt',x0:HEROES[hi].x-30,y0:HEROES[hi].y+14,x1:100,y1:136,col:['#b48cff','#a8dcff','#ffd25e'][hi],t:0,life:.7});},250);setTimeout(()=>{hp=Math.max(0,hp-c.dmg);xp+=c.xp;flashBoss=.5;shake=4;SFX.hit();FX.push({kind:'num',s:'-'+c.dmg,x:100,y:100,col:'#fff',t:0,life:1.1})},700)}
+ else{SFX.miss();herdCharge=1;setTimeout(()=>{shake=7;flashParty=.6;uptime=Math.max(0,+(uptime-c.uptime).toFixed(2));FX.push({kind:'dust',x:290,y:150,t:0,life:.8});FX.push({kind:'num',s:'-'+c.uptime+'%',x:300,y:84,col:'#ff4060',t:0,life:1.2})},380);setTimeout(()=>{hp=Math.min(100,hp+c.heal);SFX.heal();FX.push({kind:'num',s:'+'+c.heal,x:100,y:100,col:'#7cf07c',t:0,life:1.1})},1100)}
+ render()}
+function next(){if(hp<=0||ci>=BOSS.cards.length-1){phase='end';if(hp<=0)SFX.win();render();return}ci++;cur=0;picked=null;phase='ask';render()}
+function reset(){ci=0;hp=100;uptime=99.95;xp=0;phase='ask';cur=0;picked=null;hist=[];render()}
+addEventListener('keydown',e=>{if(e.target.closest('summary'))return;if(phase==='ask'){const n=card().choices.length;if(e.key==='ArrowDown'||e.key==='ArrowRight'){cur=(cur+1)%n;SFX.move();mark();e.preventDefault()}else if(e.key==='ArrowUp'||e.key==='ArrowLeft'){cur=(cur+n-1)%n;SFX.move();mark();e.preventDefault()}else if(e.key==='Enter'||e.key===' '){choose(cur);e.preventDefault()}else if(/^[1-4]$/.test(e.key)){cur=+e.key-1;choose(cur)}}else if(phase==='res'&&(e.key==='Enter')&&document.activeElement!==$('nx')){next()}});
+// ---------- fit: integer pixel scale where possible ----------
+function fit(){const st=$('stage').getBoundingClientRect();let s=Math.min((st.width-12)/W,(st.height-12)/H);s=s>=2?Math.floor(s*2)/2:s;cv.style.width=W*s+'px';cv.style.height=H*s+'px';$('panel').style.setProperty('--w',Math.max(W*s,Math.min(st.width,720))+'px')}
+new ResizeObserver(fit).observe($('stage'));
+fetch(BOSS_URL).then(r=>r.json()).then(d=>{BOSS=d;$('best').textContent=`${d.name} (${d.threatType}). ${d.blurb} Habitat: ${d.habitat}. Weakness: ${d.weakness}.`;document.fonts.ready.then(()=>{render();fit();requestAnimationFrame(loop)})});
+window.__pq={choose,next,get state(){return {ci,hp,uptime,xp,phase}}};
+</script>
+</body>
+</html>
