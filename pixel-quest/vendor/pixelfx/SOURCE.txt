@@ -1,3 +1,0 @@
-pixelfx by Patch (https://github.com/patch-gg/pixelfx), MIT License.
-Vendored from commit 5294518ce7c72e48b6100a744596e0acf57f2826: src/core and the ten effects Pixel Quest uses, unchanged.
-See LICENSE and NOTICE.md.
