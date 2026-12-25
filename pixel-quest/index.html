@@ -254,7 +254,9 @@ import * as healAoe from "./vendor/pixelfx/src/fx/holy/heal-aoe.js";
 import * as questComplete from "./vendor/pixelfx/src/fx/ui/quest-complete.js";
 import * as confetti from "./vendor/pixelfx/src/fx/ui/confetti.js";
 
-const W = 384, H = 216, HERD = { x: 92, y: 150 };
+// The sprites are drawn at 2x, so the effects render into a half-size frame that is scaled up 2x:
+// one effect pixel is the same size as one sprite pixel. Positions below are in frame pixels.
+const S = 2, W = 384 / S, H = 216 / S, HERD = { x: 46, y: 75 };
 const frame = createFrame(W, H), img = new ImageData(W, H);
 const layer = document.createElement("canvas"); layer.width = W; layer.height = H;
 const lg = layer.getContext("2d");
@@ -266,28 +268,28 @@ const GREEN = ["#06200c", "#0c3a16", "#16602a", "#24903e", "#3cc25a", "#7cf07c",
 window.PFX = {
   // Each hero's strike lands on the herd: the mage's spell, the knight's slash, the cleric's smite.
   attack(hero) {
-    if (hero === 0) add(manaBurst, { x: HERD.x, y: HERD.y - 8 });
-    else if (hero === 1) add(swordSlash, { x: HERD.x + 70, y: HERD.y + 6, flip: true, radius: 48 });
-    else add(smite, { x: HERD.x, y: HERD.y + 10 });
+    if (hero === 0) add(manaBurst, { x: HERD.x, y: HERD.y - 4 });
+    else if (hero === 1) add(swordSlash, { x: HERD.x + 35, y: HERD.y + 3, flip: true, radius: 24 });
+    else add(smite, { x: HERD.x, y: HERD.y + 5 });
   },
   damage(n, kill) {
     if (kill) {
-      add(critHit, { x: HERD.x + 20, y: HERD.y - 4, flip: true });
-      add(critNumber, { x: HERD.x, y: HERD.y - 46, text: n + "!" });
-    } else add(damageNumber, { x: HERD.x, y: HERD.y - 44, text: "-" + n });
+      add(critHit, { x: HERD.x + 10, y: HERD.y - 2, flip: true });
+      add(critNumber, { x: HERD.x + 4, y: HERD.y - 12, text: n + "!" });
+    } else add(damageNumber, { x: HERD.x, y: HERD.y - 8, text: "-" + n });
   },
   // A wrong call: the herd hits the origin and uptime drops.
   stampede(pct) {
-    add(bluntHit, { x: 334, y: 92 });
-    add(damageNumber, { x: 246, y: 104, text: "-" + pct + "%" });
+    add(bluntHit, { x: 167, y: 46 });
+    add(damageNumber, { x: 112, y: 68, text: "-" + pct + "%" });
   },
   heal(n) {
-    add(healAoe, { x: HERD.x, y: HERD.y + 12 });
-    add(damageNumber, { x: HERD.x, y: HERD.y - 44, text: "+" + n, palette: GREEN });
+    add(healAoe, { x: HERD.x, y: HERD.y + 6 });
+    add(damageNumber, { x: HERD.x, y: HERD.y - 8, text: "+" + n, palette: GREEN });
   },
   victory() {
-    add(confetti, { x: W / 2, y: 196 });
-    setTimeout(() => add(questComplete, { x: 150, y: 110, text: "HERD BROKEN" }), 500);
+    add(confetti, { x: W / 2, y: 98 });
+    setTimeout(() => add(questComplete, { x: W / 2, y: 55, text: "HERD BROKEN" }), 500);
   },
   clear() { live.length = 0; },
   get count() { return live.length; },
@@ -301,7 +303,7 @@ window.PFX = {
     for (const f of live) f.draw(frame);
     composite(frame, img.data, null);
     lg.putImageData(img, 0, 0);
-    ctx.drawImage(layer, 0, 0);
+    ctx.drawImage(layer, 0, 0, W * S, H * S);
   },
 };
 </script>
