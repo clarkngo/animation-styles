@@ -241,18 +241,18 @@ fetch(BOSS_URL).then(r=>r.json()).then(d=>{BOSS=d;$('best').textContent=`${d.nam
 window.__pq={choose,next,get state(){return {ci,hp,uptime,xp,phase}}};
 </script>
 <script type="module">
-// pixelfx (MIT, by Patch): see vendor/pixelfx/LICENSE, NOTICE.md and SOURCE.txt.
-import { createFrame, clearFrame, createFx, composite } from "./vendor/pixelfx/src/core/index.js";
-import * as manaBurst from "./vendor/pixelfx/src/fx/arcane/mana-burst.js";
-import * as swordSlash from "./vendor/pixelfx/src/fx/melee/sword-slash.js";
-import * as smite from "./vendor/pixelfx/src/fx/holy/smite.js";
-import * as critHit from "./vendor/pixelfx/src/fx/impacts/crit-hit.js";
-import * as bluntHit from "./vendor/pixelfx/src/fx/impacts/blunt-hit.js";
-import * as critNumber from "./vendor/pixelfx/src/fx/ui/crit-number.js";
-import * as damageNumber from "./vendor/pixelfx/src/fx/ui/damage-number.js";
-import * as healAoe from "./vendor/pixelfx/src/fx/holy/heal-aoe.js";
-import * as questComplete from "./vendor/pixelfx/src/fx/ui/quest-complete.js";
-import * as confetti from "./vendor/pixelfx/src/fx/ui/confetti.js";
+// pixelfx (MIT, by Patch): see ../vendor/pixelfx/LICENSE, NOTICE.md and SOURCE.txt.
+import { createFrame, clearFrame, createFx, composite } from "../vendor/pixelfx/src/core/index.js";
+import * as manaBurst from "../vendor/pixelfx/src/fx/arcane/mana-burst.js";
+import * as swordSlash from "../vendor/pixelfx/src/fx/melee/sword-slash.js";
+import * as smite from "../vendor/pixelfx/src/fx/holy/smite.js";
+import * as critHit from "../vendor/pixelfx/src/fx/impacts/crit-hit.js";
+import * as bluntHit from "../vendor/pixelfx/src/fx/impacts/blunt-hit.js";
+import * as critNumber from "../vendor/pixelfx/src/fx/ui/crit-number.js";
+import * as damageNumber from "../vendor/pixelfx/src/fx/ui/damage-number.js";
+import * as healAoe from "../vendor/pixelfx/src/fx/holy/heal-aoe.js";
+import * as questComplete from "../vendor/pixelfx/src/fx/ui/quest-complete.js";
+import * as confetti from "../vendor/pixelfx/src/fx/ui/confetti.js";
 
 // The sprites are drawn at 2x, so the effects render into a half-size frame that is scaled up 2x:
 // one effect pixel is the same size as one sprite pixel. Positions below are in frame pixels.

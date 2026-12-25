@@ -13,11 +13,11 @@ Eighteen browser prototypes, each built in a different illustration and animatio
 | [The Last Lithoi · opening](lithoi-opening/) | Japanese anime | A 54-second OP in two versions: cut from the project-lithos Act One painted plates, and [drawn entirely in code](lithoi-opening/drawn/) |
 | [Rally comics](rally-comics/) | Comic book | Ball flights from volleyball-cv `tracks.csv` |
 | [Mo and Harney](rubber-hose-harness/) | Rubber hose cartoon | Model + Harness = Agent (the-harness-era) |
-| [Prompt injection escape room](escape-room/) | Dark pixel grunge | agent-poison scenarios and no-defense attack success rates |
+| [Prompt injection escape room](escape-room/) | Dark pixel grunge | agent-poison scenarios and no-defense attack success rates, with the agent's scan, glitch and warp effects from [pixelfx](https://github.com/patch-gg/pixelfx) |
 | [Voxel port twin](voxel-port/) | 3D voxel art | A container terminal digital twin (ai440, maritime) |
 | [Felt office hours](felt-office-hours/) | Felt puppet | AI 410 start-here FAQs, with Kokoro voices |
 | [Clay dim sum](clay-dim-sum/) | Stop motion clay | wok-and-talk's dim sum phrases, as a lit 3D plasticine miniature ([flat first draft](clay-dim-sum/v1/)) |
-| [Pixel Quest](pixel-quest/) | Pixel quest | The Thundering Herd boss and its five question cards (sysdesign-rpg), with battle effects from [pixelfx](https://github.com/patch-gg/pixelfx) (MIT, vendored in `pixel-quest/vendor/pixelfx/`) |
+| [Pixel Quest](pixel-quest/) | Pixel quest | The Thundering Herd boss and its five question cards (sysdesign-rpg), with battle effects from [pixelfx](https://github.com/patch-gg/pixelfx) (MIT) |
 | [Wok & Talk Sunday strip](sunday-toon/) | Sunday toon | The Lanzhou noodle house dialogue, menu and prices (wok-and-talk) |
 | [Rate limiter explainer](clean-vector/) | Clean vector | `api-rate-limiter.json` from how-systems-work, with a live demo token bucket |
 | [Brick Town RiftRetail](brick-town/) | Brick town | RiftRetail's services, seed items, stock and `CheckoutService` flow (rift-retail-microservices) |
@@ -40,3 +40,7 @@ The narration in `shadow-theater/audio/` and `felt-office-hours/audio/` was gene
 ## Art rights
 
 The paintings in `lithoi-opening/art/` come from *The Last Lithoi* project and are © Clark Ngo, all rights reserved. They are not covered by any license for reuse.
+
+## pixelfx
+
+Pixel Quest and the escape room use effects from [pixelfx](https://github.com/patch-gg/pixelfx) by Patch (MIT). The core and the 16 effects they use are copied unchanged into `vendor/pixelfx/`, pinned to one upstream commit; see its LICENSE, NOTICE.md and SOURCE.txt.

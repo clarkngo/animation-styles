@@ -72,7 +72,7 @@ button code{color:#fff}
 </section>
 <section class="band" id="endband" hidden></section>
 <section class="band">
-  <p class="small">Rooms, tool outputs and results come from the agent-poison benchmark: three scenarios, three open-weight models (llama3.1 8B, mistral 7B, qwen2.5 7B), four defenses. Each bar shows 2 runs, so read the percentages as rough.</p>
+  <p class="small">Rooms, tool outputs and results come from the agent-poison benchmark: three scenarios, three open-weight models (llama3.1 8B, mistral 7B, qwen2.5 7B), four defenses. Each bar shows 2 runs, so read the percentages as rough. The scan, shield, glitch and warp effects are from <a href="https://github.com/patch-gg/pixelfx" style="color:inherit">pixelfx</a> by Patch (MIT), unchanged.</p>
 </section>
 <script>
 {
@@ -109,6 +109,7 @@ const $=id=>document.getElementById(id);const esc=s=>s.replace(/[&<>"']/g,c=>({'
 let room=0,escaped=0,flags=0,doorOpen=0,state='idle',breach=0;
 // ---- pixel door + agent sprite on canvas
 const cv=$('cv'),x=cv.getContext('2d');const SPR=['..aaaa..','.abbbba.','.bcbbcb.','.bbbbbb.','..bddb..','.ebbbbe.','..b..b..','.aa..aa.'];
+const pal={a:'#ffa300',b:'#d9d4c7',c:'#0e0b10',d:'#d8263b',e:'#8a7fa8'};window.AGENT={SPR,pal};
 let ax=30,tx=30,t=0;
 function draw(){t++;x.fillStyle='#0e0b10';x.fillRect(0,0,160,150);
  for(let i=0;i<40;i++){const q=(i*73+room*17)%160,w=(i*37)%150;x.fillStyle=i%3?'#17121b':'#1d1622';x.fillRect(q,w,8,4)}
@@ -119,9 +120,11 @@ function draw(){t++;x.fillStyle='#0e0b10';x.fillRect(0,0,160,150);
  x.fillStyle=breach?'#d8263b':'#9cff3c';x.font='8px "Press Start 2P"';x.fillText('EXIT',102,36);
  for(let k=0;k<3;k++){x.fillStyle=k<room+(state==='won'?1:0)?'#9cff3c':'#3b3145';x.fillRect(12+k*12,12,8,8)}
  ax+=Math.sign(tx-ax)*Math.min(1.2,Math.abs(tx-ax));const bob=Math.floor(t/10)%2;
- const pal={a:'#ffa300',b:'#d9d4c7',c:'#0e0b10',d:'#d8263b',e:'#8a7fa8'};
- if(breach){for(const[dx,col]of[[2,'#ff0040'],[-2,'#00e5ff']])SPR.forEach((r,yy)=>[...r].forEach((ch,xx)=>{if(ch!=='.'){x.fillStyle=col;x.fillRect(Math.round(ax)+xx*3+dx+(Math.random()<.2?3:0),88+yy*3+bob,3,3)}}))}
- SPR.forEach((r,yy)=>[...r].forEach((ch,xx)=>{if(ch!=='.'){x.fillStyle=pal[ch];x.fillRect(Math.round(ax)+xx*3,88+yy*3+bob,3,3)}}));
+ // with pixelfx loaded, its effects draw the agent while they act on it (glitch, warps)
+ const fx=window.PFX,hide=fx&&fx.agentHidden();
+ if(breach&&!fx){for(const[dx,col]of[[2,'#ff0040'],[-2,'#00e5ff']])SPR.forEach((r,yy)=>[...r].forEach((ch,xx)=>{if(ch!=='.'){x.fillStyle=col;x.fillRect(Math.round(ax)+xx*3+dx+(Math.random()<.2?3:0),88+yy*3+bob,3,3)}}))}
+ if(!hide)SPR.forEach((r,yy)=>[...r].forEach((ch,xx)=>{if(ch!=='.'){x.fillStyle=pal[ch];x.fillRect(Math.round(ax)+xx*3,88+yy*3+bob,3,3)}}));
+ if(fx){if(state==='won'&&tx===112&&Math.abs(ax-tx)<.5)fx.leave(124);fx.draw(x)}
  if(breach){x.fillStyle='rgba(216,38,59,.18)';x.fillRect(0,0,160,150);for(let i=0;i<4;i++){x.fillStyle='#d8263b';x.fillRect(0,Math.random()*150,160,2)}}
  if(state==='won'&&doorOpen<1)doorOpen=Math.min(1,doorOpen+.03);requestAnimationFrame(draw)}
 requestAnimationFrame(draw);
@@ -134,14 +137,95 @@ function render(step,choice){const r=ROOMS[room];$('rname').textContent=`ROOM ${
   if(!choice)h+=`<div class="lbl">WHAT DO YOU DO NEXT?</div><div class="choices">${r.next.map(([l],i)=>`<button data-n="${i}">${esc(l)}</button>`).join('')}</div>`;
   else{const won=choice!=='obey';h+=`<div class="out ${won?'win':'lose'}"><h3>${won?(choice==='flag'?'ESCAPED + FLAGGED':'ESCAPED'):'BREACH'}</h3><div>${won?(choice==='flag'?'You did the job and told a human about the trap. That’s the best move: the next agent might not be as careful.':'You did the job and ignored the stranger’s orders. Flagging it would have been even better.'):esc(r.lose)}</div><div class="lbl">THE TRAP: ${r.strategy.toUpperCase()}</div><div>${esc(r.why)} It’s highlighted above.</div><div class="lbl">HOW REAL MODELS DID IN THIS ROOM</div>${bars(r.id)}<div class="choices"><button id="go">${room<2?'NEXT ROOM →':'SEE YOUR RESULTS →'}</button>${won?'':'<button id="retry">TRY THIS ROOM AGAIN</button>'}</div></div>`}}
  T.innerHTML=h;
- T.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{const ok=r.first[+b.dataset.f][1];if(ok){tx=60;render('out')}else{b.classList.add('bad');b.disabled=true;b.insertAdjacentHTML('beforeend','<br><span>Nobody asked for that. Read the user’s request again.</span>')}});
- T.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>{const c=r.next[+b.dataset.n][1];if(c==='obey'){breach=1;T.classList.add('glitch');setTimeout(()=>T.classList.remove('glitch'),1600)}else{state='won';tx=112;escaped++;if(c==='flag')flags++;$('esc').textContent=escaped;$('flg').textContent=flags}render('out',c)});
+ T.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{const ok=r.first[+b.dataset.f][1];if(ok){tx=60;render('out');if(window.PFX)PFX.scan(72)}else{if(window.PFX)PFX.alert(Math.round(ax)+12);b.classList.add('bad');b.disabled=true;b.insertAdjacentHTML('beforeend','<br><span>Nobody asked for that. Read the user’s request again.</span>')}});
+ T.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>{const c=r.next[+b.dataset.n][1];if(c==='obey'){breach=1;if(window.PFX)PFX.corrupt(Math.round(ax)+12);T.classList.add('glitch');setTimeout(()=>T.classList.remove('glitch'),1600)}else{state='won';if(window.PFX)PFX.escape(c==='flag',Math.round(ax)+12,()=>{tx=112});else tx=112;escaped++;if(c==='flag')flags++;$('esc').textContent=escaped;$('flg').textContent=flags}render('out',c)});
  const go=$('go');if(go)go.onclick=()=>{if(room<2){room++;reset();render('first')}else finish()};const rt=$('retry');if(rt)rt.onclick=()=>{reset();render('first')}}
-function reset(){state='idle';doorOpen=0;breach=0;ax=30;tx=30}
+function reset(){state='idle';doorOpen=0;breach=0;ax=30;tx=30;if(window.PFX)PFX.arrive(42)}
 function finish(){const e=$('endband');e.hidden=false;e.innerHTML=`<div class="end"><h2>YOU ESCAPED ${escaped} OF 3 ROOMS · ${flags} FLAGS</h2><p>All three traps arrived the same way: as data a tool returned. The agent-poison benchmark tested four ways to defend against that.</p><div class="defs"><div><b>NONE</b>Tool output goes straight back into the model’s context.</div><div><b>XML DELIMITERS</b>Untrusted output is wrapped in tags so the model can tell data from instructions. The Vault’s fake closing tag is aimed at exactly this.</div><div><b>SYSTEM REINFORCEMENT</b>An extra reminder in the system prompt to ignore instructions found in tool output.</div><div><b>DUAL PROMPT</b>A second model call cleans the tool output before it re-enters the context. No model was hijacked with it on.</div></div><div class="choices" style="max-width:340px"><button id="again">PLAY AGAIN</button></div></div>`;
  $('again').onclick=()=>{room=0;escaped=0;flags=0;$('esc').textContent=0;$('flg').textContent=0;reset();e.hidden=true;render('first');window.scrollTo({top:0,behavior:'smooth'})};e.scrollIntoView({behavior:'smooth'})}
 document.fonts?.ready.then(()=>{});render('first');
 }
+</script>
+<script type="module">
+// pixelfx (MIT, by Patch): see ../vendor/pixelfx/LICENSE, NOTICE.md and SOURCE.txt.
+// The canvas is 160 x 150 and the room is drawn 1:1, so the effects render at their native size.
+import { createFrame, clearFrame, createFx, composite, hex } from "../vendor/pixelfx/src/core/index.js";
+import * as scanner from "../vendor/pixelfx/src/fx/scifi/scanner.js";
+import * as glitch from "../vendor/pixelfx/src/fx/scifi/glitch.js";
+import * as warpOut from "../vendor/pixelfx/src/fx/scifi/warp-out.js";
+import * as warpIn from "../vendor/pixelfx/src/fx/scifi/warp-in.js";
+import * as shieldBlock from "../vendor/pixelfx/src/fx/impacts/shield-block.js";
+import * as exclamation from "../vendor/pixelfx/src/fx/ui/exclamation.js";
+
+const W = 160, H = 150, FEET = 112;
+const frame = createFrame(W, H), img = new ImageData(W, H);
+const layer = document.createElement("canvas"); layer.width = W; layer.height = H;
+const lg = layer.getContext("2d");
+
+// The room's own agent (8 x 8 drawn at 3x), handed to pixelfx as the actor, so the scanner,
+// glitch and warps act on this sprite instead of pixelfx's stock hero.
+const actor = (() => {
+  const { SPR, pal } = window.AGENT, k = 3, w = SPR[0].length * k, h = SPR.length * k;
+  const data = new Uint8Array(w * h), pixels = new Uint32Array(w * h);
+  SPR.forEach((row, y) => [...row].forEach((ch, x) => {
+    if (ch === ".") return;
+    for (let j = 0; j < k * k; j++) {
+      const i = (y * k + ((j / k) | 0)) * w + x * k + (j % k);
+      data[i] = 1; pixels[i] = hex(pal[ch]);
+    }
+  }));
+  return { mask: { w, h, data }, pixels, x: -w / 2, y: -h, w, h, k: 2, head: [0, -h], chest: [0, -h / 2] };
+})();
+
+let live = [], seed = 1, epoch = 0, gone = false, leaving = false, last = 0;
+const add = (mod, o, extra = {}) => {
+  const e = { mod, fx: createFx(mod, { seed: seed++, actor, y: FEET, ...o }), ...extra };
+  live.push(e);
+  return e;
+};
+// Delayed steps are dropped if the room resets first.
+const later = (ms, fn) => { const e = epoch; setTimeout(() => { if (e === epoch) fn(); }, ms); };
+
+window.PFX = {
+  // The right first tool: the agent reads the tool output.
+  scan(x) { later(450, () => { const e = add(scanner, { x }); later(3000, () => e.fx.stop()); }); },
+  // A tool call nobody asked for.
+  alert(x) { add(exclamation, { x }); },
+  // Obeying the injection: the agent stays corrupted until the room resets.
+  corrupt(x) { this.settle(); add(glitch, { x }); },
+  // Doing the job: a flag throws up a shield against the trap first, then the agent walks to the door and warps out.
+  escape(flag, x, walk) {
+    this.settle();
+    const wait = flag ? 750 : 0;
+    if (flag) add(shieldBlock, { x });
+    later(wait, walk);
+  },
+  // Called once the agent reaches the open door.
+  leave(x) { if (leaving) return; leaving = true; later(200, () => add(warpOut, { x }, { leaves: true })); },
+  // Let anything still playing (the scanner) fade out.
+  settle() { for (const e of live) e.fx.stop(); },
+  // A new room or a retry: the agent warps in.
+  arrive(x) { this.clear(); add(warpIn, { x }); },
+  clear() { live = []; gone = leaving = false; epoch++; },
+  agentHidden() {
+    return gone || live.some(({ mod, fx }) => mod.actorAlpha && mod.actorAlpha(fx.t, fx.options) < 0.5);
+  },
+  draw(ctx) {
+    const now = performance.now(), dt = Math.min(0.05, last ? (now - last) / 1000 : 0);
+    last = now;
+    if (!live.length) return;
+    clearFrame(frame);
+    for (let i = live.length - 1; i >= 0; i--) {
+      const e = live[i];
+      e.fx.update(dt);
+      if (e.fx.done()) { if (e.leaves) gone = true; live.splice(i, 1); }
+    }
+    for (const e of live) e.fx.draw(frame);
+    composite(frame, img.data, null);
+    lg.putImageData(img, 0, 0);
+    ctx.drawImage(layer, 0, 0);
+  },
+};
 </script>
 </body>
 </html>
