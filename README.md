@@ -17,7 +17,7 @@ Eighteen browser prototypes, each built in a different illustration and animatio
 | [Voxel port twin](voxel-port/) | 3D voxel art | A container terminal digital twin (ai440, maritime) |
 | [Felt office hours](felt-office-hours/) | Felt puppet | AI 410 start-here FAQs, with Kokoro voices |
 | [Clay dim sum](clay-dim-sum/) | Stop motion clay | wok-and-talk's dim sum phrases, as a lit 3D plasticine miniature ([flat first draft](clay-dim-sum/v1/)) |
-| [Pixel Quest](pixel-quest/) | Pixel quest | The Thundering Herd boss and its five question cards (sysdesign-rpg) |
+| [Pixel Quest](pixel-quest/) | Pixel quest | The Thundering Herd boss and its five question cards (sysdesign-rpg), with battle effects from [pixelfx](https://github.com/patch-gg/pixelfx) (MIT, vendored in `pixel-quest/vendor/pixelfx/`) |
 | [Wok & Talk Sunday strip](sunday-toon/) | Sunday toon | The Lanzhou noodle house dialogue, menu and prices (wok-and-talk) |
 | [Rate limiter explainer](clean-vector/) | Clean vector | `api-rate-limiter.json` from how-systems-work, with a live demo token bucket |
 | [Brick Town RiftRetail](brick-town/) | Brick town | RiftRetail's services, seed items, stock and `CheckoutService` flow (rift-retail-microservices) |

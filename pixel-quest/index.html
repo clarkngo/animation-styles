@@ -59,7 +59,7 @@ canvas{display:block;image-rendering:pixelated;image-rendering:crisp-edges;borde
  <details class="about"><summary>About</summary><div class="pop win">
   <p style="margin-top:0">A 16-bit battle against the <b>Thundering Herd</b>, a boss from <a href="https://github.com/clarkngo/sysdesign-rpg">SysDesign RPG</a>. The five question cards, their damage, the boss heal on a miss and the uptime penalty all come from the game's own boss file. Pick the right trade-off and your party strikes. Pick wrong and the herd stampedes your origin.</p>
   <p><b>Bestiary.</b> <span id="best"></span></p>
-  <p style="margin-bottom:0" class="small">Style: Pixel Quest. Everything is drawn in code on a 384 × 216 canvas and scaled up with hard pixel edges. Keys: ↑ ↓ or 1–4 to choose, Enter to confirm.</p>
+  <p style="margin-bottom:0" class="small">Style: Pixel Quest. Everything is drawn in code on a 384 × 216 canvas and scaled up with hard pixel edges. The spell, slash, smite, impact, heal, number and victory effects are from <a href="https://github.com/patch-gg/pixelfx">pixelfx</a> by Patch (MIT), unchanged; the sprites and scene are this page's own. Keys: ↑ ↓ or 1–4 to choose, Enter to confirm.</p>
  </div></details>
 </header>
 <main class="app">
@@ -198,11 +198,12 @@ function draw(t){clock=t;x.setTransform(1,0,0,1,0,0);const sx=shake>0?Math.round
  const n=beastsLeft(),frame=Math.floor(t*8)%2;const charge=herdCharge>0?Math.sin((1-herdCharge)*Math.PI)*170:0;
  for(let i=0;i<n;i++){const col=i%4,row=Math.floor(i/4);const bx=14+col*40+row*18+Math.sin(t*2+i)*2+charge,by=108+row*42+(i%2)*8+((frame+i)%2)*2;spr(i%2?'beast1':'beast0',bx,by,false,flashBoss>0&&Math.floor(flashBoss*20)%2?'#ffffff':null);
   R('rgba(0,0,0,.35)',bx+6,by+22,26,3);if(Math.floor(t*6+i)%3===0)R('rgba(200,190,150,.5)',bx-4,by+20,4,3)}
- if(n===0&&phase==='end'){T('DEFEATED',100,130,'#ffd25e',10,'center')}
+ if(n===0&&phase==='end'&&!window.PFX){T('DEFEATED',100,130,'#ffd25e',10,'center')}
  // party
  HEROES.forEach((hh,i)=>{let px=hh.x,py=hh.y+(Math.floor(t*3+i)%2)*2;R('rgba(0,0,0,.35)',px+4,hh.y+30,24,3);if(actor===i){const k=Math.sin(Math.min(1,actT)*Math.PI);px-=k*40}
   spr(hh.spr,px,py,false,flashParty>0&&Math.floor(flashParty*20)%2?'#ff4060':null)});
  // effects
+ if(window.PFX)PFX.draw(x,lastDt);
  for(let i=FX.length-1;i>=0;i--){const f=FX[i];f.t+=1/60;if(f.t>f.life){FX.splice(i,1);continue}const k=f.t/f.life;
   if(f.kind==='num'){T(f.s,f.x,f.y-k*14,f.col,8,'center')}
   else if(f.kind==='bolt'){const px=lerp(f.x0,f.x1,Math.min(1,k*1.6)),py=lerp(f.y0,f.y1,Math.min(1,k*1.6));for(let j=0;j<7;j++)R(j%2?'#fff':f.col,px-j*5,py+Math.round(Math.sin(j+k*20)*3),4,4);if(k>.6)for(let j=0;j<14;j++){const a=j/14*6.28;R(j%2?'#fff':f.col,f.x1+Math.cos(a)*k*40,f.y1+Math.sin(a)*k*22,3,3)}}
@@ -215,7 +216,7 @@ function draw(t){clock=t;x.setTransform(1,0,0,1,0,0);const sx=shake>0?Math.round
  T('XP '+xp,10,40,'#ffd25e',6);
 }
 const lerp=(a,b,t)=>a+(b-a)*t;
-function loop(now){const t=now/1000,dt=lastT?Math.min(.05,t-lastT):0;lastT=t;if(shake>0)shake=Math.max(0,shake-dt*20);if(flashBoss>0)flashBoss=Math.max(0,flashBoss-dt);if(flashParty>0)flashParty=Math.max(0,flashParty-dt);if(actor>=0){actT+=dt*1.6;if(actT>1){actor=-1;actT=0}}if(herdCharge>0)herdCharge=Math.max(0,herdCharge-dt*1.3);draw(t);requestAnimationFrame(loop)}
+let lastDt=0;function loop(now){const t=now/1000,dt=lastT?Math.min(.05,t-lastT):0;lastT=t;lastDt=dt;if(shake>0)shake=Math.max(0,shake-dt*20);if(flashBoss>0)flashBoss=Math.max(0,flashBoss-dt);if(flashParty>0)flashParty=Math.max(0,flashParty-dt);if(actor>=0){actT+=dt*1.6;if(actT>1){actor=-1;actT=0}}if(herdCharge>0)herdCharge=Math.max(0,herdCharge-dt*1.3);draw(t);requestAnimationFrame(loop)}
 // ---------- battle ----------
 function card(){return BOSS.cards[ci]}
 function render(){const p=$('panel');if(phase==='end'){const won=hp<=0;p.innerHTML=`<div class="threat"><b>${won?'VICTORY':'RETREAT'}</b>${won?'The Thundering Herd is broken up.':'The herd falls back, but it will be back at the next synced expiry.'}</div><p class="scen">Hits ${hist.filter(h=>h).length} of ${hist.length} · XP ${xp} · Uptime ${uptime.toFixed(2)}%</p><p class="scen"><span class="k" style="color:var(--gold)">Weakness:</span> ${BOSS.weakness}. ${BOSS.fieldNotes}</p><div class="row"><span class="small">Boss data from SysDesign RPG, standard difficulty.</span><button class="go" id="again">Fight again ▶</button></div>`;$('again').onclick=reset;$('again').focus();return}
@@ -225,17 +226,84 @@ function render(){const p=$('panel');if(phase==='end'){const won=hp<=0;p.innerHT
  if(phase==='res'){$('nx').onclick=next;$('nx').focus({preventScroll:true});$('panel').scrollTop=$('panel').scrollHeight}}
 function mark(){document.querySelectorAll('.menu button').forEach((b,i)=>b.classList.toggle('cur',i===cur))}
 function choose(i){if(phase!=='ask')return;picked=i;phase='res';const c=card(),ok=c.choices[i].id===c.correct;hist.push(ok);const hi=Math.max(0,HEROES.findIndex(h=>h.cat===c.category));
- if(ok){SFX.ok();actor=hi;actT=0;setTimeout(()=>{FX.push({kind:'bolt',x0:HEROES[hi].x-30,y0:HEROES[hi].y+14,x1:100,y1:136,col:['#b48cff','#a8dcff','#ffd25e'][hi],t:0,life:.7});},250);setTimeout(()=>{hp=Math.max(0,hp-c.dmg);xp+=c.xp;flashBoss=.5;shake=4;SFX.hit();FX.push({kind:'num',s:'-'+c.dmg,x:100,y:100,col:'#fff',t:0,life:1.1})},700)}
- else{SFX.miss();herdCharge=1;setTimeout(()=>{shake=7;flashParty=.6;uptime=Math.max(0,+(uptime-c.uptime).toFixed(2));FX.push({kind:'dust',x:290,y:150,t:0,life:.8});FX.push({kind:'num',s:'-'+c.uptime+'%',x:300,y:84,col:'#ff4060',t:0,life:1.2})},380);setTimeout(()=>{hp=Math.min(100,hp+c.heal);SFX.heal();FX.push({kind:'num',s:'+'+c.heal,x:100,y:100,col:'#7cf07c',t:0,life:1.1})},1100)}
+ if(ok){SFX.ok();actor=hi;actT=0;const kill=hp-c.dmg<=0;
+  setTimeout(()=>{if(window.PFX)PFX.attack(hi);else FX.push({kind:'bolt',x0:HEROES[hi].x-30,y0:HEROES[hi].y+14,x1:100,y1:136,col:['#b48cff','#a8dcff','#ffd25e'][hi],t:0,life:.7})},250);
+  setTimeout(()=>{hp=Math.max(0,hp-c.dmg);xp+=c.xp;flashBoss=.5;shake=kill?8:4;SFX.hit();if(window.PFX)PFX.damage(c.dmg,kill);else FX.push({kind:'num',s:'-'+c.dmg,x:100,y:100,col:'#fff',t:0,life:1.1})},700)}
+ else{SFX.miss();herdCharge=1;setTimeout(()=>{shake=7;flashParty=.6;uptime=Math.max(0,+(uptime-c.uptime).toFixed(2));FX.push({kind:'dust',x:290,y:150,t:0,life:.8});if(window.PFX)PFX.stampede(c.uptime);else FX.push({kind:'num',s:'-'+c.uptime+'%',x:300,y:84,col:'#ff4060',t:0,life:1.2})},380);setTimeout(()=>{hp=Math.min(100,hp+c.heal);SFX.heal();if(window.PFX)PFX.heal(c.heal);else FX.push({kind:'num',s:'+'+c.heal,x:100,y:100,col:'#7cf07c',t:0,life:1.1})},1100)}
  render()}
-function next(){if(hp<=0||ci>=BOSS.cards.length-1){phase='end';if(hp<=0)SFX.win();render();return}ci++;cur=0;picked=null;phase='ask';render()}
-function reset(){ci=0;hp=100;uptime=99.95;xp=0;phase='ask';cur=0;picked=null;hist=[];render()}
+function next(){if(hp<=0||ci>=BOSS.cards.length-1){phase='end';if(hp<=0){SFX.win();if(window.PFX)PFX.victory()}render();return}ci++;cur=0;picked=null;phase='ask';render()}
+function reset(){if(window.PFX)PFX.clear();ci=0;hp=100;uptime=99.95;xp=0;phase='ask';cur=0;picked=null;hist=[];render()}
 addEventListener('keydown',e=>{if(e.target.closest('summary'))return;if(phase==='ask'){const n=card().choices.length;if(e.key==='ArrowDown'||e.key==='ArrowRight'){cur=(cur+1)%n;SFX.move();mark();e.preventDefault()}else if(e.key==='ArrowUp'||e.key==='ArrowLeft'){cur=(cur+n-1)%n;SFX.move();mark();e.preventDefault()}else if(e.key==='Enter'||e.key===' '){choose(cur);e.preventDefault()}else if(/^[1-4]$/.test(e.key)){cur=+e.key-1;choose(cur)}}else if(phase==='res'&&(e.key==='Enter')&&document.activeElement!==$('nx')){next()}});
 // ---------- fit: integer pixel scale where possible ----------
 function fit(){const st=$('stage').getBoundingClientRect();let s=Math.min((st.width-12)/W,(st.height-12)/H);s=s>=2?Math.floor(s*2)/2:s;cv.style.width=W*s+'px';cv.style.height=H*s+'px';$('panel').style.setProperty('--w',Math.max(W*s,Math.min(st.width,720))+'px')}
 new ResizeObserver(fit).observe($('stage'));
 fetch(BOSS_URL).then(r=>r.json()).then(d=>{BOSS=d;$('best').textContent=`${d.name} (${d.threatType}). ${d.blurb} Habitat: ${d.habitat}. Weakness: ${d.weakness}.`;document.fonts.ready.then(()=>{render();fit();requestAnimationFrame(loop)})});
 window.__pq={choose,next,get state(){return {ci,hp,uptime,xp,phase}}};
+</script>
+<script type="module">
+// pixelfx (MIT, by Patch): see vendor/pixelfx/LICENSE, NOTICE.md and SOURCE.txt.
+import { createFrame, clearFrame, createFx, composite } from "./vendor/pixelfx/src/core/index.js";
+import * as manaBurst from "./vendor/pixelfx/src/fx/arcane/mana-burst.js";
+import * as swordSlash from "./vendor/pixelfx/src/fx/melee/sword-slash.js";
+import * as smite from "./vendor/pixelfx/src/fx/holy/smite.js";
+import * as critHit from "./vendor/pixelfx/src/fx/impacts/crit-hit.js";
+import * as bluntHit from "./vendor/pixelfx/src/fx/impacts/blunt-hit.js";
+import * as critNumber from "./vendor/pixelfx/src/fx/ui/crit-number.js";
+import * as damageNumber from "./vendor/pixelfx/src/fx/ui/damage-number.js";
+import * as healAoe from "./vendor/pixelfx/src/fx/holy/heal-aoe.js";
+import * as questComplete from "./vendor/pixelfx/src/fx/ui/quest-complete.js";
+import * as confetti from "./vendor/pixelfx/src/fx/ui/confetti.js";
+
+const W = 384, H = 216, HERD = { x: 92, y: 150 };
+const frame = createFrame(W, H), img = new ImageData(W, H);
+const layer = document.createElement("canvas"); layer.width = W; layer.height = H;
+const lg = layer.getContext("2d");
+const live = [];
+let seed = 1;
+const add = (mod, o) => { live.push(createFx(mod, { seed: seed++, ...o })); };
+const GREEN = ["#06200c", "#0c3a16", "#16602a", "#24903e", "#3cc25a", "#7cf07c", "#c8ffc8", "#ffffff"];
+
+window.PFX = {
+  // Each hero's strike lands on the herd: the mage's spell, the knight's slash, the cleric's smite.
+  attack(hero) {
+    if (hero === 0) add(manaBurst, { x: HERD.x, y: HERD.y - 8 });
+    else if (hero === 1) add(swordSlash, { x: HERD.x + 70, y: HERD.y + 6, flip: true, radius: 48 });
+    else add(smite, { x: HERD.x, y: HERD.y + 10 });
+  },
+  damage(n, kill) {
+    if (kill) {
+      add(critHit, { x: HERD.x + 20, y: HERD.y - 4, flip: true });
+      add(critNumber, { x: HERD.x, y: HERD.y - 46, text: n + "!" });
+    } else add(damageNumber, { x: HERD.x, y: HERD.y - 44, text: "-" + n });
+  },
+  // A wrong call: the herd hits the origin and uptime drops.
+  stampede(pct) {
+    add(bluntHit, { x: 334, y: 92 });
+    add(damageNumber, { x: 246, y: 104, text: "-" + pct + "%" });
+  },
+  heal(n) {
+    add(healAoe, { x: HERD.x, y: HERD.y + 12 });
+    add(damageNumber, { x: HERD.x, y: HERD.y - 44, text: "+" + n, palette: GREEN });
+  },
+  victory() {
+    add(confetti, { x: W / 2, y: 196 });
+    setTimeout(() => add(questComplete, { x: 150, y: 110, text: "HERD BROKEN" }), 500);
+  },
+  clear() { live.length = 0; },
+  get count() { return live.length; },
+  draw(ctx, dt) {
+    if (!live.length) return;
+    clearFrame(frame);
+    for (let i = live.length - 1; i >= 0; i--) {
+      live[i].update(dt);
+      if (live[i].done()) live.splice(i, 1);
+    }
+    for (const f of live) f.draw(frame);
+    composite(frame, img.data, null);
+    lg.putImageData(img, 0, 0);
+    ctx.drawImage(layer, 0, 0);
+  },
+};
 </script>
 </body>
 </html>
