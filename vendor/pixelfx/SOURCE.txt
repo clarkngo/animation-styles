@@ -9,7 +9,8 @@ category _lib.js) used by pixel-quest/, escape-room/, pixel-cauldron/ and pixel-
                moves/lightning-call, moves/meteor-call, lightning/chain-lightning, lightning/zap-hit, holy/heal,
                holy/heal-aoe, holy/divine-shield, holy/resurrection, impacts/shield-block, impacts/crit-hit,
                ui/damage-number, ui/crit-number, ui/quest-complete, ui/level-up, ui/confetti, pickups/chest-open,
-               spawn/shatter-death, critters/jellyfish, critters/wisp, critters/ghost, projectiles/magic-missile,
+               spawn/shatter-death, critters/jellyfish, critters/wisp, critters/ghost, critters/slime,
+               critters/eyeball, critters/flying-skull, projectiles/magic-missile,
                shadow/curse, water/wave-crash, water/geyser, status/poisoned, status/burning, status/sleep,
                weather/aurora, fire/brazier, and the effects the moves are built from (melee/double-slash,
                fire/meteor, lightning/lightning-strike, arcane/magic-circle-cast)

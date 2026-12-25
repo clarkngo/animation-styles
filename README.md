@@ -25,7 +25,7 @@ Twenty browser prototypes, each built in a different illustration and animation 
 | [Low-poly Leavenworth](polygon-pop/) | Polygon pop | A prototype for the planned Leavenworth page (little-landmarks) |
 | [Pass · Set · Attack](feature-3d/) | Feature 3D | The built-in demo play from volley-tactics, keyframes unchanged |
 | [Cauldron Control · Mirror, mirror](pixel-cauldron/) | Candlelit pixel | Round 3 of cauldron-control (same heat model, thresholds and scoring) as a night-shift alchemy lab, with torches, fire, bubbles, steam and quench from [PVFX Foundry](https://nerijs.itch.io/pvfx-foundry) and rain, splash, blowup and toast from [pixelfx](https://github.com/patch-gg/pixelfx) |
-| [Tidelight Vigil](pixel-vigil/) | Pixel JRPG | An original turn-based battle, not from a project: three heroes built on pixelfx's posable skeleton, every move a pixelfx act (wind-up, freeze on contact, shake), critter enemies that shatter into their own pixels, statuses, Starfall, a hand-drawn angler boss, plus [PVFX Foundry](https://nerijs.itch.io/pvfx-foundry) reticles, warnings and cast flashes |
+| [Tidelight Vigil](pixel-vigil/) | Pixel JRPG | An original turn-based battle, not from a project: three heroes built on pixelfx's posable skeleton, every move a pixelfx act (wind-up, freeze on contact, shake), two waves of critter enemies that shatter into their own pixels, statuses, Starfall, a hand-drawn angler boss, plus [PVFX Foundry](https://nerijs.itch.io/pvfx-foundry) reticles, warnings and cast flashes |
 
 ## Run locally
 
@@ -45,7 +45,7 @@ The paintings in `lithoi-opening/art/` come from *The Last Lithoi* project and a
 
 ## pixelfx
 
-Pixel Quest, the escape room, the Cauldron Control lab and Tidelight Vigil use effects from [pixelfx](https://github.com/patch-gg/pixelfx) by Patch (MIT). The core and the 49 effect modules they use (including the ones the bigger moves are built from) are copied unchanged into `vendor/pixelfx/`, pinned to one upstream commit; see its LICENSE, NOTICE.md and SOURCE.txt.
+Pixel Quest, the escape room, the Cauldron Control lab and Tidelight Vigil use effects from [pixelfx](https://github.com/patch-gg/pixelfx) by Patch (MIT). The core and the 52 effect modules they use (including the ones the bigger moves are built from) are copied unchanged into `vendor/pixelfx/`, pinned to one upstream commit; see its LICENSE, NOTICE.md and SOURCE.txt.
 
 ## PVFX Foundry
 

@@ -110,6 +110,9 @@ import * as shatterDeath from "../vendor/pixelfx/src/fx/spawn/shatter-death.js";
 import * as jellyfish from "../vendor/pixelfx/src/fx/critters/jellyfish.js";
 import * as wisp from "../vendor/pixelfx/src/fx/critters/wisp.js";
 import * as ghost from "../vendor/pixelfx/src/fx/critters/ghost.js";
+import * as slime from "../vendor/pixelfx/src/fx/critters/slime.js";
+import * as eyeball from "../vendor/pixelfx/src/fx/critters/eyeball.js";
+import * as flyingSkull from "../vendor/pixelfx/src/fx/critters/flying-skull.js";
 import * as magicMissile from "../vendor/pixelfx/src/fx/projectiles/magic-missile.js";
 import * as curse from "../vendor/pixelfx/src/fx/shadow/curse.js";
 import * as waveCrash from "../vendor/pixelfx/src/fx/water/wave-crash.js";
@@ -180,7 +183,18 @@ const KINDS = {
   jelly: { name: "Lantern Jelly", mod: jellyfish, hp: 70, dy: -64, top: -52, hit: -30, act: "sting" },
   wisp: { name: "Drowned Wisp", mod: wisp, hp: 58, dy: 0, top: -58, hit: -40, act: "foxfire" },
   ghost: { name: "Bell Ghost", mod: ghost, hp: 84, dy: 0, top: -50, hit: -24, act: "toll", holy: true },
+  // the second wave: what the tide drags up from deeper down
+  ooze: { name: "Brine Ooze", mod: slime, hp: 96, dy: 0, top: -34, hit: -14, act: "slam",
+    opts: { palette: ["#03101a", "#06263a", "#0b4a62", "#13788a", "#2cb0b0", "#86e6d6", "#e6fff8"] } },
+  eye: { name: "Tide Watcher", mod: eyeball, hp: 78, dy: 0, top: -72, hit: -52, act: "gaze",
+    opts: { iris: ["#04121e", "#0b3a5a", "#1a7aa8", "#5ac8f0", "#d8f6ff"], hover: 40 } },
+  skull: { name: "Wreck Skull", mod: flyingSkull, hp: 74, dy: 0, top: -70, hit: -46, act: "dive", holy: true,
+    opts: { palette: ["#06121e", "#0a2a3e", "#0f4a62", "#178a9a", "#2cc4c0", "#6cf0dc", "#b8fff0", "#e8fffb", "#ffffff"], hover: 34 } },
 };
+const WAVES = [
+  { kinds: ["jelly", "wisp", "ghost"], banner: "Drowned spirits drift up from the tide!", log: "The vigil begins. Three drowned spirits rise toward the shrine lantern." },
+  { kinds: ["ooze", "eye", "skull"], banner: "The tide brings worse things", log: "The sea pulls back, then surges. Something heavier comes ashore." },
+];
 const SLOTS = [132, 86, 40]; // chain lightning's three marks, 58 / 104 / 150 px from the caster
 
 // The Deep Lantern: an angler that rises behind the shrine, drawn here in its own frame like the critters
@@ -284,18 +298,18 @@ function drawBoss(F, t, mouth, pulse = 0) {
 }
 
 /* ======================= state ======================= */
-let heroes = [], enemies = [], boss = null, unity = 0, phase = "title", turnOf = null, round = 0;
+let heroes = [], enemies = [], boss = null, unity = 0, phase = "title", turnOf = null, round = 0, wave = 0;
 function fresh() {
   heroes = HEROES0.map((h0) => ({ ...h0, hp: h0.mhp, mp: h0.mmp, px: h0.hx, py: h0.hy, flip: true, act: null, pose: null, hurtT: 0, flashT: 0, guard: false, aegis: 0, poison: 0, burn: 0, asleep: 0, fx: {}, down: false, walk: null }));
   heroes.forEach((h) => (h.actor = actorOf(h)));
-  enemies = [["jelly", 0], ["wisp", 1], ["ghost", 2]].map(([k, i]) => spirit(k, i));
-  boss = null; unity = 0; round = 0; doused = false;
+  enemies = WAVES[0].kinds.map((k, i) => spirit(k, i));
+  boss = null; unity = 0; round = 0; doused = false; wave = 0;
   world.length = 0; L.front.clear(); L.back.clear();
 }
 function spirit(kind, slot) {
   const K = KINDS[kind], [w, h] = K.mod.meta.size, [ox, oy] = K.mod.meta.origin;
   return { kind, ...K, slot, x: SLOTS[slot], y: FLOOR, mhp: K.hp, alive: true, shown: true, frame: createFrame(w, h), ox, oy,
-    fx: createFx(K.mod, { x: ox, y: oy, seed: seed() }), flashT: 0, tint: 0, tintK: 0, kx: 0, lunge: 0 };
+    fx: createFx(K.mod, { x: ox, y: oy, seed: seed(), ...(K.opts ?? {}) }), flashT: 0, tint: 0, tintK: 0, kx: 0, lunge: 0 };
 }
 
 /* ======================= drawing a hero ======================= */
@@ -721,9 +735,32 @@ async function enemyTurn(e) {
     const fx = add(curse, { x: h.px, y: h.py, flip: true, actor: h.actor });
     await sleep(0.6); hurtHero(h, Math.round(rnd(15, 19)));
     await until(() => fx.t > 1.6);
+  } else if (e.act === "slam") {
+    banner("Brine Slam"); log(`${e.name} hurls itself at ${h.name}.`);
+    await lungeAt(e, h.px - e.x - 22, 0.42);
+    add(critHit, { x: h.px + 4, y: h.py - 6, flip: true, palette: ["#03101a", "#0b4a62", "#13788a", "#2cb0b0", "#86e6d6", "#e6fff8", "#ffffff"] });
+    hurtHero(h, Math.round(rnd(15, 20)));
+    shakeT = calm ? 0 : 0.3;
+    await sleep(0.7);
+  } else if (e.act === "gaze") {
+    banner("Undertow Gaze"); log(`${e.name} fixes its eye on ${h.name}.`);
+    L.front.play("reticle", h.px - 4, h.py - 22);
+    await sleep(0.55);
+    add(zapHit, { x: h.px - 4, y: h.py - 22, flip: true, palette: ["#04121e", "#0b3a5a", "#1a7aa8", "#5ac8f0", "#a8e8ff", "#d8f6ff", "#ffffff", "#ffffff"] });
+    hurtHero(h, Math.round(rnd(9, 12)));
+    if (!h.down) { const mp = Math.min(h.mp, Math.round(rnd(5, 8))); h.mp -= mp; if (mp) { number(h.px - 4, h.py - 52, `-${mp} MP`, "mp"); log(`${h.name} loses ${mp} MP.`); } }
+    if (!h.down && Math.random() < 0.3 && !h.asleep) { h.asleep = 1; setStatus(h, "sleep"); log(`${h.name} falls asleep.`); }
+    hud(); await sleep(0.7);
+  } else if (e.act === "dive") {
+    banner("Wreck Dive"); log(`${e.name} dives at ${h.name}, trailing ghost-fire.`);
+    await lungeAt(e, h.px - e.x - 16, 0.4);
+    add(critHit, { x: h.px + 4, y: h.py - 10, flip: true });
+    hurtHero(h, Math.round(rnd(13, 17)));
+    if (!h.down && Math.random() < 0.5 && !h.burn) { h.burn = 2; setStatus(h, "burn"); log(`${h.name} is burning.`); hud(); }
+    await sleep(0.6);
   } else await bossTurn(e);
 }
-async function lungeAt(e, d) { const t0 = clock; await until(() => { const u = Math.min(1, (clock - t0) / 0.32); e.lunge = Math.sin(u * Math.PI) * d; return u >= 1; }); e.lunge = 0; }
+async function lungeAt(e, d, dur = 0.32) { const t0 = clock; await until(() => { const u = Math.min(1, (clock - t0) / dur); e.lunge = Math.sin(u * Math.PI) * d; return u >= 1; }); e.lunge = 0; }
 async function bossTurn(e) {
   const moves = ["tide", "lure", "bite", "bite"];
   const m = pick(moves);
@@ -754,13 +791,39 @@ async function bossTurn(e) {
     await sleep(0.4);
   }
 }
+async function nextWave() {
+  await sleep(0.7);
+  wave++;
+  const W = WAVES[wave];
+  banner(W.banner, 2.2); log(W.log);
+  add(waveCrash, { x: 70, y: 150, seed: 7 }, "back");
+  shakeT = calm ? 0 : 0.6;
+  await sleep(0.5);
+  if (!doused) { doused = true; L.front.play("poof", BRZ[0][0], BRZ[0][1] - 14); log("The wave puts out the west brazier."); }
+  // a breather between waves, as the shrine light steadies
+  for (const h of living()) { const mp = Math.min(h.mmp - h.mp, 8); h.mp += mp; if (mp) number(h.px - 4, h.py - 40, `+${mp} MP`, "mp"); }
+  log("The shrine light steadies: everyone standing recovers some MP.");
+  hud();
+  await sleep(0.5);
+  enemies = W.kinds.map((k, i) => spirit(k, i));
+  for (const e of enemies) e.lunge = -(e.x + 70);
+  const t0 = clock;
+  await until(() => {
+    const u = Math.min(1, (clock - t0) / 1.2);
+    enemies.forEach((e, i) => { const v = Math.max(0, Math.min(1, u * 1.4 - i * 0.2)), k = 1 - (1 - v) ** 3; e.lunge = -(e.x + 70) * (1 - k); });
+    return u >= 1;
+  });
+  for (const e of enemies) { e.lunge = 0; L.front.play("poof", e.x, e.y - 6); }
+  await sleep(0.8);
+  hud();
+}
 async function bossRises() {
   await sleep(0.6);
   banner("The Deep Lantern", 2.4); log("The sea heaves. The Deep Lantern rises.");
   add(geyser, { x: 64, y: 122, seed: 4 }, "back");
   shakeT = calm ? 0 : 1.6;
   await sleep(0.7);
-  doused = true; L.front.play("poof", BRZ[0][0], BRZ[0][1] - 14);
+  if (!doused) { doused = true; L.front.play("poof", BRZ[0][0], BRZ[0][1] - 14); }
   boss = { boss: true, kind: "boss", name: "Deep Lantern", hp: 460, mhp: 460, alive: true, shown: true, frame: createFrame(BOSS.w, BOSS.h), ox: BOSS.ox, oy: BOSS.oy,
     x: 58, y: 152, dy: 0, rise: 90, top: -84, hit: -50, act: "boss", flashT: 0, tint: 0, tintK: 0, kx: 0, lunge: 0, mouth: 0, holy: true };
   const t0 = clock;
@@ -784,8 +847,8 @@ async function tickStatuses() {
 function over() { if (!living().length) return "lose"; if (boss && !boss.alive) return "win"; return null; }
 async function battle() {
   phase = "battle";
-  banner("Drowned spirits drift up from the tide!", 2.2);
-  log("The vigil begins. Three drowned spirits rise toward the shrine lantern.");
+  banner(WAVES[0].banner, 2.2);
+  log(WAVES[0].log);
   for (const e of enemies) L.front.play("poof", e.x, e.y - 6);
   await sleep(1.6);
   for (;;) {
@@ -797,7 +860,7 @@ async function battle() {
       const cmd = await command(h);
       menu(`<p class="who">${h.name.toUpperCase()}</p>`);
       await heroTurn(h, cmd);
-      if (!boss && !enemies.some((e) => e.alive)) await bossRises();
+      if (!boss && !enemies.some((e) => e.alive)) await (wave < WAVES.length - 1 ? nextWave() : bossRises());
       if (over()) break;
     }
     turnOf = null; hud();
