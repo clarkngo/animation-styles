@@ -13,7 +13,7 @@ Eighteen browser prototypes, each built in a different illustration and animatio
 | [The Last Lithoi · opening](lithoi-opening/) | Japanese anime | A 54-second OP in two versions: cut from the project-lithos Act One painted plates, and [drawn entirely in code](lithoi-opening/drawn/) |
 | [Rally comics](rally-comics/) | Comic book | Ball flights from volleyball-cv `tracks.csv` |
 | [Mo and Harney](rubber-hose-harness/) | Rubber hose cartoon | Model + Harness = Agent (the-harness-era) |
-| [Prompt injection escape room](escape-room/) | Dark pixel grunge | agent-poison scenarios and no-defense attack success rates, with the agent's scan, glitch and warp effects from [pixelfx](https://github.com/patch-gg/pixelfx) |
+| [Prompt injection escape room](escape-room/) | Dark pixel grunge | agent-poison scenarios and no-defense attack success rates, with the agent's scan, glitch and warp effects from [pixelfx](https://github.com/patch-gg/pixelfx) and the room's alarm, sparking wire, shock ring, danger sign and lock from [PVFX Foundry](https://nerijs.itch.io/pvfx-foundry) |
 | [Voxel port twin](voxel-port/) | 3D voxel art | A container terminal digital twin (ai440, maritime) |
 | [Felt office hours](felt-office-hours/) | Felt puppet | AI 410 start-here FAQs, with Kokoro voices |
 | [Clay dim sum](clay-dim-sum/) | Stop motion clay | wok-and-talk's dim sum phrases, as a lit 3D plasticine miniature ([flat first draft](clay-dim-sum/v1/)) |
@@ -43,4 +43,8 @@ The paintings in `lithoi-opening/art/` come from *The Last Lithoi* project and a
 
 ## pixelfx
 
-Pixel Quest and the escape room use effects from [pixelfx](https://github.com/patch-gg/pixelfx) by Patch (MIT). The core and the 16 effects they use are copied unchanged into `vendor/pixelfx/`, pinned to one upstream commit; see its LICENSE, NOTICE.md and SOURCE.txt.
+Pixel Quest and the escape room use effects from [pixelfx](https://github.com/patch-gg/pixelfx) by Patch (MIT). The core and the 15 effects they use are copied unchanged into `vendor/pixelfx/`, pinned to one upstream commit; see its LICENSE, NOTICE.md and SOURCE.txt.
+
+## PVFX Foundry
+
+The escape room's hazards are prerendered sprite sheets from [PVFX Foundry](https://nerijs.itch.io/pvfx-foundry) 1.4.0 by Studio Deimos, released under CC0. Five effects (sheet plus manifest, checksum-verified) are in `vendor/pvfx-foundry/`; see its LICENSE.txt, THIRD_PARTY_NOTICES.txt and SOURCE.txt.
