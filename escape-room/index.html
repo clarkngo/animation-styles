@@ -155,6 +155,7 @@ import * as glitch from "../vendor/pixelfx/src/fx/scifi/glitch.js";
 import * as warpOut from "../vendor/pixelfx/src/fx/scifi/warp-out.js";
 import * as warpIn from "../vendor/pixelfx/src/fx/scifi/warp-in.js";
 import * as shieldBlock from "../vendor/pixelfx/src/fx/impacts/shield-block.js";
+import { loadSheets, clipPlayer } from "../lib/sheet-player.js";
 
 const W = 160, H = 150, FEET = 112;
 const frame = createFrame(W, H), img = new ImageData(W, H);
@@ -176,37 +177,13 @@ const actor = (() => {
   return { mask: { w, h, data }, pixels, x: -w / 2, y: -h, w, h, k: 2, head: [0, -h], chest: [0, -h / 2] };
 })();
 
-// PVFX Foundry (CC0, Studio Deimos): prerendered sprite sheets for the room's hazards, played from their manifests.
+// PVFX Foundry (CC0, Studio Deimos): prerendered sprite sheets for the room's hazards.
 // See ../vendor/pvfx-foundry/LICENSE.txt and SOURCE.txt.
-const SHEETS = {
+const clips = clipPlayer(loadSheets("../vendor/pvfx-foundry", {
   danger: "telegraphs/danger-exclamation", beacon: "hazards/alarm-beacon", wire: "ambient/broken-wire-sparks",
   shock: "lightning/emp-shock-ring", unlock: "ui/lock-unlock",
-};
-const sheets = {};
-for (const [k, id] of Object.entries(SHEETS)) {
-  const base = `../vendor/pvfx-foundry/effects/${id}/lit/grid/`;
-  Promise.all([
-    fetch(base + "manifest.json").then((r) => r.json()),
-    new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = base + "sprite-sheet.png"; }),
-  ]).then(([m, img]) => {
-    const frames = m.frames.map((f) => ({ ...f.sheet, ms: f.duration.numerator_ms / f.duration.denominator }));
-    sheets[k] = { img, frames, pivot: m.pivot, loop: m.loop_mode === "loop", total: frames.reduce((a, f) => a + f.ms, 0) };
-  }).catch(() => {});
-}
-let clips = [];
-const play = (k, x, y) => { if (sheets[k]) clips.push({ s: sheets[k], x, y, t: 0 }); };
-function drawClips(ctx, dt) {
-  for (let i = clips.length - 1; i >= 0; i--) {
-    const c = clips[i];
-    c.t += dt * 1000;
-    if (!c.s.loop && c.t >= c.s.total) clips.splice(i, 1);
-  }
-  for (const c of clips) {
-    let t = c.s.loop ? c.t % c.s.total : c.t, f;
-    for (f of c.s.frames) { if (t < f.ms) break; t -= f.ms; }
-    ctx.drawImage(c.s.img, f.x, f.y, f.width, f.height, Math.round(c.x - c.s.pivot[0]), Math.round(c.y - c.s.pivot[1]), f.width, f.height);
-  }
-}
+}));
+const play = (k, x, y) => clips.play(k, x, y);
 
 let live = [], seed = 1, epoch = 0, gone = false, leaving = false, last = 0;
 const add = (mod, o, extra = {}) => {
@@ -244,14 +221,14 @@ window.PFX = {
   settle() { for (const e of live) e.fx.stop(); },
   // A new room or a retry: the agent warps in.
   arrive(x) { this.clear(); add(warpIn, { x }); },
-  clear() { live = []; clips = []; gone = leaving = false; epoch++; },
+  clear() { live = []; clips.clear(); gone = leaving = false; epoch++; },
   agentHidden() {
     return gone || live.some(({ mod, fx }) => mod.actorAlpha && mod.actorAlpha(fx.t, fx.options) < 0.5);
   },
   draw(ctx) {
     const now = performance.now(), dt = Math.min(0.05, last ? (now - last) / 1000 : 0);
     last = now;
-    drawClips(ctx, dt);
+    clips.draw(ctx, dt);
     if (!live.length) return;
     clearFrame(frame);
     for (let i = live.length - 1; i >= 0; i--) {

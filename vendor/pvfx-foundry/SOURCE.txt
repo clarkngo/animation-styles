@@ -1,6 +1,8 @@
 PVFX Foundry 1.4.0 by Studio Deimos (nerijs), https://nerijs.itch.io/pvfx-foundry
 Sprite sheets and manifests are CC0 1.0 (see LICENSE.txt for exactly which files that covers).
 Copied unchanged (SHA-256 checked against the pack's CHECKSUMS.sha256), "lit" tier, grid layout only:
-  telegraphs/danger-exclamation, hazards/alarm-beacon, ambient/broken-wire-sparks,
-  lightning/emp-shock-ring, ui/lock-unlock
-Used by escape-room/. The pack's recipe files and importer scripts are not included.
+  escape-room: telegraphs/danger-exclamation, hazards/alarm-beacon, ambient/broken-wire-sparks,
+               lightning/emp-shock-ring, ui/lock-unlock
+  pixel-quest: arcane/arcane-cast, melee/weapon-charge-glint, holy/holy-cast, impacts/death-poof,
+               smoke/dust-puff, telegraphs/boss-roar-wave
+They are played by lib/sheet-player.js. The pack's recipe files and importer scripts are not included.

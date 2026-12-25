@@ -17,7 +17,7 @@ Eighteen browser prototypes, each built in a different illustration and animatio
 | [Voxel port twin](voxel-port/) | 3D voxel art | A container terminal digital twin (ai440, maritime) |
 | [Felt office hours](felt-office-hours/) | Felt puppet | AI 410 start-here FAQs, with Kokoro voices |
 | [Clay dim sum](clay-dim-sum/) | Stop motion clay | wok-and-talk's dim sum phrases, as a lit 3D plasticine miniature ([flat first draft](clay-dim-sum/v1/)) |
-| [Pixel Quest](pixel-quest/) | Pixel quest | The Thundering Herd boss and its five question cards (sysdesign-rpg), with battle effects from [pixelfx](https://github.com/patch-gg/pixelfx) (MIT) |
+| [Pixel Quest](pixel-quest/) | Pixel quest | The Thundering Herd boss and its five question cards (sysdesign-rpg), with battle effects from [pixelfx](https://github.com/patch-gg/pixelfx) (MIT) and wind-ups, falling beasts, the roar and dust from [PVFX Foundry](https://nerijs.itch.io/pvfx-foundry) (CC0) |
 | [Wok & Talk Sunday strip](sunday-toon/) | Sunday toon | The Lanzhou noodle house dialogue, menu and prices (wok-and-talk) |
 | [Rate limiter explainer](clean-vector/) | Clean vector | `api-rate-limiter.json` from how-systems-work, with a live demo token bucket |
 | [Brick Town RiftRetail](brick-town/) | Brick town | RiftRetail's services, seed items, stock and `CheckoutService` flow (rift-retail-microservices) |
@@ -47,4 +47,4 @@ Pixel Quest and the escape room use effects from [pixelfx](https://github.com/pa
 
 ## PVFX Foundry
 
-The escape room's hazards are prerendered sprite sheets from [PVFX Foundry](https://nerijs.itch.io/pvfx-foundry) 1.4.0 by Studio Deimos, released under CC0. Five effects (sheet plus manifest, checksum-verified) are in `vendor/pvfx-foundry/`; see its LICENSE.txt, THIRD_PARTY_NOTICES.txt and SOURCE.txt.
+The escape room's hazards and Pixel Quest's wind-ups, falling beasts, roar and dust are prerendered sprite sheets from [PVFX Foundry](https://nerijs.itch.io/pvfx-foundry) 1.4.0 by Studio Deimos, released under CC0. Eleven effects (sheet plus manifest, checksum-verified) are in `vendor/pvfx-foundry/`; see its LICENSE.txt, THIRD_PARTY_NOTICES.txt and SOURCE.txt. Both pages play them with `lib/sheet-player.js`.

@@ -59,7 +59,7 @@ canvas{display:block;image-rendering:pixelated;image-rendering:crisp-edges;borde
  <details class="about"><summary>About</summary><div class="pop win">
   <p style="margin-top:0">A 16-bit battle against the <b>Thundering Herd</b>, a boss from <a href="https://github.com/clarkngo/sysdesign-rpg">SysDesign RPG</a>. The five question cards, their damage, the boss heal on a miss and the uptime penalty all come from the game's own boss file. Pick the right trade-off and your party strikes. Pick wrong and the herd stampedes your origin.</p>
   <p><b>Bestiary.</b> <span id="best"></span></p>
-  <p style="margin-bottom:0" class="small">Style: Pixel Quest. Everything is drawn in code on a 384 × 216 canvas and scaled up with hard pixel edges. The spell, slash, smite, impact, heal, number and victory effects are from <a href="https://github.com/patch-gg/pixelfx">pixelfx</a> by Patch (MIT), unchanged; the sprites and scene are this page's own. Keys: ↑ ↓ or 1–4 to choose, Enter to confirm.</p>
+  <p style="margin-bottom:0" class="small">Style: Pixel Quest. Everything is drawn in code on a 384 × 216 canvas and scaled up with hard pixel edges. The spell, slash, smite, impact, heal, number and victory effects are from <a href="https://github.com/patch-gg/pixelfx">pixelfx</a> by Patch (MIT); the wind-ups, falling beasts, roar and dust are sprite sheets from <a href="https://nerijs.itch.io/pvfx-foundry">PVFX Foundry</a> by Studio Deimos (CC0). Both unchanged; the sprites and scene are this page's own. Keys: ↑ ↓ or 1–4 to choose, Enter to confirm.</p>
  </div></details>
 </header>
 <main class="app">
@@ -226,10 +226,10 @@ function render(){const p=$('panel');if(phase==='end'){const won=hp<=0;p.innerHT
  if(phase==='res'){$('nx').onclick=next;$('nx').focus({preventScroll:true});$('panel').scrollTop=$('panel').scrollHeight}}
 function mark(){document.querySelectorAll('.menu button').forEach((b,i)=>b.classList.toggle('cur',i===cur))}
 function choose(i){if(phase!=='ask')return;picked=i;phase='res';const c=card(),ok=c.choices[i].id===c.correct;hist.push(ok);const hi=Math.max(0,HEROES.findIndex(h=>h.cat===c.category));
- if(ok){SFX.ok();actor=hi;actT=0;const kill=hp-c.dmg<=0;
+ if(ok){SFX.ok();actor=hi;actT=0;const kill=hp-c.dmg<=0;if(window.PFX)PFX.cast(hi);
   setTimeout(()=>{if(window.PFX)PFX.attack(hi);else FX.push({kind:'bolt',x0:HEROES[hi].x-30,y0:HEROES[hi].y+14,x1:100,y1:136,col:['#b48cff','#a8dcff','#ffd25e'][hi],t:0,life:.7})},250);
-  setTimeout(()=>{hp=Math.max(0,hp-c.dmg);xp+=c.xp;flashBoss=.5;shake=kill?8:4;SFX.hit();if(window.PFX)PFX.damage(c.dmg,kill);else FX.push({kind:'num',s:'-'+c.dmg,x:100,y:100,col:'#fff',t:0,life:1.1})},700)}
- else{SFX.miss();herdCharge=1;setTimeout(()=>{shake=7;flashParty=.6;uptime=Math.max(0,+(uptime-c.uptime).toFixed(2));FX.push({kind:'dust',x:290,y:150,t:0,life:.8});if(window.PFX)PFX.stampede(c.uptime);else FX.push({kind:'num',s:'-'+c.uptime+'%',x:300,y:84,col:'#ff4060',t:0,life:1.2})},380);setTimeout(()=>{hp=Math.min(100,hp+c.heal);SFX.heal();if(window.PFX)PFX.heal(c.heal);else FX.push({kind:'num',s:'+'+c.heal,x:100,y:100,col:'#7cf07c',t:0,life:1.1})},1100)}
+  setTimeout(()=>{const n0=beastsLeft();hp=Math.max(0,hp-c.dmg);if(window.PFX)PFX.fall(n0,beastsLeft());xp+=c.xp;flashBoss=.5;shake=kill?8:4;SFX.hit();if(window.PFX)PFX.damage(c.dmg,kill);else FX.push({kind:'num',s:'-'+c.dmg,x:100,y:100,col:'#fff',t:0,life:1.1})},700)}
+ else{SFX.miss();herdCharge=1;if(window.PFX)PFX.roar();setTimeout(()=>{shake=7;flashParty=.6;uptime=Math.max(0,+(uptime-c.uptime).toFixed(2));if(!window.PFX)FX.push({kind:'dust',x:290,y:150,t:0,life:.8});if(window.PFX)PFX.stampede(c.uptime);else FX.push({kind:'num',s:'-'+c.uptime+'%',x:300,y:84,col:'#ff4060',t:0,life:1.2})},380);setTimeout(()=>{hp=Math.min(100,hp+c.heal);SFX.heal();if(window.PFX)PFX.heal(c.heal);else FX.push({kind:'num',s:'+'+c.heal,x:100,y:100,col:'#7cf07c',t:0,life:1.1})},1100)}
  render()}
 function next(){if(hp<=0||ci>=BOSS.cards.length-1){phase='end';if(hp<=0){SFX.win();if(window.PFX)PFX.victory()}render();return}ci++;cur=0;picked=null;phase='ask';render()}
 function reset(){if(window.PFX)PFX.clear();ci=0;hp=100;uptime=99.95;xp=0;phase='ask';cur=0;picked=null;hist=[];render()}
@@ -253,6 +253,7 @@ import * as damageNumber from "../vendor/pixelfx/src/fx/ui/damage-number.js";
 import * as healAoe from "../vendor/pixelfx/src/fx/holy/heal-aoe.js";
 import * as questComplete from "../vendor/pixelfx/src/fx/ui/quest-complete.js";
 import * as confetti from "../vendor/pixelfx/src/fx/ui/confetti.js";
+import { loadSheets, clipPlayer } from "../lib/sheet-player.js";
 
 // The sprites are drawn at 2x, so the effects render into a half-size frame that is scaled up 2x:
 // one effect pixel is the same size as one sprite pixel. Positions below are in frame pixels.
@@ -263,6 +264,13 @@ const lg = layer.getContext("2d");
 const live = [];
 let seed = 1;
 const add = (mod, o) => { live.push(createFx(mod, { seed: seed++, ...o })); };
+// PVFX Foundry (CC0, Studio Deimos): prerendered sheets for wind-ups, falling beasts, the roar and the dust,
+// drawn at 2x like everything else. Positions are canvas pixels. See ../vendor/pvfx-foundry/.
+const clips = clipPlayer(loadSheets("../vendor/pvfx-foundry", {
+  arcane: "arcane/arcane-cast", glint: "melee/weapon-charge-glint", holy: "holy/holy-cast",
+  poof: "impacts/death-poof", dust: "smoke/dust-puff", roar: "telegraphs/boss-roar-wave",
+}), S);
+const HERO_AT = [[282, 98], [312, 132], [280, 166]];
 const GREEN = ["#06200c", "#0c3a16", "#16602a", "#24903e", "#3cc25a", "#7cf07c", "#c8ffc8", "#ffffff"];
 
 window.PFX = {
@@ -287,13 +295,31 @@ window.PFX = {
     add(healAoe, { x: HERD.x, y: HERD.y + 6 });
     add(damageNumber, { x: HERD.x, y: HERD.y - 8, text: "+" + n, palette: GREEN });
   },
+  // The hero winds up before the strike lands.
+  cast(hero) {
+    const [hx, hy] = HERO_AT[hero];
+    clips.play(["arcane", "glint", "holy"][hero], hx + 8, hy + 16);
+  },
+  // Each beast the hit takes out goes up in a puff (positions as the main script lays the herd out).
+  fall(before, after) {
+    for (let i = after; i < before; i++) {
+      const col = i % 4, row = Math.floor(i / 4);
+      clips.play("poof", 14 + col * 40 + row * 18 + 18, 108 + row * 42 + (i % 2) * 8 + 14, (i - after) * 90);
+    }
+  },
+  // A wrong call: the herd roars, then its dust hits the party.
+  roar() {
+    clips.play("roar", 92, 140);
+    clips.play("dust", 300, 196, 380);
+  },
   victory() {
     add(confetti, { x: W / 2, y: 98 });
     setTimeout(() => add(questComplete, { x: W / 2, y: 55, text: "HERD BROKEN" }), 500);
   },
-  clear() { live.length = 0; },
+  clear() { live.length = 0; clips.clear(); },
   get count() { return live.length; },
   draw(ctx, dt) {
+    clips.draw(ctx, dt);
     if (!live.length) return;
     clearFrame(frame);
     for (let i = live.length - 1; i >= 0; i--) {
