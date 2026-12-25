@@ -1,8 +1,16 @@
 pixelfx by Patch (https://github.com/patch-gg/pixelfx), MIT License.
 Vendored from commit 5294518ce7c72e48b6100a744596e0acf57f2826, unchanged: src/core, and the effects (with their
-category _lib.js) used by pixel-quest/, escape-room/ and pixel-cauldron/:
+category _lib.js) used by pixel-quest/, escape-room/, pixel-cauldron/ and pixel-vigil/:
   pixel-quest: arcane/mana-burst, melee/sword-slash, holy/smite, holy/heal-aoe, impacts/crit-hit, impacts/blunt-hit,
                ui/crit-number, ui/damage-number, ui/quest-complete, ui/confetti
   escape-room: scifi/scanner, scifi/glitch, scifi/warp-out, scifi/warp-in, impacts/shield-block
   pixel-cauldron: weather/rain, water/splash, explosions/big-explosion, ui/achievement
+  pixel-vigil: melee/sword-slash, melee/heavy-cleave, melee/hammer-smash, moves/sword-combo, moves/holy-smite,
+               moves/lightning-call, moves/meteor-call, lightning/chain-lightning, lightning/zap-hit, holy/heal,
+               holy/heal-aoe, holy/divine-shield, holy/resurrection, impacts/shield-block, impacts/crit-hit,
+               ui/damage-number, ui/crit-number, ui/quest-complete, ui/level-up, ui/confetti, pickups/chest-open,
+               spawn/shatter-death, critters/jellyfish, critters/wisp, critters/ghost, projectiles/magic-missile,
+               shadow/curse, water/wave-crash, water/geyser, status/poisoned, status/burning, status/sleep,
+               weather/aurora, fire/brazier, and the effects the moves are built from (melee/double-slash,
+               fire/meteor, lightning/lightning-strike, arcane/magic-circle-cast)
 See LICENSE and NOTICE.md.

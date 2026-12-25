@@ -8,4 +8,6 @@ Copied unchanged (SHA-256 checked against the pack's CHECKSUMS.sha256), "lit" ti
   pixel-cauldron: ambient/wall-torch, ambient/candle-flame, ambient/crystal-glow, crafting/alchemy-bubbles,
                crafting/cooking-simmer, smoke/steam-vent, hazards/steam-pipe-leak, crafting/quench-steam,
                fire/campfire, fire/ground-flames
+  pixel-vigil: telegraphs/lock-on-reticle, lightning/lightning-cast, ambient/magic-motes (and, shared with the
+               pages above, danger-exclamation, boss-roar-wave, holy-cast, arcane-cast, weapon-charge-glint, death-poof)
 They are played by lib/sheet-player.js. The pack's recipe files and importer scripts are not included.

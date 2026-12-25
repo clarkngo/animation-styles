@@ -1,0 +1,939 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tidelight Vigil</title>
+<meta name="description" content="An original turn-based pixel JRPG battle on a sea shrine at night: three heroes, a choir of drowned spirits and the Deep Lantern. Every slash, spell, status and victory flourish is a pixelfx or PVFX Foundry effect.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600;700&family=Silkscreen&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#070915;--ink:#eef2ff;--mute:#a3acd0;--gold:#ffd84a;--hp:#62e08e;--mp:#6fc8ff;--red:#ff7a6a;--uni:#ffb04a}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0}
+body{background:radial-gradient(ellipse at 50% 0,#141a3a,var(--bg) 70%);color:var(--ink);font:18px/1.35 'Pixelify Sans',system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+a{color:var(--gold)}
+.top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px clamp(10px,3vw,24px);border-bottom:2px solid #1e2650}
+.home{font-size:15px;text-decoration:none}
+h1{font:400 clamp(14px,2.4vw,19px)/1.2 'Silkscreen',monospace;margin:0;color:var(--gold)}
+h1 small{display:block;font:400 13px 'Pixelify Sans';color:var(--mute);margin-top:2px}
+main{max-width:1000px;margin:0 auto;padding:12px clamp(8px,3vw,24px) 28px;display:grid;gap:10px}
+.stage{position:relative;margin:0 auto;width:fit-content;max-width:100%}
+canvas#cv{display:block;image-rendering:pixelated;image-rendering:crisp-edges;border:3px solid #dfe6ff;border-radius:6px;box-shadow:0 0 0 3px #0a0f2a,0 14px 36px #000;max-width:100%;cursor:pointer}
+.banner{position:absolute;left:50%;top:10px;transform:translateX(-50%);pointer-events:none;white-space:nowrap}
+.win{background:linear-gradient(#25378d,#0f1a52);border:3px solid #e8eeff;border-radius:6px;box-shadow:0 0 0 2px #0a0f2a,inset 0 0 0 2px #3f55b8;padding:8px 12px}
+.banner .win{padding:4px 14px;font:600 clamp(14px,2.2vw,20px) 'Pixelify Sans'}
+.hud{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:10px}
+@media (max-width:640px){
+  .hud{grid-template-columns:1fr;gap:8px}.hud .party{order:-1;padding:6px 8px;gap:2px}
+  .pm{grid-template-columns:3.6em minmax(0,1fr) minmax(0,1fr);gap:0 8px;padding:1px 4px}
+  .pm .role{display:none}.pm .st{grid-column:auto;font-size:12px;margin:0}
+  .pm .st:empty{display:none}
+  .menu{min-height:0}
+  .banner{top:4px}
+}
+.menu{display:grid;gap:6px;align-content:start;min-height:150px}
+.menu .who{font:400 13px 'Silkscreen',monospace;color:var(--gold);margin:0 0 2px}
+.menu .opts{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:6px}
+button{font:600 17px 'Pixelify Sans',sans-serif;color:var(--ink);background:#132061;border:2px solid #8fa2ff;border-radius:4px;padding:6px 10px;min-height:44px;cursor:pointer;text-align:left;display:flex;justify-content:space-between;gap:8px;align-items:center}
+button:hover:not([disabled]),button:focus-visible{background:#22348f;border-color:#fff}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+button[disabled]{opacity:.42;cursor:default}
+button small{font-size:13px;color:var(--mp);font-weight:400}
+button.uni{border-color:var(--uni);color:#ffe2b0;background:#3a2410}
+button.back{justify-content:center;color:var(--mute)}
+button.big{justify-content:center;font-size:20px;border-color:var(--gold);color:var(--gold)}
+.hint{font-size:15px;color:var(--mute);margin:0}
+.party{display:grid;gap:6px;align-content:start}
+.pm{display:grid;grid-template-columns:5.2em minmax(0,1fr) minmax(0,1fr);gap:4px 10px;align-items:center;padding:3px 6px;border-radius:4px;border:2px solid transparent}
+.pm.on{border-color:var(--gold);background:#ffffff10}
+.pm.down{opacity:.55}
+.pm b{font-weight:700}
+.pm .role{display:block;color:var(--mute);font-size:13px}
+.pm .st{grid-column:1/-1;font-size:14px;color:var(--mute);min-height:1em;margin-top:-2px}
+.bar{display:grid;gap:1px;font-size:14px}
+.bar span{display:flex;justify-content:space-between}
+.bar i{display:block;height:6px;background:#0a0f2a;border:1px solid #5a6ab8;border-radius:2px;overflow:hidden}
+.bar i em{display:block;height:100%;background:var(--hp);transition:width .4s}
+.bar.mp i em{background:var(--mp)}
+.unity{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;font-size:15px;color:var(--mute)}
+.unity i{display:block;height:8px;background:#0a0f2a;border:1px solid #8a6a3a;border-radius:2px;overflow:hidden}
+.unity i em{display:block;height:100%;width:0;background:linear-gradient(90deg,#ff8a2a,#ffe26b);transition:width .4s}
+.log{margin:0;padding:0;list-style:none;font-size:15px;color:var(--mute);max-height:4.4em;overflow-y:auto}
+.small{font-size:15px;color:var(--mute);margin:0}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="home" href="../">← Animation styles</a>
+  <h1>TIDELIGHT VIGIL<small>An original pixel JRPG battle, made of open-source effects</small></h1>
+</header>
+<main>
+  <div class="stage">
+    <canvas id="cv" width="320" height="180" role="img" aria-label="A sea shrine on a cliff at night under an aurora. Three heroes on the right face drowned spirits on the left."></canvas>
+    <div class="banner" id="banner" hidden><div class="win" id="bannerText"></div></div>
+  </div>
+  <div class="hud">
+    <section class="win menu" id="menu" aria-label="Commands" aria-live="polite"></section>
+    <section class="win party" id="party" aria-label="Party"></section>
+  </div>
+  <div class="unity" title="Fills as the party deals and takes damage. When full, any hero can call Starfall."><span>Unity</span><i><em id="unity"></em></i><span id="unityN">0%</span></div>
+  <ul class="log" id="log" aria-live="polite"></ul>
+  <p class="small">An original battle, not from an existing project or game. The heroes are pixelfx's own posable skeleton, recoloured, and every move they make is a pixelfx act: its wind-up, freeze on contact, shake and recovery. The spirits are pixelfx critters, and when one falls it shatters into its own pixels. Statuses, numbers, the aurora, the braziers and the victory toast are <a href="https://github.com/patch-gg/pixelfx">pixelfx</a> by Patch (MIT). The target reticle, warning marks, cast flashes, roar and drifting motes are sprite sheets from <a href="https://nerijs.itch.io/pvfx-foundry">PVFX Foundry</a> by Studio Deimos (CC0). Both are used unchanged. The shrine, the sea and the Deep Lantern are drawn in code.</p>
+</main>
+<script type="module">
+import { createFrame, clearFrame, createFx, composite, createAct, posed, hex, mix, DUMMY_PAL, READY } from "../vendor/pixelfx/src/core/index.js";
+import * as swordSlash from "../vendor/pixelfx/src/fx/melee/sword-slash.js";
+import * as swordCombo from "../vendor/pixelfx/src/fx/moves/sword-combo.js";
+import * as heavyCleave from "../vendor/pixelfx/src/fx/melee/heavy-cleave.js";
+import * as hammerSmash from "../vendor/pixelfx/src/fx/melee/hammer-smash.js";
+import * as holySmite from "../vendor/pixelfx/src/fx/moves/holy-smite.js";
+import * as lightningCall from "../vendor/pixelfx/src/fx/moves/lightning-call.js";
+import * as chainLightning from "../vendor/pixelfx/src/fx/lightning/chain-lightning.js";
+import * as meteorCall from "../vendor/pixelfx/src/fx/moves/meteor-call.js";
+import * as zapHit from "../vendor/pixelfx/src/fx/lightning/zap-hit.js";
+import * as heal from "../vendor/pixelfx/src/fx/holy/heal.js";
+import * as healAoe from "../vendor/pixelfx/src/fx/holy/heal-aoe.js";
+import * as divineShield from "../vendor/pixelfx/src/fx/holy/divine-shield.js";
+import * as resurrection from "../vendor/pixelfx/src/fx/holy/resurrection.js";
+import * as shieldBlock from "../vendor/pixelfx/src/fx/impacts/shield-block.js";
+import * as critHit from "../vendor/pixelfx/src/fx/impacts/crit-hit.js";
+import * as damageNumber from "../vendor/pixelfx/src/fx/ui/damage-number.js";
+import * as critNumber from "../vendor/pixelfx/src/fx/ui/crit-number.js";
+import * as questComplete from "../vendor/pixelfx/src/fx/ui/quest-complete.js";
+import * as levelUp from "../vendor/pixelfx/src/fx/ui/level-up.js";
+import * as confetti from "../vendor/pixelfx/src/fx/ui/confetti.js";
+import * as chestOpen from "../vendor/pixelfx/src/fx/pickups/chest-open.js";
+import * as shatterDeath from "../vendor/pixelfx/src/fx/spawn/shatter-death.js";
+import * as jellyfish from "../vendor/pixelfx/src/fx/critters/jellyfish.js";
+import * as wisp from "../vendor/pixelfx/src/fx/critters/wisp.js";
+import * as ghost from "../vendor/pixelfx/src/fx/critters/ghost.js";
+import * as magicMissile from "../vendor/pixelfx/src/fx/projectiles/magic-missile.js";
+import * as curse from "../vendor/pixelfx/src/fx/shadow/curse.js";
+import * as waveCrash from "../vendor/pixelfx/src/fx/water/wave-crash.js";
+import * as geyser from "../vendor/pixelfx/src/fx/water/geyser.js";
+import * as poisoned from "../vendor/pixelfx/src/fx/status/poisoned.js";
+import * as burning from "../vendor/pixelfx/src/fx/status/burning.js";
+import * as sleepFx from "../vendor/pixelfx/src/fx/status/sleep.js";
+import * as aurora from "../vendor/pixelfx/src/fx/weather/aurora.js";
+import * as brazier from "../vendor/pixelfx/src/fx/fire/brazier.js";
+import { loadSheets, clipPlayer } from "../lib/sheet-player.js?v=2";
+
+const $ = (id) => document.getElementById(id);
+const W = 320, H = 180, FLOOR = 146;
+const cv = $("cv"), ctx = cv.getContext("2d");
+const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+let seedN = 11;
+const seed = () => seedN++;
+const rnd = (a, b) => a + Math.random() * (b - a);
+const pick = (a) => a[Math.floor(Math.random() * a.length)];
+
+/* ======================= time and waiting ======================= */
+let clock = 0;
+const waiters = [];
+const until = (pred) => new Promise((r) => waiters.push({ pred, r }));
+const sleep = (s) => { const end = clock + s; return until(() => clock >= end); };
+
+/* ======================= the party ======================= */
+// pixelfx's posable figure is a grey mannequin; each hero gets its own colours, hair and face
+const DUMMY_KEY = new Map(Object.entries(DUMMY_PAL).map(([k, v]) => [hex(v) >>> 0, k]));
+const P = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, hex(v) >>> 0]));
+const SKIN = P({ A: "#ffd8b4", B: "#f3c49d", C: "#c98b6c", D: "#9a5e48", J: "#9a5e48", E: "#c98b6c", F: "#9a5e48", G: "#6e3e30" });
+const HEROES0 = [
+  { id: "rook", name: "Rook", role: "Swordhand", hx: 236, hy: 136, mhp: 132, mmp: 18, weapon: "sword",
+    pal: P({ A: "#dfe9f6", B: "#9db7da", C: "#5f80b4", D: "#3b5288", J: "#2a3a66", E: "#8a3040", F: "#5e2030", G: "#3a1420", m: "#ff5a4a" }),
+    hair: P({ A: "#7a3a2a", B: "#5e2a20", C: "#421c16", D: "#2c120e", J: "#2c120e", E: "#5e2a20", F: "#421c16", G: "#2c120e" }),
+    idle: { ...READY, weapon: "sword", fx: 11, fy: -15, sa: 0.38 } },
+  { id: "wren", name: "Wren", role: "Stormcaller", hx: 262, hy: 150, mhp: 88, mmp: 42, hat: true,
+    pal: P({ A: "#d8c8ff", B: "#9f86e8", C: "#6c52b8", D: "#46337e", J: "#33245e", E: "#2c3a6e", F: "#1f2a52", G: "#141c38", m: "#ffe26b" }),
+    hair: P({ A: "#f4f6ff", B: "#cfd8f0", C: "#9aa6c8", D: "#6a7494", J: "#6a7494", E: "#cfd8f0", F: "#9aa6c8", G: "#6a7494" }),
+    idle: { ...READY, x: -2, crouch: 2, fx: 14, fy: -24, bx: 8, by: -19 } },
+  { id: "sol", name: "Sol", role: "Lantern priest", hx: 288, hy: 164, mhp: 104, mmp: 36, halo: true,
+    pal: P({ A: "#fffaf0", B: "#f2e2b8", C: "#cba868", D: "#8e6c34", J: "#6e5226", E: "#3e6a7a", F: "#2a4c58", G: "#1a323c", m: "#6fe0ff" }),
+    hair: P({ A: "#ffb070", B: "#e07a3a", C: "#b0522a", D: "#7a341c", J: "#7a341c", E: "#e07a3a", F: "#b0522a", G: "#7a341c" }),
+    idle: { ...READY, weapon: "hammer", two: true, sa: 0.62, fx: 11, fy: -21, crouch: 3 } },
+];
+const HURT = { crouch: 5, lean: -5, x: -3, fx: 1, fy: -21, bx: 7, by: -15, ffx: 4, fbx: -3, turn: 0.8 };
+const CAST = { turn: 1.15, crouch: -1, fx: -13, fy: -36, bx: 14, by: -36, hy: -1, ffx: -3, fbx: 4 };
+const DOWN = { crouch: 13, lean: 11, fx: 8, fy: -5, bx: 12, by: -4, ffx: 6, ffy: -1, fbx: -8, fby: -1, hy: 2 };
+const GUARD = { ...READY, crouch: 6, lean: -2, fx: 8, fy: -27, bx: 10, by: -24 };
+const CHEER = { turn: 1, crouch: 0, fx: -4, fy: -42, bx: 9, by: -22, ffx: -3, fbx: 4 };
+
+function recolor(h, c, s) {
+  const key = DUMMY_KEY.get(c >>> 0);
+  if (!key || key === "k") return c;
+  if (s >= 0) {
+    const row = (s / 24) | 0, col = s % 24;
+    if (row <= 5) {
+      if (row === 3 && (col === 13 || col === 15)) return hex("#17121f") >>> 0;
+      if (row <= 1 || col <= 11) return h.hair[key] ?? c;
+      return SKIN[key] ?? c;
+    }
+  }
+  return h.pal[key] ?? c;
+}
+
+/* ======================= the spirits and the boss ======================= */
+const KINDS = {
+  jelly: { name: "Lantern Jelly", mod: jellyfish, hp: 70, dy: -64, top: -52, hit: -30, act: "sting" },
+  wisp: { name: "Drowned Wisp", mod: wisp, hp: 58, dy: 0, top: -58, hit: -40, act: "foxfire" },
+  ghost: { name: "Bell Ghost", mod: ghost, hp: 84, dy: 0, top: -50, hit: -24, act: "toll", holy: true },
+};
+const SLOTS = [132, 86, 40]; // chain lightning's three marks, 58 / 104 / 150 px from the caster
+
+// The Deep Lantern: an angler that rises behind the shrine, drawn here in its own frame like the critters
+const BOSS = { w: 140, h: 124, ox: 62, oy: 116 };
+const BAYER = [0, 0.5, 0.75, 0.25];
+function drawBoss(F, t, mouth, pulse = 0) {
+  const C = F.color, L = F.light, w = F.w, hh = F.h;
+  const put = (x, y, c) => { x = Math.round(x); y = Math.round(y); if (x >= 0 && y >= 0 && x < w && y < hh) C[y * w + x] = c; };
+  const glow = (x, y, r, col, k) => {
+    x = Math.round(x); y = Math.round(y);
+    for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
+      const d = Math.hypot(dx, dy) / r; if (d > 1) continue;
+      const xx = x + dx, yy = y + dy; if (xx < 0 || yy < 0 || xx >= w || yy >= hh) continue;
+      const a = (1 - d) * (1 - d) * k, i = yy * w + xx, o = L[i];
+      const ch = (n) => Math.min(255, ((o >>> n) & 255) + ((((col >>> n) & 255) * a) | 0));
+      L[i] = (255 << 24) | (ch(16) << 16) | (ch(8) << 8) | ch(0);
+    }
+  };
+  const H = (c) => hex(c) >>> 0;
+  const SKINR = ["#05070e", "#0a1222", "#111d36", "#1a2b4c", "#26406a", "#3a5e8a"].map(H);
+  const BELLY = ["#121c28", "#1b2a38", "#28404e", "#3a5866"].map(H);
+  const FIN = ["#0c2236", "#14385a", "#1f557e"].map(H);
+  const ink = H("#020308"), bob = Math.round(Math.sin(t * 1.6) * 1.5);
+  const cx = 60, cy = 66 + bob;
+  // body: a big head tapering to the tail; inside() in body space (x right toward the jaw)
+  const inside = (x, y) => {
+    const u = Math.max(0, Math.min(1, (x + 52) / 100)), top = 36 * (0.45 + 0.55 * Math.sqrt(u)), bot = 28 * (0.5 + 0.5 * u);
+    const nx = (x - 2) / 50, ny = y < 0 ? y / top : y / bot;
+    return nx * nx + ny * ny <= 1;
+  };
+  // the tail fin, behind everything
+  const sw = Math.sin(t * 2.6) * 3;
+  for (let i = 0; i < 20; i++) {
+    const spread = 4 + i * 1.1;
+    for (let j = -spread; j <= spread; j++) {
+      const x = cx - 46 - i, y = cy - 4 + j + sw * (i / 20);
+      put(x, y, i > 17 || Math.abs(j) > spread - 1 ? ink : FIN[(Math.abs(Math.round(j)) % 5 === 0) ? 2 : (i & 1)]);
+    }
+  }
+  // dorsal spines along the back
+  for (let k = 0; k < 7; k++) {
+    const x = -34 + k * 7, u = Math.max(0, Math.min(1, (x + 52) / 100)), top = 36 * (0.45 + 0.55 * Math.sqrt(u));
+    const by = -top * Math.sqrt(Math.max(0, 1 - ((x - 2) / 50) ** 2));
+    for (let s = 0; s < 6; s++) { put(cx + x - s * 0.5, cy + by - s, ink); if (s < 4) put(cx + x - s * 0.5 + 1, cy + by - s, FIN[1]); }
+  }
+  // body shading: a soft sphere lit from the lure in front and above, ordered dither between tones
+  for (let y = -40; y <= 32; y++) for (let x = -54; x <= 54; x++) {
+    if (!inside(x, y)) continue;
+    const edge = !inside(x - 1, y) || !inside(x + 1, y) || !inside(x, y - 1) || !inside(x, y + 1);
+    if (edge) { put(cx + x, cy + y, ink); continue; }
+    const nx = (x - 2) / 50, ny = y / 34, nz = Math.sqrt(Math.max(0, 1 - nx * nx - ny * ny));
+    const lit = 0.55 * nx - 0.45 * ny + 0.5 * nz - 0.15;
+    const d = BAYER[(x & 1) + 2 * (y & 1)] * 0.5 + 0.25;
+    let c;
+    if (ny > 0.32 - 0.3 * nx * nx && x > -40) c = BELLY[Math.max(0, Math.min(3, Math.floor(1 + lit * 2.2 + d)))];
+    else c = SKINR[Math.max(0, Math.min(5, Math.floor(1.5 + lit * 3.2 + d)))];
+    put(cx + x, cy + y, c);
+  }
+  // a rim of lure-light along the front of the head
+  for (let y = -34; y <= 20; y++) for (let x = 20; x <= 54; x++) if (inside(x, y) && !inside(x + 2, y - 1) && inside(x - 1, y)) put(cx + x - 1, cy + y, SKINR[5]);
+  // the pectoral fin, flapping
+  const flap = Math.sin(t * 3.4) * 0.25;
+  for (let r = 0; r < 7; r++) {
+    const a = 2.5 + r * 0.16 + flap;
+    for (let s = 3; s < 20 - Math.abs(r - 3); s++) put(cx - 2 + Math.cos(a) * s, cy + 12 + Math.sin(a) * s * 0.6, s > 16 - Math.abs(r - 3) ? ink : FIN[(r + s) & 1 ? 1 : 2]);
+  }
+  // the mouth: an underbite that opens toward the party, fangs on both jaws
+  const open = 3 + mouth * 15, jx0 = 14, jx1 = 56;
+  for (let x = jx0; x <= jx1; x++) {
+    const k = (x - jx0) / (jx1 - jx0), upper = 2 - open * k * 0.9, lower = 5 + open * k * 0.55;
+    for (let y = Math.round(upper); y <= Math.round(lower); y++) put(cx + x, cy + y, y === Math.round(upper) || y === Math.round(lower) ? H("#5a1426") : H("#14040c"));
+    // the lower jaw juts past the face
+    if (x > 44) for (let y = Math.round(lower) + 1; y <= Math.round(lower) + 5; y++) put(cx + x, cy + y, y === Math.round(lower) + 5 || x === jx1 ? ink : BELLY[2]);
+    if ((x - jx0) % 4 === 2 && k > 0.15) {
+      const up = 2 + Math.round(k * 4), dn = 3 + Math.round(k * 5);
+      for (let s = 0; s < up; s++) put(cx + x, cy + upper + 1 + s, s === up - 1 ? H("#b8c4dc") : H("#eef4ff"));
+      for (let s = 0; s < dn; s++) put(cx + x + 1, cy + lower - 1 - s, s === dn - 1 ? H("#b8c4dc") : H("#f6faff"));
+    }
+  }
+  // the eye: small, yellow, staring
+  const ex = cx + 30, ey = cy - 15;
+  for (let y = -4; y <= 4; y++) for (let x = -4; x <= 4; x++) { const d = x * x + y * y; if (d <= 17) put(ex + x, ey + y, d >= 12 ? ink : y < -1 ? H("#fff0a0") : H("#ffc83a")); }
+  for (let y = -3; y <= 3; y++) put(ex + 1, ey + y, ink);
+  put(ex - 2, ey - 2, H("#ffffff"));
+  glow(ex, ey, 6, H("#c8a030"), 0.3);
+  // glowing spots along the flank
+  for (const [sx, sy] of [[-36, 0], [-28, -8], [-20, 2], [-12, -12], [-4, -4], [4, -20], [-24, 12], [-10, 14]]) {
+    if (!inside(sx, sy)) continue;
+    put(cx + sx, cy + sy, H("#9ff8ff")); put(cx + sx + 1, cy + sy, H("#4fd6f0"));
+    glow(cx + sx, cy + sy, 4, H("#2fc6ff"), 0.45);
+  }
+  // the stalk and its lantern, swaying in front of the jaw
+  const lx = cx + 64 + Math.round(Math.sin(t * 1.3) * 3), ly = cy - 18 + Math.round(Math.cos(t * 1.7) * 2), sx0 = cx + 12, sy0 = cy - 34;
+  for (let i = 0; i <= 60; i++) {
+    const u = i / 60, x = sx0 + (lx - sx0) * u, y = sy0 + (ly - sy0) * u * u - 30 * u * (1 - u);
+    put(x, y, ink); put(x, y + 1, SKINR[2]);
+  }
+  const pl = 0.8 + 0.2 * Math.sin(t * 4) + pulse * 0.9;
+  for (let y = -3; y <= 3; y++) for (let x = -3; x <= 3; x++) { const d = x * x + y * y; if (d <= 10) put(lx + x, ly + y, d >= 8 ? H("#2a8aa0") : d >= 4 ? H("#9ff4ff") : H("#ffffff")); }
+  glow(lx, ly, 20 + Math.round(pulse * 14), H("#5ae8ff"), Math.min(1.6, 0.8 * pl));
+}
+
+/* ======================= state ======================= */
+let heroes = [], enemies = [], boss = null, unity = 0, phase = "title", turnOf = null, round = 0;
+function fresh() {
+  heroes = HEROES0.map((h0) => ({ ...h0, hp: h0.mhp, mp: h0.mmp, px: h0.hx, py: h0.hy, flip: true, act: null, pose: null, hurtT: 0, flashT: 0, guard: false, aegis: 0, poison: 0, burn: 0, asleep: 0, fx: {}, down: false, walk: null }));
+  heroes.forEach((h) => (h.actor = actorOf(h)));
+  enemies = [["jelly", 0], ["wisp", 1], ["ghost", 2]].map(([k, i]) => spirit(k, i));
+  boss = null; unity = 0; round = 0; doused = false;
+  world.length = 0; L.front.clear(); L.back.clear();
+}
+function spirit(kind, slot) {
+  const K = KINDS[kind], [w, h] = K.mod.meta.size, [ox, oy] = K.mod.meta.origin;
+  return { kind, ...K, slot, x: SLOTS[slot], y: FLOOR, mhp: K.hp, alive: true, shown: true, frame: createFrame(w, h), ox, oy,
+    fx: createFx(K.mod, { x: ox, y: oy, seed: seed() }), flashT: 0, tint: 0, tintK: 0, kx: 0, lunge: 0 };
+}
+
+/* ======================= drawing a hero ======================= */
+function poseOf(h) {
+  if (h.act) return h.act.pose ?? h.idle;
+  if (h.down) return DOWN;
+  if (h.pose) return h.pose;
+  if (h.hurtT > 0) return HURT;
+  if (h.walk) { const s = Math.floor(clock * 10) & 1; return { ...READY, lean: 3, ffx: s ? 9 : -6, fbx: s ? -6 : 9, fy: -20, fx: 10, weapon: h.idle.weapon, sa: h.idle.sa, two: h.idle.two }; }
+  if (h.guard) return { ...GUARD, weapon: h.idle.weapon, sa: -1.2, two: h.idle.two };
+  if (h.asleep) return { ...h.idle, crouch: 6, lean: 6, hy: 2 };
+  const up = Math.floor(clock * 2.4) & 1;
+  return { ...h.idle, crouch: (h.idle.crouch ?? 0) + up, fy: (h.idle.fy ?? -15) + up, by: (h.idle.by ?? -15) + up };
+}
+function actorOf(h) {
+  // a pixelfx actor made from this hero's idle pose, so outlines and recolours fit the body we draw
+  const r = posed(h.idle);
+  let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+  for (let i = 0; i < r.n; i++) { x0 = Math.min(x0, r.xs[i]); x1 = Math.max(x1, r.xs[i]); y0 = Math.min(y0, r.ys[i]); y1 = Math.max(y1, r.ys[i]); }
+  const w = x1 - x0 + 1, hh = y1 - y0 + 1, data = new Uint8Array(w * hh), pixels = new Uint32Array(w * hh);
+  for (let i = 0; i < r.n; i++) { const j = (r.ys[i] - y0) * w + (r.xs[i] - x0); data[j] = 1; pixels[j] = recolor(h, r.color[i], r.src[i]); }
+  return { mask: { w, h: hh, data }, pixels, x: x0, y: y0, w, h: hh, k: 2, head: [0, y0], chest: [0, -26] };
+}
+// the same actor facing the other way, for effects that carry text and so must not be flipped
+function mirrorActor(a) {
+  const { w, h } = a.mask, data = new Uint8Array(w * h), pixels = new Uint32Array(w * h);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { data[y * w + x] = a.mask.data[y * w + (w - 1 - x)]; pixels[y * w + x] = a.pixels[y * w + (w - 1 - x)]; }
+  return { ...a, mask: { w, h, data }, pixels, x: -(a.x + w) };
+}
+function paintHero(F, h) {
+  const q = poseOf(h), r = posed(q), flip = h.flip, X = Math.round(h.px + (flip ? -(q.x ?? 0) : (q.x ?? 0))), Y = Math.round(h.py + (q.y ?? 0));
+  const white = hex("#ffffff") >>> 0, grey = hex("#6a7090") >>> 0;
+  let hx = 0, hy = 1e9, hn = 0;
+  for (let i = 0; i < r.n; i++) {
+    const px = flip ? X - r.xs[i] - 1 : X + r.xs[i], py = Y + r.ys[i];
+    if (px < 0 || py < 0 || px >= W || py >= H) continue;
+    let c = recolor(h, r.color[i], r.src[i]);
+    if (h.flashT > 0) c = white;
+    else if (h.down) c = mix(c, grey, 0.55);
+    F.color[py * W + px] = c;
+    if (r.src[i] >= 0 && r.src[i] < 48) { hx += px; hy = Math.min(hy, py); hn++; }
+  }
+  if (!hn || h.down) return;
+  hx = Math.round(hx / hn);
+  if (h.hat) {
+    const ink = hex("#120c24") >>> 0, a = hex("#6c52b8") >>> 0, b = hex("#46337e") >>> 0, band = hex("#ffe26b") >>> 0, back = flip ? 1 : -1;
+    for (let x = -6; x <= 6; x++) { F.color[(hy + 1) * W + hx + x] = Math.abs(x) === 6 ? ink : b; }
+    for (let k = 0; k < 8; k++) {
+      const half = Math.max(0, 4 - Math.floor(k / 2)), cx2 = hx + Math.round(back * k * 0.6);
+      for (let x = -half; x <= half; x++) { const y = hy - k; if (y >= 0) F.color[y * W + cx2 + x] = Math.abs(x) === half ? ink : k === 1 ? band : (x + k) & 1 ? a : b; }
+    }
+  }
+  if (h.halo) {
+    const y = hy - 3 + (Math.floor(clock * 2) & 1 ? 0 : -1), gold = hex("#fff0a0") >>> 0, glow = hex("#5a4a10") >>> 0;
+    for (let x = -4; x <= 4; x++) { const i = y * W + hx + x; if (Math.abs(x) >= 2) { F.color[i] = gold; F.light[i] = (255 << 24) | glow; } }
+  }
+}
+
+/* ======================= drawing a spirit ======================= */
+function blit(F, S, dx, dy, tint, tk) {
+  for (let y = 0; y < S.h; y++) {
+    const ty = y + dy; if (ty < 0 || ty >= F.h) continue;
+    for (let x = 0; x < S.w; x++) {
+      const tx = x + dx; if (tx < 0 || tx >= F.w) continue;
+      const i = y * S.w + x, j = ty * F.w + tx, c = S.color[i], l = S.light[i] & 0xffffff;
+      if (c) { const cc = tk ? mix(c, tint, tk) : c; F.color[j] = c >>> 24 === 255 || !F.color[j] ? cc : mix(F.color[j], cc | 0xff000000, (c >>> 24) / 255); }
+      if (l) { const o = F.light[j]; const ch = (n) => Math.min(255, ((o >>> n) & 255) + ((l >>> n) & 255)); F.light[j] = (255 << 24) | (ch(16) << 16) | (ch(8) << 8) | ch(0); }
+    }
+  }
+}
+const SKINC = { flash: "#ffffff", char: "#1a0c0e", ice: "#a8e8ff", shadow: "#3a1a70", holy: "#fff4c0", red: "#ff2040", shock: "#8fd6ff", poison: "#58c43a" };
+function drawEnemy(F, e, dt, still) {
+  if (!e.shown) return;
+  clearFrame(e.frame);
+  if (e.boss) drawBoss(e.frame, clock, e.mouth, e.lurePulse ?? 0);
+  else { if (!still) e.fx.update(dt); e.fx.draw(e.frame); }
+  const shake = e.kx > 0 ? Math.round(Math.sin(clock * 70) * e.kx) : 0;
+  const tk = e.flashT > 0 ? 1 : e.tintK;
+  const tint = e.flashT > 0 ? hex("#ffffff") >>> 0 : e.tint;
+  blit(F, e.frame, Math.round(e.x - e.ox + shake + e.lunge), Math.round(e.y + (e.dy ?? 0) - e.oy + (e.rise ?? 0)), tint, tk);
+}
+function actorFromFrame(e) {
+  const S = e.frame; let x0 = 1e9, y0 = 1e9, x1 = -1, y1 = -1;
+  for (let y = 0; y < S.h; y++) for (let x = 0; x < S.w; x++) if (S.color[y * S.w + x] >>> 24 > 90) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+  if (x1 < 0) return null;
+  const w = x1 - x0 + 1, h = y1 - y0 + 1, data = new Uint8Array(w * h), pixels = new Uint32Array(w * h);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const c = S.color[(y + y0) * S.w + x + x0]; if (c >>> 24 > 90) { data[y * w + x] = 1; pixels[y * w + x] = c | 0xff000000; } }
+  return { mask: { w, h, data }, pixels, x: x0 - e.ox, y: y0 - e.oy, w, h, k: 2, head: [0, y0 - e.oy], chest: [0, Math.round((y0 + y1) / 2) - e.oy] };
+}
+
+/* ======================= the shrine ======================= */
+const BG = document.createElement("canvas"); BG.width = W; BG.height = H;
+(() => {
+  const g = BG.getContext("2d"), r = (c, x, y, w, h) => { g.fillStyle = c; g.fillRect(x, y, w, h); };
+  const sky = ["#05061a", "#080a24", "#0c1030", "#11173c", "#171f4a", "#1e2a58"];
+  sky.forEach((c, i) => r(c, 0, i * 16, W, 16));
+  for (let y = 0; y < 96; y += 1) for (let x = (y & 1); x < W; x += 2) if ((y % 16) > 13) { g.fillStyle = sky[Math.min(5, ((y / 16) | 0) + 1)]; g.fillRect(x, y, 1, 1); }
+  // the moon
+  for (let y = -11; y <= 11; y++) for (let x = -11; x <= 11; x++) { const d = x * x + y * y; if (d <= 121) { g.fillStyle = d > 100 ? "#c8d4f0" : (x + 4) * (x + 4) + (y - 3) * (y - 3) < 30 ? "#d8e2fa" : "#eef3ff"; g.fillRect(250 + x, 26 + y, 1, 1); } }
+  r("#c2cce8", 246, 22, 3, 2); r("#c2cce8", 254, 30, 2, 2);
+  // the sea
+  const sea = ["#0d1838", "#102044", "#132a52", "#163460"];
+  for (let y = 92; y < 124; y++) r(sea[Math.min(3, ((y - 92) / 8) | 0)], 0, y, W, 1);
+  r("#2a3c70", 0, 92, W, 1);
+  // a far headland and its lighthouse
+  g.fillStyle = "#0a1028"; g.beginPath(); g.moveTo(170, 93); g.lineTo(196, 84); g.lineTo(222, 86); g.lineTo(236, 93); g.fill();
+  r("#d8dcea", 206, 70, 4, 15); r("#c04040", 206, 74, 4, 2); r("#c04040", 206, 79, 4, 2); r("#3a3a4a", 205, 68, 6, 2); r("#ffe8a0", 207, 66, 2, 2);
+  // the cliff and the shrine floor
+  g.fillStyle = "#1a1730"; g.beginPath(); g.moveTo(0, 112); g.lineTo(120, 114); g.lineTo(200, 118); g.lineTo(W, 116); g.lineTo(W, H); g.lineTo(0, H); g.fill();
+  r("#24203e", 0, 118, W, 62);
+  for (let row = 0; row < 7; row++) for (let col = -1; col < 20; col++) {
+    const bw = 18 + row * 2, bx = col * bw + (row % 2 ? bw / 2 : 0), by = 120 + row * 9 - (row > 3 ? 0 : 0);
+    r(((col * 7 + row * 3) % 5) < 2 ? "#2e2a4c" : "#332e54", Math.round(bx) + 1, by, bw - 2, 8);
+    r("#3c3762", Math.round(bx) + 1, by, bw - 2, 1);
+  }
+  r("#0f0d20", 0, 118, W, 2);
+  // shrine pillars, left and right
+  for (const px of [8, 300]) { r("#3a3560", px, 64, 12, 56); r("#4a4478", px, 64, 3, 56); r("#262242", px + 9, 64, 3, 56); r("#4a4478", px - 3, 60, 18, 5); r("#262242", px - 3, 64, 18, 1); }
+  r("#3a3560", 4, 56, 312, 5); r("#4a4478", 4, 56, 312, 1); r("#262242", 4, 60, 312, 1);
+  for (let x = 30; x < 290; x += 26) { r("#5a3a2a", x, 61, 1, 4); r("#ffd88a", x - 1, 65, 3, 3); r("#a8763a", x - 1, 67, 3, 1); }
+})();
+const bgCtx = (() => { const c = document.createElement("canvas"); c.width = W; c.height = H; return c.getContext("2d", { willReadFrequently: true }); })();
+
+/* ======================= effects ======================= */
+const world = []; // { fx, layer: "back" | "front" }
+const add = (mod, o, layer = "front") => { const fx = createFx(mod, { seed: seed(), ...o }); world.push({ fx, layer }); return fx; };
+const sheets = loadSheets("../vendor/pvfx-foundry", {
+  reticle: "telegraphs/lock-on-reticle", danger: "telegraphs/danger-exclamation", roar: "telegraphs/boss-roar-wave",
+  holy: "holy/holy-cast", arcane: "arcane/arcane-cast", storm: "lightning/lightning-cast", glint: "melee/weapon-charge-glint",
+  motes: "ambient/magic-motes", poof: "impacts/death-poof",
+});
+const L = { back: clipPlayer(sheets), front: clipPlayer(sheets), aim: clipPlayer(sheets) };
+const auroraFx = createFx(aurora, { x: 160, y: 180, seed: 3 }), auroraF = createFrame(W, H);
+const braziers = [createFx(brazier, { x: 0, y: 0, seed: 8 }), createFx(brazier, { x: 0, y: 0, seed: 9 })];
+const BRZ = [[26, 132], [296, 132]];
+const F = createFrame(W, H), out = new ImageData(W, H), auroraImg = new ImageData(W, H), auroraC = document.createElement("canvas");
+auroraC.width = W; auroraC.height = H;
+const NUM = { heal: ["#04140a", "#0b3018", "#13602c", "#1f9a44", "#3fd06a", "#8af0a0", "#d4ffdc", "#ffffff"], hurt: null, poison: ["#0a1404", "#1c300a", "#346014", "#58a01e", "#86d03a", "#b8f070", "#e4ffc0", "#ffffff"], mp: ["#040c1a", "#0a2040", "#123c78", "#1e64b8", "#3a94e8", "#7cc4ff", "#cfeaff", "#ffffff"] };
+function number(x, y, text, kind = "hurt", crit = false) {
+  if (crit) add(critNumber, { x, y, text, label: "CRIT" });
+  else add(damageNumber, { x, y, text, ...(NUM[kind] ? { palette: NUM[kind] } : {}) });
+}
+
+/* ======================= the HUD ======================= */
+function log(s) { const li = document.createElement("li"); li.textContent = s; $("log").prepend(li); }
+let bannerT = 0;
+function banner(s, secs = 1.6) { $("bannerText").textContent = s; $("banner").hidden = false; bannerT = secs; }
+function hud() {
+  $("party").innerHTML = heroes.map((h) => {
+    const st = [h.down && "Down", h.guard && "Guarding", h.aegis && `Aegis ${h.aegis}`, h.poison && "Poisoned", h.burn && "Burning", h.asleep && "Asleep"].filter(Boolean).join(" · ");
+    return `<div class="pm${turnOf === h ? " on" : ""}${h.down ? " down" : ""}"><span><b>${h.name}</b><small class="role">${h.role}</small></span>
+      <div class="bar"><span><small>HP</small><small>${h.hp}/${h.mhp}</small></span><i><em style="width:${(100 * h.hp) / h.mhp}%"></em></i></div>
+      <div class="bar mp"><span><small>MP</small><small>${h.mp}/${h.mmp}</small></span><i><em style="width:${(100 * h.mp) / h.mmp}%"></em></i></div>
+      <div class="st">${st}</div></div>`;
+  }).join("");
+  $("unity").style.width = Math.min(100, unity) + "%"; $("unityN").textContent = Math.floor(Math.min(100, unity)) + "%";
+}
+const foes = () => (boss ? [boss] : enemies).filter((e) => e.alive);
+const living = () => heroes.filter((h) => !h.down);
+
+/* ======================= menus ======================= */
+const SKILLS = {
+  rook: [
+    { id: "edge", name: "Triple Edge", mp: 6, tgt: "foe", note: "four cuts on one foe" },
+    { id: "sunder", name: "Sunder", mp: 4, tgt: "foe", note: "one heavy two-handed blow" },
+  ],
+  wren: [
+    { id: "thunder", name: "Thunder Call", mp: 8, tgt: "foe", note: "a storm on one foe" },
+    { id: "chain", name: "Chain Spark", mp: 10, tgt: "all", note: "arcs through every foe" },
+  ],
+  sol: [
+    { id: "mend", name: "Mend", mp: 5, tgt: "ally", note: "heal one ally" },
+    { id: "sanctuary", name: "Sanctuary", mp: 10, tgt: "party", note: "heal the whole party" },
+    { id: "aegis", name: "Aegis", mp: 6, tgt: "ally", note: "halves damage for 2 rounds" },
+    { id: "smite", name: "Dawn Smite", mp: 8, tgt: "foe", note: "holy, strong on spirits" },
+    { id: "raise", name: "Raise", mp: 12, tgt: "fallen", note: "revive a fallen ally" },
+  ],
+};
+let choose = null, aimAt = null;
+function menu(html, hint = "") { $("menu").innerHTML = html + (hint ? `<p class="hint">${hint}</p>` : ""); }
+function btn(label, data, extra = "", cls = "") { return `<button type="button" class="${cls}" data-v='${JSON.stringify(data)}' ${extra}>${label}</button>`; }
+$("menu").addEventListener("click", (ev) => { const b = ev.target.closest("button"); if (b && !b.disabled && choose) choose(JSON.parse(b.dataset.v)); });
+$("menu").addEventListener("pointerover", (ev) => { const b = ev.target.closest("button[data-v]"); if (b) hoverAim(JSON.parse(b.dataset.v)); });
+$("menu").addEventListener("focusin", (ev) => { const b = ev.target.closest("button[data-v]"); if (b) hoverAim(JSON.parse(b.dataset.v)); });
+function hoverAim(v) { aimAt = v.foe !== undefined ? foes()[v.foe] ?? null : v.ally !== undefined ? heroes[v.ally] : null; }
+const ask = () => new Promise((r) => (choose = (v) => { choose = null; r(v); }));
+function focusMenu() { requestAnimationFrame(() => $("menu").querySelector("button:not([disabled])")?.focus({ preventScroll: true })); }
+
+async function command(h) {
+  for (;;) {
+    aimAt = null;
+    const uni = unity >= 100 ? btn(`Starfall <small>Unity</small>`, { c: "starfall" }, "", "uni") : "";
+    menu(`<p class="who">${h.name.toUpperCase()} · ${h.role}</p><div class="opts">${btn("Attack", { c: "attack" })}${btn("Skills", { c: "skills" })}${btn("Guard", { c: "guard" })}${uni}</div>`, "Tap a command. You can also tap a spirit on the battlefield to attack it.");
+    focusMenu();
+    const v = await ask();
+    if (v.c === "attack") { const t = await target(h, "foe"); if (t) return { c: "attack", t }; continue; }
+    if (v.c === "guard") return { c: "guard" };
+    if (v.c === "starfall") return { c: "starfall" };
+    if (v.c === "pick") return { c: "attack", t: v.t };
+    if (v.c === "skills") {
+      const list = SKILLS[h.id];
+      menu(`<p class="who">${h.name.toUpperCase()} · SKILLS</p><div class="opts">${list.map((s, i) => btn(`${s.name} <small>${s.mp} MP</small>`, { s: i }, h.mp < s.mp || (s.tgt === "fallen" && !heroes.some((x) => x.down)) ? "disabled" : "")).join("")}${btn("Back", { back: 1 }, "", "back")}</div>`,
+        list.map((s) => `${s.name}: ${s.note}.`).join(" "));
+      focusMenu();
+      const s = await ask();
+      if (s.back || s.c) continue;
+      const sk = list[s.s], t = sk.tgt === "all" || sk.tgt === "party" ? true : await target(h, sk.tgt);
+      if (t) return { c: "skill", sk, t };
+    }
+  }
+}
+async function target(h, kind) {
+  const list = kind === "foe" ? foes() : heroes.map((x, i) => [x, i]).filter(([x]) => (kind === "fallen" ? x.down : !x.down)).map(([, i]) => i);
+  const label = kind === "foe" ? "WHICH FOE?" : kind === "fallen" ? "RAISE WHOM?" : "WHICH ALLY?";
+  const opts = kind === "foe"
+    ? list.map((e, i) => btn(`${e.name} <small>${e.hp}/${e.mhp}</small>`, { foe: i })).join("")
+    : list.map((i) => btn(`${heroes[i].name} <small>${heroes[i].hp}/${heroes[i].mhp}</small>`, { ally: i })).join("");
+  menu(`<p class="who">${label}</p><div class="opts">${opts}${btn("Back", { back: 1 }, "", "back")}</div>`, kind === "foe" ? "Or tap a spirit on the battlefield." : "");
+  focusMenu();
+  aimAt = kind === "foe" ? list[0] : heroes[list[0]];
+  const v = await ask();
+  aimAt = null;
+  if (v.back || v.c) return null;
+  return v.foe !== undefined ? foes()[v.foe] : heroes[v.ally];
+}
+cv.addEventListener("click", (ev) => {
+  if (!choose) return;
+  const r = cv.getBoundingClientRect(), x = ((ev.clientX - r.left) / r.width) * W, y = ((ev.clientY - r.top) / r.height) * H;
+  let best = null, bd = 40;
+  for (const e of foes()) { const d = Math.hypot(x - e.x - (e.boss ? -10 : 0), y - (e.y + (e.boss ? -50 : e.hit))); if (d < bd + (e.boss ? 30 : 0)) { bd = d; best = e; } }
+  if (best) { const inTarget = $("menu").querySelector(".who")?.textContent === "WHICH FOE?"; choose(inTarget ? { foe: foes().indexOf(best) } : { c: "pick", t: best }); }
+});
+
+/* ======================= doing things ======================= */
+const actTargets = (mod) => (mod.act.targets ?? (mod.act.target ? [mod.act.target] : [])).map((g) => g.x);
+function hitX(e) { return e.boss ? e.x + 44 : e.x; }
+async function walk(h, x, y, back = false) {
+  const x0 = h.px, y0 = h.py, d = Math.hypot(x - x0, y - y0);
+  if (d < 1) return;
+  const dur = Math.max(0.18, d / (back ? 220 : 180)), t0 = clock;
+  h.walk = true;
+  await until(() => {
+    const u = Math.min(1, (clock - t0) / dur), e = u * u * (3 - 2 * u);
+    h.px = Math.round(x0 + (x - x0) * e); h.py = Math.round(y0 + (y - y0) * e);
+    return u >= 1;
+  });
+  h.walk = null;
+}
+// play an act with this hero's body; onHit(h, i) gets each blow, i is the act's target index
+async function perform(h, mod, at, onHit) {
+  const X = Math.round(at.x), Y = Math.round(at.y);
+  await walk(h, X, Y);
+  const a = createAct(mod, { x: X, y: Y, flip: true, seed: seed(), ...(mod.act.onBody ? { actor: h.actor } : {}) });
+  a.onHit = (hh) => onHit?.(hh);
+  h.act = a;
+  await until(() => a.done());
+  h.act = null;
+  await walk(h, h.hx, h.hy, true);
+}
+const totalHits = (mod, i) => (mod.act.hits ?? []).filter((hh) => hh.target !== false && (hh.at === undefined || hh.at === i)).length || 1;
+function strikeFoe(e, dmg, skin, from) {
+  if (!e || !e.alive) return;
+  const crit = from && Math.random() < 0.12;
+  if (crit) dmg = Math.round(dmg * 1.8);
+  e.hp = Math.max(0, e.hp - dmg);
+  e.flashT = 0.07; e.kx = 2.5;
+  if (skin && SKINC[skin]) { e.tint = hex(SKINC[skin]) >>> 0; e.tintK = 0.55; }
+  number(e.x + (e.boss ? 30 : 0), e.y + (e.boss ? -64 : e.top), `-${dmg}`, "hurt", crit);
+  gainUnity(dmg * 0.22);
+  if (e.hp <= 0) fall(e);
+  hud();
+}
+function fall(e) {
+  e.alive = false;
+  const actor = actorFromFrame(e);
+  e.shown = false;
+  if (actor) add(shatterDeath, { x: Math.round(e.x + e.lunge), y: Math.round(e.y + (e.dy ?? 0) + (e.rise ?? 0)), actor });
+  L.front.play("poof", e.x, e.y - 8, 500);
+  log(`${e.name} falls.`);
+}
+function gainUnity(n) { const was = unity; unity = Math.min(100, unity + n); if (was < 100 && unity >= 100) { log("Unity is full: any hero can call Starfall."); } hud(); }
+function hurtHero(h, dmg, kind = "hurt") {
+  if (h.down) return;
+  if (h.guard) dmg = Math.round(dmg / 2);
+  if (h.aegis) dmg = Math.round(dmg / 2);
+  if (h.guard) add(shieldBlock, { x: h.px - 10, y: h.py, flip: true });
+  h.hp = Math.max(0, h.hp - dmg);
+  h.hurtT = 0.32; h.flashT = 0.07;
+  number(h.px - 4, h.py - 40, `-${dmg}`, kind);
+  gainUnity(dmg * 0.4);
+  if (h.hp <= 0) {
+    h.down = true; h.guard = false; h.poison = h.burn = h.asleep = 0; h.aegis = 0;
+    for (const k of Object.keys(h.fx)) stopStatus(h, k);
+    log(`${h.name} is down!`);
+  } else if (h.asleep && kind === "hurt" && Math.random() < 0.5) { h.asleep = 0; stopStatus(h, "sleep"); log(`${h.name} wakes up.`); }
+  hud();
+}
+function healHero(h, n) {
+  const was = h.hp; h.hp = Math.min(h.mhp, h.hp + n);
+  number(h.px - 4, h.py - 40, `+${h.hp - was}`, "heal"); hud();
+}
+const STATUS = { poison: poisoned, burn: burning, sleep: sleepFx, aegis: divineShield };
+function setStatus(h, k) {
+  if (h.fx[k] || h.down) return;
+  h.fx[k] = createFx(STATUS[k], { x: h.px, y: h.py, flip: true, actor: h.actor, seed: seed() });
+}
+function stopStatus(h, k) { const fx = h.fx[k]; if (!fx) return; fx.stop(); world.push({ fx, layer: "front", follow: h }); delete h.fx[k]; }
+
+async function heroTurn(h, cmd) {
+  h.guard = false;
+  const pay = (n) => { h.mp -= n; hud(); };
+  if (cmd.c === "guard") { h.guard = true; log(`${h.name} guards.`); hud(); await sleep(0.4); return; }
+  if (cmd.c === "starfall") {
+    unity = 0; hud(); banner("Starfall"); log(`${h.name} calls Starfall!`);
+    const mid = foes()[Math.floor(foes().length / 2)] ?? foes()[0];
+    L.front.play("storm", h.px - 6, h.py - 20);
+    const hits = meteorCall.act.hits.length;
+    await perform(h, meteorCall, { x: hitX(mid) + actTargets(meteorCall)[0], y: FLOOR }, (hh) => {
+      const last = hh === meteorCall.act.hits[hits - 1];
+      for (const e of foes()) strikeFoe(e, last ? Math.round(rnd(64, 76)) : Math.round(rnd(8, 12)), hh.skin, false);
+    });
+    return;
+  }
+  if (cmd.c === "attack") {
+    const e = cmd.t;
+    if (h.id === "wren") {
+      banner("Spark"); log(`Wren casts Spark at ${e.name}.`);
+      h.pose = CAST; L.front.play("storm", h.px - 4, h.py - 30);
+      await sleep(0.45);
+      add(zapHit, { x: e.x, y: e.y + e.hit + 18 });
+      await sleep(0.12); strikeFoe(e, Math.round(rnd(14, 19)), "shock", true);
+      await sleep(0.5); h.pose = null; return;
+    }
+    const mod = h.id === "rook" ? swordSlash : hammerSmash, base = h.id === "rook" ? [18, 24] : [15, 20];
+    log(`${h.name} attacks ${e.name}.`);
+    const dmg = Math.round(rnd(...base)), n = totalHits(mod, 0);
+    await perform(h, mod, { x: hitX(e) + actTargets(mod)[0], y: FLOOR }, (hh) => strikeFoe(e, Math.round(dmg / n), hh.skin, true));
+    return;
+  }
+  const sk = cmd.sk; pay(sk.mp); banner(sk.name); log(`${h.name}: ${sk.name}.`);
+  const e = cmd.t;
+  switch (sk.id) {
+    case "edge": {
+      L.front.play("glint", h.px - 14, h.py - 22);
+      await sleep(0.3);
+      const dmg = Math.round(rnd(48, 58)), n = totalHits(swordCombo, 0);
+      await perform(h, swordCombo, { x: hitX(e) + actTargets(swordCombo)[0], y: FLOOR }, (hh) => strikeFoe(e, Math.round(dmg / n), hh.skin, true));
+      break;
+    }
+    case "sunder": {
+      const dmg = Math.round(rnd(34, 42));
+      await perform(h, heavyCleave, { x: hitX(e) + actTargets(heavyCleave)[0], y: FLOOR }, (hh) => strikeFoe(e, dmg, hh.skin, true));
+      break;
+    }
+    case "thunder": {
+      L.front.play("storm", h.px - 4, h.py - 30);
+      const dmg = Math.round(rnd(52, 60)), n = totalHits(lightningCall, 0);
+      await perform(h, lightningCall, { x: hitX(e) + actTargets(lightningCall)[0], y: FLOOR }, (hh) => strikeFoe(e, Math.round(dmg / n), hh.skin, false));
+      break;
+    }
+    case "chain": {
+      L.front.play("storm", h.px - 4, h.py - 30);
+      const T = actTargets(chainLightning), X = (boss ? hitX(boss) : SLOTS[0]) + T[0];
+      const at = (i) => (boss ? (i === 0 ? boss : null) : enemies.find((x) => x.alive && Math.abs(x.x - (X - T[i])) < 8));
+      await perform(h, chainLightning, { x: X, y: FLOOR }, (hh) => {
+        const idx = hh.at === undefined ? T.map((_, i) => i) : [hh.at];
+        for (const i of idx) strikeFoe(at(i), Math.round(rnd(26, 32) / totalHits(chainLightning, i)), hh.skin, false);
+      });
+      break;
+    }
+    case "smite": {
+      L.front.play("holy", h.px - 4, h.py - 30);
+      const dmg = Math.round(rnd(40, 48) * (e.holy || e.boss ? 1.5 : 1)), n = totalHits(holySmite, 0);
+      await perform(h, holySmite, { x: hitX(e) + actTargets(holySmite)[0], y: FLOOR }, (hh) => strikeFoe(e, Math.round(dmg / n), hh.skin, false));
+      break;
+    }
+    case "mend": case "aegis": case "raise": {
+      h.pose = CAST; L.front.play("holy", h.px - 4, h.py - 34);
+      await sleep(0.5);
+      const t = cmd.t, mod = sk.id === "mend" ? heal : sk.id === "aegis" ? divineShield : resurrection;
+      if (sk.id === "aegis") { t.aegis = 2; setStatus(t, "aegis"); hud(); await sleep(0.9); }
+      else {
+        const fx = add(mod, { x: t.px, y: t.py, flip: true, actor: t.actor }, "front");
+        if (sk.id === "raise") { await until(() => fx.t > 2.1); t.down = false; t.hp = 0; healHero(t, Math.round(t.mhp * 0.45)); log(`${t.name} is back on their feet.`); }
+        else { await sleep(0.7); healHero(t, Math.round(rnd(44, 52))); }
+        await until(() => fx.done());
+      }
+      h.pose = null; break;
+    }
+    case "sanctuary": {
+      h.pose = CAST; L.front.play("holy", h.px - 4, h.py - 34);
+      await sleep(0.4);
+      const fx = add(healAoe, { x: 262, y: 156, flip: true }, "back");
+      await sleep(1.1);
+      for (const x of living()) healHero(x, Math.round(rnd(28, 34)));
+      await until(() => fx.done()); h.pose = null; break;
+    }
+  }
+}
+
+/* ======================= the spirits' turn ======================= */
+async function telegraph(e) { L.front.play("danger", e.x + (e.boss ? 40 : 0), e.y + (e.boss ? -96 : e.top - 14)); await sleep(0.55); }
+async function enemyTurn(e) {
+  const targets = living(); if (!targets.length) return;
+  const h = pick(targets);
+  await telegraph(e);
+  if (e.act === "sting") {
+    banner("Sting"); log(`${e.name} stings ${h.name}.`);
+    await lungeAt(e, 26);
+    add(zapHit, { x: h.px - 4, y: h.py - 22, flip: true, palette: ["#140b2b", "#2a1650", "#4b2386", "#7a3cb8", "#b066e0", "#e09cf5", "#ffd6ff", "#ffffff"] });
+    await sleep(0.1); hurtHero(h, Math.round(rnd(10, 14)));
+    if (!h.down && Math.random() < 0.45 && !h.poison) { h.poison = 3; setStatus(h, "poison"); log(`${h.name} is poisoned.`); hud(); }
+    await sleep(0.6);
+  } else if (e.act === "foxfire") {
+    banner("Foxfire"); log(`${e.name} hurls foxfire at ${h.name}.`);
+    const fx = add(magicMissile, { x: e.x + 6, y: e.y - 30, reach: h.px - e.x - 14, height: 22, palette: ["#0a1f2e", "#0f3d52", "#14707e", "#1fa8a8", "#4fe0c8", "#a8fff0", "#e8fffb", "#ffffff"] });
+    await until(() => fx.t > 0.95);
+    hurtHero(h, Math.round(rnd(12, 16)));
+    if (!h.down && Math.random() < 0.35 && !h.burn) { h.burn = 2; setStatus(h, "burn"); log(`${h.name} is burning.`); hud(); }
+    await sleep(0.6);
+  } else if (e.act === "toll") {
+    banner("Drowned Toll"); log(`${e.name} tolls for ${h.name}.`);
+    const fx = add(curse, { x: h.px, y: h.py, flip: true, actor: h.actor });
+    await sleep(0.6); hurtHero(h, Math.round(rnd(15, 19)));
+    await until(() => fx.t > 1.6);
+  } else await bossTurn(e);
+}
+async function lungeAt(e, d) { const t0 = clock; await until(() => { const u = Math.min(1, (clock - t0) / 0.32); e.lunge = Math.sin(u * Math.PI) * d; return u >= 1; }); e.lunge = 0; }
+async function bossTurn(e) {
+  const moves = ["tide", "lure", "bite", "bite"];
+  const m = pick(moves);
+  if (m === "tide") {
+    banner("Undertow"); log("The Deep Lantern drags the tide over the shrine.");
+    add(waveCrash, { x: 268, y: 166, flip: true }, "front");
+    add(waveCrash, { x: 236, y: 146, flip: true, seed: 3 }, "front");
+    await sleep(0.7);
+    for (const h of living()) hurtHero(h, Math.round(rnd(15, 20)));
+    await sleep(1.4);
+  } else if (m === "lure") {
+    const pool = living().filter((x) => !x.asleep), h = pool.length ? pick(pool) : pick(living());
+    banner("Lull"); log(`The lantern sways. ${h.name} grows drowsy...`);
+    e.lurePulse = 1.2; await sleep(0.9);
+    hurtHero(h, Math.round(rnd(8, 11)), "mp");
+    if (!h.down) { h.asleep = 1; setStatus(h, "sleep"); log(`${h.name} falls asleep.`); hud(); }
+    await sleep(0.6);
+  } else {
+    const h = pick(living());
+    banner("Abyss Bite"); log(`The Deep Lantern lunges at ${h.name}!`);
+    const t0 = clock;
+    await until(() => { const u = Math.min(1, (clock - t0) / 0.5); e.mouth = Math.min(1, u * 1.6); e.lunge = u * 40; return u >= 1; });
+    add(critHit, { x: h.px + 6, y: h.py, flip: true });
+    hurtHero(h, Math.round(rnd(28, 36)));
+    await sleep(0.25);
+    const t1 = clock;
+    await until(() => { const u = Math.min(1, (clock - t1) / 0.45); e.mouth = 1 - u; e.lunge = 40 * (1 - u); return u >= 1; });
+    await sleep(0.4);
+  }
+}
+async function bossRises() {
+  await sleep(0.6);
+  banner("The Deep Lantern", 2.4); log("The sea heaves. The Deep Lantern rises.");
+  add(geyser, { x: 64, y: 122, seed: 4 }, "back");
+  shakeT = calm ? 0 : 1.6;
+  await sleep(0.7);
+  doused = true; L.front.play("poof", BRZ[0][0], BRZ[0][1] - 14);
+  boss = { boss: true, kind: "boss", name: "Deep Lantern", hp: 460, mhp: 460, alive: true, shown: true, frame: createFrame(BOSS.w, BOSS.h), ox: BOSS.ox, oy: BOSS.oy,
+    x: 58, y: 152, dy: 0, rise: 90, top: -84, hit: -50, act: "boss", flashT: 0, tint: 0, tintK: 0, kx: 0, lunge: 0, mouth: 0, holy: true };
+  const t0 = clock;
+  await until(() => { const u = Math.min(1, (clock - t0) / 1.6); boss.rise = 90 * (1 - u) * (1 - u); return u >= 1; });
+  L.front.play("roar", 104, 110);
+  shakeT = calm ? 0 : 1.0;
+  await sleep(1.4);
+  hud();
+}
+
+/* ======================= the round ======================= */
+async function tickStatuses() {
+  for (const h of heroes) {
+    if (h.down) continue;
+    if (h.poison) { hurtHero(h, 7, "poison"); if (--h.poison <= 0) { stopStatus(h, "poison"); } await sleep(0.35); }
+    if (!h.down && h.burn) { hurtHero(h, 6); if (--h.burn <= 0) stopStatus(h, "burn"); await sleep(0.35); }
+    if (h.aegis && --h.aegis <= 0) stopStatus(h, "aegis");
+  }
+  hud();
+}
+function over() { if (!living().length) return "lose"; if (boss && !boss.alive) return "win"; return null; }
+async function battle() {
+  phase = "battle";
+  banner("Drowned spirits drift up from the tide!", 2.2);
+  log("The vigil begins. Three drowned spirits rise toward the shrine lantern.");
+  for (const e of enemies) L.front.play("poof", e.x, e.y - 6);
+  await sleep(1.6);
+  for (;;) {
+    round++;
+    for (const h of heroes) {
+      if (h.down || over()) continue;
+      turnOf = h; hud();
+      if (h.asleep) { banner(`${h.name} is asleep`, 1); log(`${h.name} sleeps through the turn.`); h.asleep = 0; await sleep(1); stopStatus(h, "sleep"); continue; }
+      const cmd = await command(h);
+      menu(`<p class="who">${h.name.toUpperCase()}</p>`);
+      await heroTurn(h, cmd);
+      if (!boss && !enemies.some((e) => e.alive)) await bossRises();
+      if (over()) break;
+    }
+    turnOf = null; hud();
+    if (over()) break;
+    menu(`<p class="who">THE TIDE MOVES</p>`);
+    await sleep(0.4);
+    for (const e of foes()) {
+      await enemyTurn(e);
+      if (over()) break;
+      if (e.boss && e.hp < e.mhp * 0.45 && !over()) { log("The Deep Lantern thrashes in fury!"); await enemyTurn(e); if (over()) break; }
+    }
+    if (over()) break;
+    await tickStatuses();
+    if (over()) break;
+  }
+  turnOf = null; hud();
+  if (over() === "win") await victory(); else await defeat();
+}
+async function victory() {
+  phase = "win";
+  for (const h of heroes) stopStatusAll(h);
+  hud();
+  add(questComplete, { x: 160, y: 46, text: "VICTORY" });
+  await sleep(0.6);
+  add(confetti, { x: 160, y: 60 });
+  for (const h of heroes) if (h.down) { h.down = false; h.hp = 1; }
+  await Promise.all(heroes.map((h, i) => walk(h, 168 + i * 30, h.hy)));
+  for (const h of heroes) h.pose = CHEER;
+  hud();
+  for (const h of heroes.slice().reverse()) { add(levelUp, { x: h.px, y: h.py, actor: mirrorActor(h.actor) }); await sleep(0.45); }
+  await sleep(0.6);
+  add(chestOpen, { x: 96, y: 150 }, "front");
+  log("The Deep Lantern sinks. The shrine light holds till dawn. Each hero gains a level.");
+  await sleep(2.2);
+  menu(`<p class="who">THE VIGIL HOLDS</p><div class="opts">${btn("Fight again", { again: 1 }, "", "big")}</div>`, `Cleared in ${round} rounds.`);
+  focusMenu();
+  await ask(); start();
+}
+async function defeat() {
+  phase = "lose";
+  banner("The lantern gutters out", 3);
+  log("The party falls. The tide takes the shrine light.");
+  await sleep(1.5);
+  menu(`<p class="who">THE VIGIL FAILS</p><div class="opts">${btn("Try again", { again: 1 }, "", "big")}</div>`, "Tip: Guard and Aegis halve damage, and Sol's Sanctuary heals everyone.");
+  focusMenu();
+  await ask(); start();
+}
+function stopStatusAll(h) { for (const k of Object.keys(h.fx)) stopStatus(h, k); h.poison = h.burn = h.asleep = h.aegis = 0; }
+function start() {
+  fresh(); $("log").innerHTML = ""; hud();
+  battle();
+}
+
+/* ======================= the frame ======================= */
+let last = 0, shakeT = 0, doused = false;
+function frame(now) {
+  const dt = Math.min(0.05, last ? (now - last) / 1000 : 0); last = now;
+  clock += dt;
+  for (let i = waiters.length - 1; i >= 0; i--) if (waiters[i].pred()) { const w = waiters.splice(i, 1)[0]; w.r(); }
+  if (bannerT > 0 && (bannerT -= dt) <= 0) $("banner").hidden = true;
+  const acts = heroes.map((h) => h.act).filter(Boolean), frozen = acts.some((a) => a.frozen);
+  for (const a of acts) a.update(dt);
+  for (const h of heroes) {
+    h.hurtT = Math.max(0, h.hurtT - dt); h.flashT = Math.max(0, h.flashT - dt);
+    for (const fx of Object.values(h.fx)) fx.update(dt);
+  }
+  for (const e of [...enemies, boss].filter(Boolean)) { e.flashT = Math.max(0, e.flashT - dt); e.kx = Math.max(0, e.kx - dt * 10); e.tintK = Math.max(0, e.tintK - dt * 1.2); if (e.lurePulse) e.lurePulse = Math.max(0, e.lurePulse - dt); }
+  for (const w of world) if (!frozen) w.fx.update(dt);
+  for (let i = world.length - 1; i >= 0; i--) if (world[i].fx.done()) world.splice(i, 1);
+
+  // the backdrop: sky, sea shimmer, aurora (sky only), lighthouse beam, motes
+  bgCtx.drawImage(BG, 0, 0);
+  auroraFx.update(dt); clearFrame(auroraF); auroraFx.draw(auroraF); composite(auroraF, auroraImg.data, null);
+  const ac = auroraC.getContext("2d"); ac.putImageData(auroraImg, 0, 0);
+  bgCtx.save(); bgCtx.beginPath(); bgCtx.rect(0, 0, W, 56); bgCtx.clip(); bgCtx.globalAlpha = 0.85; bgCtx.drawImage(auroraC, 0, -40); bgCtx.restore();
+  bgCtx.fillStyle = "#5a6ea8";
+  for (let i = 0; i < 20; i++) { const y = 94 + ((i * 7) % 28), x = (i * 53 + Math.floor(clock * (6 + (i % 4)))) % W, on = Math.sin(clock * 2 + i) > 0.2; if (on) bgCtx.fillRect(x, y, 2 + (i % 3), 1); }
+  for (let k = 0; k < 6; k++) { const y = 95 + k * 4; bgCtx.fillStyle = k & 1 ? "#8a9ad0" : "#6a7ab8"; bgCtx.fillRect(250 - ((10 - k) >> 1) + Math.round(Math.sin(clock * 2 + k) * 2), y, 10 - k, 1); }
+  const beam = (clock * 0.7) % (Math.PI * 2), bx = Math.cos(beam);
+  if (bx > -0.2) { bgCtx.globalAlpha = 0.18 * Math.max(0, bx + 0.2); bgCtx.fillStyle = "#ffe8a0"; bgCtx.beginPath(); bgCtx.moveTo(208, 67); bgCtx.lineTo(208 + 90 * Math.sin(beam), 58); bgCtx.lineTo(208 + 90 * Math.sin(beam), 76); bgCtx.fill(); bgCtx.globalAlpha = 1; }
+  L.back.draw(bgCtx, dt);
+  const bg = new Uint32Array(bgCtx.getImageData(0, 0, W, H).data.buffer);
+
+  // the world: braziers, spirits, heroes, effects
+  clearFrame(F);
+  braziers.forEach((b, i) => { if (i === 0 && doused) return; b.update(dt); b.options.x = BRZ[i][0]; b.options.y = BRZ[i][1]; b.draw(F); });
+  for (const w of world) if (w.layer === "back") w.fx.draw(F);
+  for (const e of [...foes(), ...enemies.filter((x) => !x.alive)]) drawEnemy(F, e, dt, frozen);
+  if (boss && !boss.alive) drawEnemy(F, boss, dt, frozen);
+  const order = heroes.slice().sort((a, b) => a.py - b.py);
+  for (const h of order) {
+    const a = h.act;
+    if (a && a.t >= 0) a.fx.draw(F, "back");
+    for (const fx of Object.values(h.fx)) { fx.options.x = h.px; fx.options.y = h.py; fx.draw(F, "back"); }
+    paintHero(F, h);
+    if (a && a.t >= 0) a.fx.draw(F, "front");
+    for (const fx of Object.values(h.fx)) fx.draw(F, "front");
+  }
+  // the active hero's marker
+  if (turnOf && !turnOf.act && phase === "battle") {
+    const x = turnOf.px - 1, y = turnOf.py - 50 + (Math.floor(clock * 4) & 1), gold = hex("#ffd84a") >>> 0, ink = hex("#2a1a00") >>> 0;
+    for (let k = 0; k < 4; k++) for (let i = -3 + k; i <= 3 - k; i++) F.color[(y + k) * W + x + i] = Math.abs(i) === 3 - k ? ink : gold;
+  }
+  for (const w of world) if (w.layer !== "back") { if (w.follow) { w.fx.options.x = w.follow.px; w.fx.options.y = w.follow.py; } w.fx.draw(F); }
+
+  composite(F, out.data, bg);
+  let sx = 0, sy = 0;
+  for (const a of acts) { const [x, y] = a.shake; sx += x; sy += y; }
+  if (shakeT > 0) { shakeT -= dt; sx += Math.round(Math.sin(clock * 47) * 2); sy += Math.round(Math.cos(clock * 39) * 1.5); }
+  if (calm) sx = sy = 0;
+  ctx.fillStyle = "#05061a"; ctx.fillRect(0, 0, W, H);
+  ctx.putImageData(out, sx, sy);
+  L.front.draw(ctx, dt);
+  // the lock-on reticle on whatever's being aimed at
+  L.aim.clear();
+  if (aimAt) {
+    const isFoe = aimAt.mhp && aimAt.kind;
+    L.aim.play("reticle", isFoe ? aimAt.x + (aimAt.boss ? 30 : 0) : aimAt.px - 1, isFoe ? aimAt.y + (aimAt.boss ? -50 : aimAt.hit) : aimAt.py - 20, -((clock * 1000) % 600));
+  }
+  L.aim.draw(ctx, 0);
+  requestAnimationFrame(frame);
+}
+
+function fit() {
+  const avail = Math.min(document.querySelector("main").clientWidth - 24, 960);
+  let s = avail / W; s = s >= 2 ? Math.floor(s) : s;
+  cv.style.width = W * s + "px"; cv.style.height = H * s + "px";
+}
+addEventListener("resize", fit); fit();
+
+fresh(); hud();
+menu(`<p class="who">TIDELIGHT VIGIL</p><div class="opts">${btn("Begin the vigil", { go: 1 }, "", "big")}</div>`, "Night on the sea shrine. Keep the lantern lit until dawn. Pick each hero's command; the spirits answer after the party has moved.");
+focusMenu();
+sheets.ready.then(() => L.back.play("motes", 160, 150));
+requestAnimationFrame(frame);
+ask().then(() => start());
+</script>
+</body>
+</html>
