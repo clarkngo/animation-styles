@@ -94,6 +94,7 @@ import * as lightningCall from "../vendor/pixelfx/src/fx/moves/lightning-call.js
 import * as chainLightning from "../vendor/pixelfx/src/fx/lightning/chain-lightning.js";
 import * as meteorCall from "../vendor/pixelfx/src/fx/moves/meteor-call.js";
 import * as zapHit from "../vendor/pixelfx/src/fx/lightning/zap-hit.js";
+import * as lightningStrike from "../vendor/pixelfx/src/fx/lightning/lightning-strike.js";
 import * as heal from "../vendor/pixelfx/src/fx/holy/heal.js";
 import * as healAoe from "../vendor/pixelfx/src/fx/holy/heal-aoe.js";
 import * as divineShield from "../vendor/pixelfx/src/fx/holy/divine-shield.js";
@@ -200,7 +201,16 @@ const SLOTS = [132, 86, 40]; // chain lightning's three marks, 58 / 104 / 150 px
 // The Deep Lantern: an angler that rises behind the shrine, drawn here in its own frame like the critters
 const BOSS = { w: 140, h: 124, ox: 62, oy: 116 };
 const BAYER = [0, 0.5, 0.75, 0.25];
-function drawBoss(F, t, mouth, pulse = 0) {
+// the Deep Lantern's two looks: the cold blue angler, then the drowned-red one it becomes at half health
+const BOSSPAL = [
+  { skin: ["#05070e", "#0a1222", "#111d36", "#1a2b4c", "#26406a", "#3a5e8a"], belly: ["#121c28", "#1b2a38", "#28404e", "#3a5866"], fin: ["#0c2236", "#14385a", "#1f557e"],
+    eye: ["#fff0a0", "#ffc83a", "#c8a030"], spot: ["#9ff8ff", "#4fd6f0", "#2fc6ff"], lure: ["#2a8aa0", "#9ff4ff", "#ffffff", "#5ae8ff"] },
+  { skin: ["#06030a", "#120716", "#200b24", "#321236", "#4a1a4a", "#6e2a60"], belly: ["#1a0a14", "#28101e", "#3a182a", "#52223a"], fin: ["#2a0818", "#4a0e2a", "#741a40"],
+    eye: ["#ffd0c0", "#ff4040", "#ff2020"], spot: ["#ffd0e4", "#ff5aa0", "#ff2a6a"], lure: ["#a01840", "#ff9ac0", "#ffffff", "#ff3a6a"] },
+];
+const VEINS = [[[-40, -2], [-36, 0], [-30, -4], [-28, -8], [-22, -10], [-12, -12]], [[-20, 2], [-14, -2], [-4, -4], [0, -12], [4, -20], [10, -26]],
+  [[-4, -4], [2, 4], [-4, 10], [-10, 14]], [[-36, 6], [-30, 10], [-24, 12], [-18, 8], [-20, 2]], [[-12, -12], [-16, -20], [-14, -26]]];
+function drawBoss(F, t, mouth, pulse = 0, form = 0) {
   const C = F.color, L = F.light, w = F.w, hh = F.h;
   const put = (x, y, c) => { x = Math.round(x); y = Math.round(y); if (x >= 0 && y >= 0 && x < w && y < hh) C[y * w + x] = c; };
   const glow = (x, y, r, col, k) => {
@@ -214,9 +224,8 @@ function drawBoss(F, t, mouth, pulse = 0) {
     }
   };
   const H = (c) => hex(c) >>> 0;
-  const SKINR = ["#05070e", "#0a1222", "#111d36", "#1a2b4c", "#26406a", "#3a5e8a"].map(H);
-  const BELLY = ["#121c28", "#1b2a38", "#28404e", "#3a5866"].map(H);
-  const FIN = ["#0c2236", "#14385a", "#1f557e"].map(H);
+  const P = BOSSPAL[form], SKINR = P.skin.map(H), BELLY = P.belly.map(H), FIN = P.fin.map(H);
+  if (form) mouth = Math.max(mouth, 0.22 + 0.06 * Math.sin(t * 5)); // it no longer closes its jaw
   const ink = H("#020308"), bob = Math.round(Math.sin(t * 1.6) * 1.5);
   const cx = 60, cy = 66 + bob;
   // body: a big head tapering to the tail; inside() in body space (x right toward the jaw)
@@ -239,6 +248,7 @@ function drawBoss(F, t, mouth, pulse = 0) {
     const x = -34 + k * 7, u = Math.max(0, Math.min(1, (x + 52) / 100)), top = 36 * (0.45 + 0.55 * Math.sqrt(u));
     const by = -top * Math.sqrt(Math.max(0, 1 - ((x - 2) / 50) ** 2));
     for (let s = 0; s < 6; s++) { put(cx + x - s * 0.5, cy + by - s, ink); if (s < 4) put(cx + x - s * 0.5 + 1, cy + by - s, FIN[1]); }
+    if (form) { put(cx + x - 2.5, cy + by - 5, H(P.spot[0])); glow(cx + x - 2.5, cy + by - 5, 3, H(P.spot[2]), 0.35 + 0.2 * Math.sin(t * 6 + k)); }
   }
   // body shading: a soft sphere lit from the lure in front and above, ordered dither between tones
   for (let y = -40; y <= 32; y++) for (let x = -54; x <= 54; x++) {
@@ -274,17 +284,30 @@ function drawBoss(F, t, mouth, pulse = 0) {
       for (let s = 0; s < dn; s++) put(cx + x + 1, cy + lower - 1 - s, s === dn - 1 ? H("#b8c4dc") : H("#f6faff"));
     }
   }
-  // the eye: small, yellow, staring
+  // in its second form the light leaks through cracks in its skin
+  if (form) {
+    const beat = 0.6 + 0.4 * Math.sin(t * 3);
+    for (const v of VEINS) for (let i = 1; i < v.length; i++) {
+      const [x0, y0] = v[i - 1], [x1, y1] = v[i], n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0));
+      for (let k = 0; k <= n; k++) {
+        const x = Math.round(x0 + ((x1 - x0) * k) / n), y = Math.round(y0 + ((y1 - y0) * k) / n);
+        if (!inside(x, y) || !inside(x + 1, y + 1)) continue;
+        put(cx + x, cy + y, H(k & 1 ? P.spot[1] : P.spot[0]));
+        if ((x + y) % 3 === 0) glow(cx + x, cy + y, 3, H(P.spot[2]), 0.25 * beat);
+      }
+    }
+  }
+  // the eye: small, yellow, staring (red, later)
   const ex = cx + 30, ey = cy - 15;
-  for (let y = -4; y <= 4; y++) for (let x = -4; x <= 4; x++) { const d = x * x + y * y; if (d <= 17) put(ex + x, ey + y, d >= 12 ? ink : y < -1 ? H("#fff0a0") : H("#ffc83a")); }
+  for (let y = -4; y <= 4; y++) for (let x = -4; x <= 4; x++) { const d = x * x + y * y; if (d <= 17) put(ex + x, ey + y, d >= 12 ? ink : y < -1 ? H(P.eye[0]) : H(P.eye[1])); }
   for (let y = -3; y <= 3; y++) put(ex + 1, ey + y, ink);
   put(ex - 2, ey - 2, H("#ffffff"));
-  glow(ex, ey, 6, H("#c8a030"), 0.3);
+  glow(ex, ey, form ? 9 : 6, H(P.eye[2]), form ? 0.6 : 0.3);
   // glowing spots along the flank
   for (const [sx, sy] of [[-36, 0], [-28, -8], [-20, 2], [-12, -12], [-4, -4], [4, -20], [-24, 12], [-10, 14]]) {
     if (!inside(sx, sy)) continue;
-    put(cx + sx, cy + sy, H("#9ff8ff")); put(cx + sx + 1, cy + sy, H("#4fd6f0"));
-    glow(cx + sx, cy + sy, 4, H("#2fc6ff"), 0.45);
+    put(cx + sx, cy + sy, H(P.spot[0])); put(cx + sx + 1, cy + sy, H(P.spot[1]));
+    glow(cx + sx, cy + sy, 4, H(P.spot[2]), 0.45);
   }
   // the stalk and its lantern, swaying in front of the jaw
   const lx = cx + 64 + Math.round(Math.sin(t * 1.3) * 3), ly = cy - 18 + Math.round(Math.cos(t * 1.7) * 2), sx0 = cx + 12, sy0 = cy - 34;
@@ -293,8 +316,8 @@ function drawBoss(F, t, mouth, pulse = 0) {
     put(x, y, ink); put(x, y + 1, SKINR[2]);
   }
   const pl = 0.8 + 0.2 * Math.sin(t * 4) + pulse * 0.9;
-  for (let y = -3; y <= 3; y++) for (let x = -3; x <= 3; x++) { const d = x * x + y * y; if (d <= 10) put(lx + x, ly + y, d >= 8 ? H("#2a8aa0") : d >= 4 ? H("#9ff4ff") : H("#ffffff")); }
-  glow(lx, ly, 20 + Math.round(pulse * 14), H("#5ae8ff"), Math.min(1.6, 0.8 * pl));
+  for (let y = -3; y <= 3; y++) for (let x = -3; x <= 3; x++) { const d = x * x + y * y; if (d <= 10) put(lx + x, ly + y, d >= 8 ? H(P.lure[0]) : d >= 4 ? H(P.lure[1]) : H(P.lure[2])); }
+  glow(lx, ly, 20 + Math.round(pulse * 14) + form * 6, H(P.lure[3]), Math.min(1.6, (0.8 + form * 0.3) * pl));
 }
 
 /* ======================= state ======================= */
@@ -303,7 +326,7 @@ function fresh() {
   heroes = HEROES0.map((h0) => ({ ...h0, hp: h0.mhp, mp: h0.mmp, px: h0.hx, py: h0.hy, flip: true, act: null, pose: null, hurtT: 0, flashT: 0, guard: false, aegis: 0, poison: 0, burn: 0, asleep: 0, fx: {}, down: false, walk: null }));
   heroes.forEach((h) => (h.actor = actorOf(h)));
   enemies = WAVES[0].kinds.map((k, i) => spirit(k, i));
-  boss = null; unity = 0; round = 0; doused = false; wave = 0;
+  boss = null; unity = 0; round = 0; doused = false; wave = 0; dread = dreadTo = 0;
   world.length = 0; L.front.clear(); L.back.clear();
 }
 function spirit(kind, slot) {
@@ -384,7 +407,7 @@ const SKINC = { flash: "#ffffff", char: "#1a0c0e", ice: "#a8e8ff", shadow: "#3a1
 function drawEnemy(F, e, dt, still) {
   if (!e.shown) return;
   clearFrame(e.frame);
-  if (e.boss) drawBoss(e.frame, clock, e.mouth, e.lurePulse ?? 0);
+  if (e.boss) drawBoss(e.frame, clock, e.mouth, e.lurePulse ?? 0, e.form ?? 0);
   else { if (!still) e.fx.update(dt); e.fx.draw(e.frame); }
   const shake = e.kx > 0 ? Math.round(Math.sin(clock * 70) * e.kx) : 0;
   const tk = e.flashT > 0 ? 1 : e.tintK;
@@ -443,6 +466,8 @@ const sheets = loadSheets("../vendor/pvfx-foundry", {
 });
 const L = { back: clipPlayer(sheets), front: clipPlayer(sheets), aim: clipPlayer(sheets) };
 const auroraFx = createFx(aurora, { x: 160, y: 180, seed: 3 }), auroraF = createFrame(W, H);
+const auroraRed = createFx(aurora, { x: 160, y: 180, seed: 3, palette: ["#1e0810", "#3a0e1c", "#661830", "#a0243e", "#d8405a", "#f79ab0", "#fff0f4"], upper: ["#120a1e", "#2a0c2e", "#4a1040", "#7a1a58", "#b03078", "#e6a0c8", "#fff0fa"] });
+let dread = 0, dreadTo = 0; // how far the sky has turned for the boss's second form
 const braziers = [createFx(brazier, { x: 0, y: 0, seed: 8 }), createFx(brazier, { x: 0, y: 0, seed: 9 })];
 const BRZ = [[26, 132], [296, 132]];
 const F = createFrame(W, H), out = new ImageData(W, H), auroraImg = new ImageData(W, H), auroraC = document.createElement("canvas");
@@ -575,6 +600,7 @@ function strikeFoe(e, dmg, skin, from) {
   const crit = from && Math.random() < 0.12;
   if (crit) dmg = Math.round(dmg * 1.8);
   e.hp = Math.max(0, e.hp - dmg);
+  if (e.boss && !e.form) e.hp = Math.max(1, e.hp); // it always shows its second form before it can fall
   e.flashT = 0.07; e.kx = 2.5;
   if (skin && SKINC[skin]) { e.tint = hex(SKINC[skin]) >>> 0; e.tintK = 0.55; }
   number(e.x + (e.boss ? 30 : 0), e.y + (e.boss ? -64 : e.top), `-${dmg}`, "hurt", crit);
@@ -761,7 +787,10 @@ async function enemyTurn(e) {
   } else await bossTurn(e);
 }
 async function lungeAt(e, d, dur = 0.32) { const t0 = clock; await until(() => { const u = Math.min(1, (clock - t0) / dur); e.lunge = Math.sin(u * Math.PI) * d; return u >= 1; }); e.lunge = 0; }
+const ABYSS_WATER = ["#0c040c", "#24081c", "#4a0e2c", "#7a1a40", "#b02a56", "#e0607e", "#ffb8c8", "#ffffff"];
+const ABYSS_VOLT = ["#1a0410", "#4a0a24", "#8a1438", "#d02050", "#ff4a6a", "#ff9ab0", "#ffe4ec", "#ffffff"];
 async function bossTurn(e) {
+  if (e.form) return bossTurn2(e);
   const moves = ["tide", "lure", "bite", "bite"];
   const m = pick(moves);
   if (m === "tide") {
@@ -771,14 +800,8 @@ async function bossTurn(e) {
     await sleep(0.7);
     for (const h of living()) hurtHero(h, Math.round(rnd(15, 20)));
     await sleep(1.4);
-  } else if (m === "lure") {
-    const pool = living().filter((x) => !x.asleep), h = pool.length ? pick(pool) : pick(living());
-    banner("Lull"); log(`The lantern sways. ${h.name} grows drowsy...`);
-    e.lurePulse = 1.2; await sleep(0.9);
-    hurtHero(h, Math.round(rnd(8, 11)), "mp");
-    if (!h.down) { h.asleep = 1; setStatus(h, "sleep"); log(`${h.name} falls asleep.`); hud(); }
-    await sleep(0.6);
-  } else {
+  } else if (m === "lure") await bossLull(e);
+  else {
     const h = pick(living());
     banner("Abyss Bite"); log(`The Deep Lantern lunges at ${h.name}!`);
     const t0 = clock;
@@ -816,6 +839,73 @@ async function nextWave() {
   for (const e of enemies) { e.lunge = 0; L.front.play("poof", e.x, e.y - 6); }
   await sleep(0.8);
   hud();
+}
+async function bossLull(e) {
+  const pool = living().filter((x) => !x.asleep), h = pool.length ? pick(pool) : pick(living());
+  banner("Lull"); log(`The lantern sways. ${h.name} grows drowsy...`);
+  e.lurePulse = 1.2; await sleep(0.9);
+  hurtHero(h, Math.round(rnd(8, 11)), "mp");
+  if (!h.down) { h.asleep = 1; setStatus(h, "sleep"); log(`${h.name} falls asleep.`); hud(); }
+  await sleep(0.6);
+}
+async function bossTurn2(e) {
+  const m = pick(["black", "light", "bite", "lure"]);
+  if (m === "lure") await bossLull(e);
+  else if (m === "black") {
+    banner("Black Tide"); log("The Deep Lantern drags up the foul water from the bottom of the sea.");
+    add(waveCrash, { x: 268, y: 166, flip: true, palette: ABYSS_WATER }, "front");
+    add(waveCrash, { x: 236, y: 146, flip: true, seed: 3, palette: ABYSS_WATER }, "front");
+    await sleep(0.7);
+    for (const h of living()) {
+      hurtHero(h, Math.round(rnd(16, 22)));
+      if (!h.down && Math.random() < 0.35 && !h.poison) { h.poison = 3; setStatus(h, "poison"); log(`${h.name} is poisoned by the black water.`); }
+    }
+    hud(); await sleep(1.4);
+  } else if (m === "light") {
+    banner("Drowning Light"); log("The lantern flares. Red light falls on the whole party.");
+    e.lurePulse = 1.6; L.front.play("storm", e.x + 124, e.y - 84); await sleep(0.7);
+    for (const h of living()) {
+      add(lightningStrike, { x: h.px - 2, y: h.py, palette: ABYSS_VOLT, sparks: ["#ffffff", "#ffd8e4", "#ff9ab8", "#e02a60"], seed: seed() }, "front");
+      await sleep(0.32); hurtHero(h, Math.round(rnd(12, 16)));
+      await sleep(0.12);
+    }
+    await sleep(0.9);
+  } else {
+    const h = pick(living());
+    banner("Abyss Bite"); log(`The Deep Lantern lunges at ${h.name}!`);
+    const t0 = clock;
+    await until(() => { const u = Math.min(1, (clock - t0) / 0.45); e.mouth = Math.min(1, u * 1.6); e.lunge = u * 44; return u >= 1; });
+    add(critHit, { x: h.px + 6, y: h.py, flip: true });
+    hurtHero(h, Math.round(rnd(32, 40)));
+    shakeT = calm ? 0 : 0.35;
+    await sleep(0.25);
+    const t1 = clock;
+    await until(() => { const u = Math.min(1, (clock - t1) / 0.45); e.mouth = 1 - u; e.lunge = 44 * (1 - u); return u >= 1; });
+    await sleep(0.4);
+  }
+}
+// at half health the Deep Lantern sinks, and comes back up as something worse
+async function bossPhase2() {
+  const b = boss;
+  await sleep(0.5);
+  banner("The lantern gutters...", 1.8); log("The Deep Lantern's light gutters out. It slides under the water.");
+  shakeT = calm ? 0 : 1.0;
+  let t0 = clock;
+  await until(() => { const u = Math.min(1, (clock - t0) / 1.0); b.rise = 80 * u * u; return u >= 1; });
+  add(geyser, { x: 64, y: 122, seed: 11, palette: ABYSS_WATER }, "back");
+  dreadTo = 1;
+  await sleep(1.0);
+  b.form = 1; b.flashT = 0.3;
+  t0 = clock;
+  await until(() => { const u = Math.min(1, (clock - t0) / 0.6); b.rise = 80 * (1 - u) ** 3; return u >= 1; });
+  b.rise = 0; b.lurePulse = 2.2;
+  banner("The lantern burns red", 2.4);
+  L.front.play("roar", 104, 110);
+  shakeT = calm ? 0 : 1.3;
+  const gain = 80; b.hp = Math.min(b.mhp, b.hp + gain); number(b.x + 30, b.y - 64, `+${gain}`, "heal");
+  log(`It rises again, burning red, and drinks the tide: +${gain} HP. From now on it acts twice a round.`);
+  hud();
+  await sleep(1.6);
 }
 async function bossRises() {
   await sleep(0.6);
@@ -861,6 +951,7 @@ async function battle() {
       menu(`<p class="who">${h.name.toUpperCase()}</p>`);
       await heroTurn(h, cmd);
       if (!boss && !enemies.some((e) => e.alive)) await (wave < WAVES.length - 1 ? nextWave() : bossRises());
+      if (boss && boss.alive && !boss.form && boss.hp <= boss.mhp / 2) { turnOf = null; await bossPhase2(); }
       if (over()) break;
     }
     turnOf = null; hud();
@@ -870,7 +961,7 @@ async function battle() {
     for (const e of foes()) {
       await enemyTurn(e);
       if (over()) break;
-      if (e.boss && e.hp < e.mhp * 0.45 && !over()) { log("The Deep Lantern thrashes in fury!"); await enemyTurn(e); if (over()) break; }
+      if (e.boss && e.form && !over()) { log("The Deep Lantern strikes again!"); await enemyTurn(e); if (over()) break; }
     }
     if (over()) break;
     await tickStatuses();
@@ -881,6 +972,7 @@ async function battle() {
 }
 async function victory() {
   phase = "win";
+  dreadTo = 0; // the red drains from the sky
   for (const h of heroes) stopStatusAll(h);
   hud();
   add(questComplete, { x: 160, y: 46, text: "VICTORY" });
@@ -933,9 +1025,19 @@ function frame(now) {
 
   // the backdrop: sky, sea shimmer, aurora (sky only), lighthouse beam, motes
   bgCtx.drawImage(BG, 0, 0);
-  auroraFx.update(dt); clearFrame(auroraF); auroraFx.draw(auroraF); composite(auroraF, auroraImg.data, null);
-  const ac = auroraC.getContext("2d"); ac.putImageData(auroraImg, 0, 0);
-  bgCtx.save(); bgCtx.beginPath(); bgCtx.rect(0, 0, W, 56); bgCtx.clip(); bgCtx.globalAlpha = 0.85; bgCtx.drawImage(auroraC, 0, -40); bgCtx.restore();
+  dread += (dreadTo - dread) * Math.min(1, dt * 1.2);
+  if (dread > 0.01) {
+    bgCtx.save(); bgCtx.globalCompositeOperation = "multiply";
+    bgCtx.globalAlpha = 0.45 * dread; bgCtx.fillStyle = "#ff9aa8"; bgCtx.fillRect(0, 0, W, 92);
+    bgCtx.globalAlpha = 0.9 * dread; bgCtx.fillStyle = "#ff4a5a"; bgCtx.beginPath(); bgCtx.arc(250.5, 26.5, 11.6, 0, Math.PI * 2); bgCtx.fill();
+    bgCtx.restore();
+  }
+  for (const [fx, a] of [[auroraFx, 1 - dread], [auroraRed, dread]]) {
+    if (a < 0.02) { fx.update(dt); continue; }
+    fx.update(dt); clearFrame(auroraF); fx.draw(auroraF); auroraImg.data.fill(0); composite(auroraF, auroraImg.data, null);
+    const ac = auroraC.getContext("2d"); ac.putImageData(auroraImg, 0, 0);
+    bgCtx.save(); bgCtx.beginPath(); bgCtx.rect(0, 0, W, 56); bgCtx.clip(); bgCtx.globalAlpha = 0.85 * a; bgCtx.drawImage(auroraC, 0, -40); bgCtx.restore();
+  }
   bgCtx.fillStyle = "#5a6ea8";
   for (let i = 0; i < 20; i++) { const y = 94 + ((i * 7) % 28), x = (i * 53 + Math.floor(clock * (6 + (i % 4)))) % W, on = Math.sin(clock * 2 + i) > 0.2; if (on) bgCtx.fillRect(x, y, 2 + (i % 3), 1); }
   for (let k = 0; k < 6; k++) { const y = 95 + k * 4; bgCtx.fillStyle = k & 1 ? "#8a9ad0" : "#6a7ab8"; bgCtx.fillRect(250 - ((10 - k) >> 1) + Math.round(Math.sin(clock * 2 + k) * 2), y, 10 - k, 1); }
