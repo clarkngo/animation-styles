@@ -1,6 +1,6 @@
 # Animation styles
 
-Eighteen browser prototypes, each built in a different illustration and animation style and each tied to an existing project. Every page is a single static HTML file drawn live with SVG, canvas or Three.js. There is no build step.
+Nineteen browser prototypes, each built in a different illustration and animation style and each tied to an existing project. Every page is a single static HTML file drawn live with SVG, canvas or Three.js. There is no build step.
 
 **Live:** https://clarkngo.github.io/animation-styles/
 
@@ -24,6 +24,7 @@ Eighteen browser prototypes, each built in a different illustration and animatio
 | [The Starlight Fox](watercolor-tale/) | Watercolor tale | The Tiny TaleBots story description, retold as six painted pages (AI-storybooks) |
 | [Low-poly Leavenworth](polygon-pop/) | Polygon pop | A prototype for the planned Leavenworth page (little-landmarks) |
 | [Pass · Set · Attack](feature-3d/) | Feature 3D | The built-in demo play from volley-tactics, keyframes unchanged |
+| [Cauldron Control · Mirror, mirror](pixel-cauldron/) | Candlelit pixel | Round 3 of cauldron-control (same heat model, thresholds and scoring) as a night-shift alchemy lab, with torches, fire, bubbles, steam and quench from [PVFX Foundry](https://nerijs.itch.io/pvfx-foundry) and rain, splash, blowup and toast from [pixelfx](https://github.com/patch-gg/pixelfx) |
 
 ## Run locally
 
@@ -43,8 +44,8 @@ The paintings in `lithoi-opening/art/` come from *The Last Lithoi* project and a
 
 ## pixelfx
 
-Pixel Quest and the escape room use effects from [pixelfx](https://github.com/patch-gg/pixelfx) by Patch (MIT). The core and the 15 effects they use are copied unchanged into `vendor/pixelfx/`, pinned to one upstream commit; see its LICENSE, NOTICE.md and SOURCE.txt.
+Pixel Quest, the escape room and the Cauldron Control lab use effects from [pixelfx](https://github.com/patch-gg/pixelfx) by Patch (MIT). The core and the 19 effects they use are copied unchanged into `vendor/pixelfx/`, pinned to one upstream commit; see its LICENSE, NOTICE.md and SOURCE.txt.
 
 ## PVFX Foundry
 
-The escape room's hazards and Pixel Quest's wind-ups, falling beasts, roar and dust are prerendered sprite sheets from [PVFX Foundry](https://nerijs.itch.io/pvfx-foundry) 1.4.0 by Studio Deimos, released under CC0. Eleven effects (sheet plus manifest, checksum-verified) are in `vendor/pvfx-foundry/`; see its LICENSE.txt, THIRD_PARTY_NOTICES.txt and SOURCE.txt. Both pages play them with `lib/sheet-player.js`.
+The escape room's hazards, Pixel Quest's wind-ups, falling beasts, roar and dust, and the Cauldron Control lab's torches, fire, brew and steam are prerendered sprite sheets from [PVFX Foundry](https://nerijs.itch.io/pvfx-foundry) 1.4.0 by Studio Deimos, released under CC0. Twenty-one effects (sheet plus manifest, checksum-verified) are in `vendor/pvfx-foundry/`; see its LICENSE.txt, THIRD_PARTY_NOTICES.txt and SOURCE.txt. All three pages play them with `lib/sheet-player.js`.

@@ -309,7 +309,7 @@ window.PFX = {
   },
   // A wrong call: the herd roars, then its dust hits the party.
   roar() {
-    clips.play("roar", 92, 140);
+    clips.play("roar", 92, 140, 0, 1.5); // three-quarters of the 2x size, so it doesn't swallow the herd
     clips.play("dust", 300, 196, 380);
   },
   victory() {

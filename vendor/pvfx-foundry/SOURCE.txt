@@ -5,4 +5,7 @@ Copied unchanged (SHA-256 checked against the pack's CHECKSUMS.sha256), "lit" ti
                lightning/emp-shock-ring, ui/lock-unlock
   pixel-quest: arcane/arcane-cast, melee/weapon-charge-glint, holy/holy-cast, impacts/death-poof,
                smoke/dust-puff, telegraphs/boss-roar-wave
+  pixel-cauldron: ambient/wall-torch, ambient/candle-flame, ambient/crystal-glow, crafting/alchemy-bubbles,
+               crafting/cooking-simmer, smoke/steam-vent, hazards/steam-pipe-leak, crafting/quench-steam,
+               fire/campfire, fire/ground-flames
 They are played by lib/sheet-player.js. The pack's recipe files and importer scripts are not included.

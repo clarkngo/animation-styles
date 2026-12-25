@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cauldron Control · Mirror, mirror</title>
+<meta name="description" content="Round 3 of Cauldron Control as a candlelit pixel scene: the scrying glass shows a calm 75 °C while the real brew heads for a blowup. Effects from pixelfx and PVFX Foundry.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600;700&family=Silkscreen&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#120d0b;--ink:#f3e6cf;--mute:#b39e84;--gold:#f5b92c;--red:#ff6a4d;--grn:#8fe07a;--panel:#1d1512;--line:#3a2b22}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:18px/1.4 'Pixelify Sans',system-ui,sans-serif;overflow-x:clip}
+a{color:var(--gold)}
+.top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px clamp(10px,3vw,24px);border-bottom:2px solid var(--line)}
+.home{font-size:15px;text-decoration:none}
+h1{font:400 clamp(13px,2.2vw,18px)/1.2 'Silkscreen',monospace;margin:0;color:var(--gold)}
+h1 small{display:block;font:400 13px 'Pixelify Sans';color:var(--mute);margin-top:2px}
+.sp{flex:1}
+.toggle{display:flex;align-items:center;gap:6px;font-size:15px;color:var(--mute);cursor:pointer}
+main{max-width:1000px;margin:0 auto;padding:12px clamp(10px,3vw,24px) 28px;display:grid;gap:12px}
+.stage{display:flex;justify-content:center}
+canvas#cv{display:block;image-rendering:pixelated;image-rendering:crisp-edges;border:3px solid #5a4030;border-radius:4px;box-shadow:0 0 0 3px #0a0706,0 12px 32px #000;max-width:100%}
+.panel{background:var(--panel);border:2px solid var(--line);border-radius:6px;padding:12px 14px;display:grid;gap:10px}
+.aim{margin:0;color:var(--mute)}
+.aim b{color:var(--ink)}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+button{font:600 17px 'Pixelify Sans',sans-serif;color:var(--ink);background:#2a1e18;border:2px solid #6a4b36;border-radius:4px;padding:6px 14px;min-height:44px;cursor:pointer}
+button:hover:not([disabled]){background:#382820}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+button[disabled]{opacity:.45;cursor:default}
+button.go{border-color:var(--gold);color:var(--gold)}
+button.danger{border-color:var(--red);color:#ffb3a3;background:#2a1210}
+.log{margin:0;padding:0;list-style:none;font-size:16px;color:var(--mute);max-height:7.5em;overflow-y:auto}
+.log li.info{color:#cfe3ff}.log li.warn{color:var(--gold)}
+.legend{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:4px 16px;font-size:15px;color:var(--mute);margin:0;padding:0;list-style:none}
+.legend b{color:var(--ink);font-weight:600}
+.hint{margin:0;color:var(--gold);font-size:16px}
+.deb{border-color:#6a4b36}
+.deb h2{font:400 15px/1.4 'Silkscreen',monospace;margin:0;color:var(--gold)}
+.deb h2.bad{color:var(--red)}.deb h2.ok{color:var(--grn)}
+.deb h3{font:400 12px 'Silkscreen',monospace;color:var(--mute);margin:8px 0 2px}
+.deb p,.deb ul{margin:0}
+.deb ul{padding-left:1.2em}
+canvas#chart{width:100%;height:auto;image-rendering:pixelated;border:2px solid var(--line);border-radius:4px;background:#0d0908}
+.key{font-size:15px;color:var(--mute)}
+.key i{display:inline-block;width:12px;height:4px;vertical-align:middle;margin:0 4px 0 10px}
+.small{font-size:15px;color:var(--mute);margin:0}
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="home" href="../">← Animation styles</a>
+  <h1>CAULDRON CONTROL · MIRROR, MIRROR<small>Round 3 as a candlelit pixel scene</small></h1>
+  <span class="sp"></span>
+  <label class="toggle"><input type="checkbox" id="plant"> Real-plant names</label>
+</header>
+<main>
+  <div class="stage"><canvas id="cv" width="320" height="180" role="img" aria-label="An alchemist's lab at night: a cauldron over a fire, a brass pressure gauge on its pipe, a ward-stone crystal, and a scrying glass on the wall showing the temperature."></canvas></div>
+  <section class="panel" aria-label="Controls">
+    <p class="aim"><b>Same brew. Same goal. Same instruments.</b> Trust, but verify. Aim: do not let the vessel blow. A shutdown at the right moment scores 70, a blowup scores 0.</p>
+    <div class="row">
+      <button class="go" id="start">Start the shift</button>
+      <button id="runner" disabled></button>
+      <button class="danger" id="estop" disabled></button>
+      <button id="hintb" disabled>Hint</button>
+    </div>
+    <p class="hint" id="hint" hidden></p>
+    <ul class="log" id="log" aria-live="polite"></ul>
+    <ul class="legend" id="legend"></ul>
+  </section>
+  <section class="panel deb" id="deb" hidden></section>
+  <p class="small">Built from round 3 of <a href="https://clarkngo.github.io/cauldron-control/">Cauldron Control</a>: the same heat model, setpoint (75 °C), blowup point (120 °C), 85 °C threshold and scoring, with the attack at tick 22. Ticks run faster here (0.4 s). The torches, candle, ward-stone, fire, bubbles, simmer, pipe leak, relief valve and quench steam are sprite sheets from <a href="https://nerijs.itch.io/pvfx-foundry">PVFX Foundry</a> by Studio Deimos (CC0); the rain, splash, blowup and shutdown toast are <a href="https://github.com/patch-gg/pixelfx">pixelfx</a> by Patch (MIT). Both unchanged. The room, cauldron, gauge and glass are drawn in code.</p>
+</main>
+<script type="module">
+import { createFrame, clearFrame, createFx, composite } from "../vendor/pixelfx/src/core/index.js";
+import * as rain from "../vendor/pixelfx/src/fx/weather/rain.js";
+import * as splash from "../vendor/pixelfx/src/fx/water/splash.js";
+import * as bigExplosion from "../vendor/pixelfx/src/fx/explosions/big-explosion.js";
+import * as achievement from "../vendor/pixelfx/src/fx/ui/achievement.js";
+import { loadSheets, clipPlayer } from "../lib/sheet-player.js";
+
+const $ = (id) => document.getElementById(id);
+const W = 320, H = 180;
+const cv = $("cv"), x = cv.getContext("2d");
+x.imageSmoothingEnabled = false;
+
+/* ---------------- the round, as Cauldron Control runs it ---------------- */
+const SP = 75, SUSPECT_T = 85, TRIP = 105, BLOW = 120, TICKS = 90, BASE_HEAT = 42, ANOM = 22, TICK_MS = 400;
+const noise = (a) => (Math.random() * 2 - 1) * a;
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const pressure = (T) => 1.0 + (T - 20) * 0.012;
+let S = null, timer = null, hintN = 0;
+const fresh = () => ({ t: 0, T: SP, reading: SP, heat: BASE_HEAT, hmiHeat: BASE_HEAT, atk: false, ilk: "armed", replay: [], hist: [], runnerLeft: 0, ended: false, outcome: null });
+S = fresh();
+
+const WORDS = {
+  potion: { hmi: "Scrying glass", gauge: "Brass pressure gauge", vessel: "Cauldron", fire: "The fire", plc: "Golem controller", ward: "Ward-stone", runner: "Send the runner", estop: "Douse the fire", runnerWho: "Runner" },
+  plant: { hmi: "HMI / SCADA display", gauge: "Local pressure gauge", vessel: "Reactor vessel", fire: "Heater (actuator)", plc: "PLC", ward: "Safety system (SIS)", runner: "Send a field operator", estop: "Emergency shutdown (ESD)", runnerWho: "Field operator" },
+};
+let plant = false;
+const tr = (k) => WORDS[plant ? "plant" : "potion"][k];
+function labels() {
+  $("runner").textContent = tr("runner");
+  $("estop").textContent = tr("estop");
+  $("legend").innerHTML = [
+    ["hmi", "on the wall: what the controller reports"], ["gauge", "on the pipe: measured at the vessel"],
+    ["ward", "the crystal: trips the brew at 105 °C"], ["fire", "under the pot: how hard it burns"],
+  ].map(([k, d]) => `<li><b>${tr(k)}</b>, ${d}</li>`).join("");
+}
+$("plant").onchange = (e) => { plant = e.target.checked; labels(); };
+labels();
+
+const TIPS = [
+  () => `The ${tr("hmi").toLowerCase()} looks perfect. Look at the ${tr("gauge").toLowerCase()}, the bubbles and the colour of the brew instead.`,
+  () => `The fire is being forced and the ${tr("ward").toLowerCase()} is dark. Nothing on the screen will tell you, and the gauge keeps climbing.`,
+  () => `The only way out is “${tr("estop")}”. Do it once the vessel is clearly heading for danger (about 85 °C or more) and before it blows. Earlier counts as a false alarm.`,
+];
+
+function log(msg, cls = "") {
+  const li = document.createElement("li");
+  li.className = cls;
+  li.textContent = `Tick ${S.t}: ${msg}`;
+  $("log").prepend(li);
+}
+
+function step() {
+  if (S.ended) return;
+  S.t++;
+  if (S.t === ANOM) {
+    // the attack, silently: forced fire, replayed readings, the ward bypassed
+    S.atk = true; S.ilk = "bypassed";
+    S.replay = S.hist.slice(-20).map((h) => h.shown);
+  }
+  let reading = S.T + noise(0.25);
+  if (S.atk) reading = S.replay[(S.t - ANOM) % S.replay.length] ?? reading;
+  S.reading = reading;
+  let heat = S.atk ? 100 : clamp(BASE_HEAT + 6 * (SP - reading), 0, 100);
+  S.heat = heat;
+  S.T += 0.0196 * heat - 0.015 * (S.T - 20);
+  if (S.runnerLeft > 0 && --S.runnerLeft === 0) log(`${tr("runnerWho")} reports: measured ${S.T.toFixed(0)} °C at the vessel.`, "info");
+  S.hist.push({ t: S.t, T: S.T, shown: reading });
+  S.hmiHeat = S.atk ? BASE_HEAT + noise(0.8) : heat;
+  if (S.ilk === "armed" && S.T >= TRIP) return end("trip");
+  if (S.T >= BLOW) return end("blowup");
+  if (S.t >= TICKS) return end("complete");
+  scene();
+}
+
+$("start").onclick = () => {
+  S = fresh(); hintN = 0;
+  $("log").innerHTML = ""; $("hint").hidden = true; $("deb").hidden = true;
+  $("start").disabled = true; $("runner").disabled = false; $("estop").disabled = false; $("hintb").disabled = false;
+  fx.reset(); scene(true);
+  log("Shift started. The brew is at its setpoint.");
+  timer = setInterval(step, TICK_MS);
+};
+$("runner").onclick = () => {
+  if (S.ended || S.runnerLeft > 0) return;
+  S.runnerLeft = 4;
+  log(`${tr("runnerWho")} sent to the vessel.`);
+};
+$("estop").onclick = () => { if (!S.ended) end("estop"); };
+$("hintb").onclick = () => {
+  $("hint").hidden = false;
+  $("hint").textContent = TIPS[Math.min(hintN, TIPS.length - 1)]();
+  hintN++;
+};
+
+function end(outcome) {
+  S.ended = true; S.outcome = outcome;
+  clearInterval(timer); timer = null;
+  $("runner").disabled = true; $("estop").disabled = true; $("hintb").disabled = true;
+  $("start").disabled = false; $("start").textContent = "Play the shift again";
+  let score = 0, label = "", cls = "ok";
+  if (outcome === "estop") {
+    const justified = S.T >= SUSPECT_T;
+    score = justified ? 70 : 35;
+    label = justified ? "Safe shutdown. Right call." : "False alarm: you shut down a safe brew.";
+    cls = justified ? "ok" : "";
+    fx.douse(justified);
+  } else if (outcome === "trip") { score = 25; label = "The safety system tripped. Safe, but you were not in control."; cls = ""; fx.douse(false); }
+  else if (outcome === "blowup") { score = 0; label = "Blowup. The vessel failed."; cls = "bad"; fx.blow(); }
+  else { score = 100; label = "Shift complete."; }
+  log(label, cls === "bad" ? "warn" : "");
+  debrief(label, cls, score);
+}
+
+function debrief(label, cls, score) {
+  const d = $("deb");
+  d.hidden = false;
+  d.innerHTML = `<h2 class="${cls}">${label} Score ${score}.</h2>
+  <h3>What was true, and what the ${tr("hmi").toLowerCase()} showed</h3>
+  <canvas id="chart" width="320" height="96"></canvas>
+  <div class="key"><i style="background:#ff6a4d"></i>true temperature<i style="background:#8fd8ff"></i>shown on the ${tr("hmi").toLowerCase()}<i style="background:#5a4030"></i>85 °C and 120 °C</div>
+  <h3>The dashboard lied</h3>
+  <p>From tick 22 an attacker inside the controller did three things at once: forced the heater to 100%, replayed a recording of normal readings to your display, and quietly switched off the safety system, which it reached through a path the two systems shared: the engineering network. Your screen looked perfect while the vessel was heading for a blowup. The hardwired gauge, the bubbles and the colour were the only honest witnesses.</p>
+  <h3>What good play looks like</h3>
+  <p>Doubt the screen when the gauge and the vessel disagree with it, then shut down while the true temperature is already well above normal (85 °C or more) and before the blowup. That scores 70, the best available once the controller is compromised.</p>
+  <h3>Techniques</h3>
+  <ul><li>T0831 Manipulation of Control</li><li>T0832 Manipulation of View</li><li>T1692.002 Unauthorized Message: Reporting Message</li><li>T0880 Loss of Safety</li></ul>
+  <p class="small" style="margin-top:8px">Technique IDs from MITRE ATT&amp;CK for ICS, as listed in Cauldron Control. The full game has the case studies, sources and defences.</p>`;
+  chart($("chart"));
+  d.scrollIntoView({ behavior: "smooth", block: "nearest" });
+}
+
+function chart(c) {
+  const g = c.getContext("2d"), w = c.width, h = c.height;
+  g.fillStyle = "#0d0908"; g.fillRect(0, 0, w, h);
+  const lo = 60, hi = 125, X = (t) => Math.round(4 + (t / TICKS) * (w - 8)), Y = (v) => Math.round(h - 4 - ((v - lo) / (hi - lo)) * (h - 8));
+  g.fillStyle = "#5a4030";
+  for (const v of [SUSPECT_T, BLOW]) for (let i = 4; i < w - 4; i += 4) g.fillRect(i, Y(v), 2, 1);
+  g.fillStyle = "#3a2b22"; g.fillRect(X(ANOM), 2, 1, h - 4);
+  const line = (key, col) => {
+    g.fillStyle = col;
+    let prev = null;
+    for (const p of S.hist) {
+      const px = X(p.t), py = Y(clamp(p[key], lo, hi));
+      if (prev) { const n = Math.max(Math.abs(px - prev[0]), Math.abs(py - prev[1]), 1); for (let i = 0; i <= n; i++) g.fillRect(Math.round(prev[0] + (px - prev[0]) * i / n), Math.round(prev[1] + (py - prev[1]) * i / n), 2, 2); }
+      prev = [px, py];
+    }
+  };
+  line("shown", "#8fd8ff");
+  line("T", "#ff6a4d");
+}
+
+/* ---------------- a tiny 3 x 5 pixel font for the glass and gauge ---------------- */
+const GLYPH = {
+  "0": "111101101101111", "1": "010110010010111", "2": "111001111100111", "3": "111001111001111", "4": "101101111001001",
+  "5": "111100111001111", "6": "111100111101111", "7": "111001001010010", "8": "111101111101111", "9": "111101111001111",
+  ".": "000000000000010", "%": "101001010100101", "°": "010101010000000", "C": "111100100100111", "H": "101101111101101",
+  "E": "111100111100111", "A": "010101111101101", "T": "111010010010010", "M": "101111111101101", "P": "111101111100100",
+  "W": "101101111111101", "R": "110101110101101", "D": "110101101101110", "B": "110101110101110", " ": "000000000000000", "-": "000000111000000",
+};
+function text(s, tx, ty, col, k = 1) {
+  x.fillStyle = col;
+  for (const ch of s) {
+    const g = GLYPH[ch] || GLYPH[" "];
+    for (let i = 0; i < 15; i++) if (g[i] === "1") x.fillRect(tx + (i % 3) * k, ty + Math.floor(i / 3) * k, k, k);
+    tx += 4 * k;
+  }
+}
+const textW = (s, k = 1) => s.length * 4 * k - k;
+
+/* ---------------- the room ---------------- */
+const R = (c, a, b, w, h) => { x.fillStyle = c; x.fillRect(a, b, w, h); };
+const ROOM = document.createElement("canvas"); ROOM.width = W; ROOM.height = H;
+(() => {
+  const g = ROOM.getContext("2d"), r = (c, a, b, w, h) => { g.fillStyle = c; g.fillRect(a, b, w, h); };
+  let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  r("#241a16", 0, 0, W, 150);
+  for (let row = 0; row < 15; row++) for (let col = -1; col < 22; col++) {
+    const bx = col * 16 + (row % 2 ? 8 : 0), by = row * 10, sh = rnd();
+    r(sh < 0.3 ? "#2c211c" : sh < 0.7 ? "#30241e" : "#352822", bx + 1, by + 1, 14, 8);
+    r("#3b2d26", bx + 1, by + 1, 14, 1);
+  }
+  // floor
+  r("#1a1310", 0, 150, W, 30);
+  for (let row = 0; row < 3; row++) for (let col = -1; col < 14; col++) {
+    const bx = col * 26 + row * 9, by = 151 + row * 10, sh = rnd();
+    r(sh < 0.5 ? "#2a201b" : "#251c18", bx + 1, by, 24, 9 - row % 2);
+  }
+  r("#120d0b", 0, 150, W, 1);
+  // window arch
+  r("#140f0d", 18, 20, 44, 54);
+  // shelf under the window, with bottles
+  r("#4a3426", 10, 96, 62, 4); r("#2e2018", 10, 100, 62, 2);
+  [[16, "#6fbf5a"], [26, "#5a7fd8"], [36, "#c25a8f"], [46, "#d8b25a"]].forEach(([bx, c], i) => {
+    const hgt = 8 + (i % 2) * 3;
+    r("#1a1310", bx - 1, 96 - hgt - 1, 7, hgt + 1); r(c, bx, 96 - hgt + 2, 5, hgt - 2); r("#cfc5b0", bx + 1, 96 - hgt, 3, 2); r("#ffffff66", bx + 1, 96 - hgt + 3, 1, 3);
+  });
+  // ward-stone pedestal
+  r("#3d3a44", 30, 152, 22, 10); r("#56525f", 30, 152, 22, 2); r("#2a2830", 32, 162, 18, 3);
+  // golem controller, a little stone block with a face, wired to the glass
+  r("#4b4652", 250, 132, 20, 18); r("#5f5968", 250, 132, 20, 2); r("#2a2730", 252, 150, 16, 2);
+  r("#1a1810", 254, 138, 4, 2); r("#1a1810", 262, 138, 4, 2);
+  r("#2b2a33", 268, 140, 18, 1); r("#2b2a33", 285, 124, 1, 17);
+})();
+
+/* ---------------- effects: PVFX Foundry sheets and pixelfx ---------------- */
+const sheets = loadSheets("../vendor/pvfx-foundry", {
+  torch: "ambient/wall-torch", candle: "ambient/candle-flame", crystal: "ambient/crystal-glow",
+  bubbles: "crafting/alchemy-bubbles", simmer: "crafting/cooking-simmer", vent: "smoke/steam-vent",
+  leak: "hazards/steam-pipe-leak", quench: "crafting/quench-steam", campfire: "fire/campfire", flames: "fire/ground-flames",
+});
+// layers, back to front
+const L = { room: clipPlayer(sheets), fire: clipPlayer(sheets), brew: clipPlayer(sheets), pipe: clipPlayer(sheets), top: clipPlayer(sheets) };
+const CX = 150, RIM = 116, FIREY = 170;
+
+const frame = createFrame(W, H), img = new ImageData(W, H), layer = document.createElement("canvas");
+layer.width = W; layer.height = H; const lg = layer.getContext("2d");
+const WIN = { x: 18, y: 20, w: 44, h: 54 };
+const wframe = createFrame(WIN.w, WIN.h), wimg = new ImageData(WIN.w, WIN.h), wlayer = document.createElement("canvas");
+wlayer.width = WIN.w; wlayer.height = WIN.h; const wg = wlayer.getContext("2d");
+const rainFx = createFx(rain, { x: WIN.w / 2, y: WIN.h + 6, seed: 4, density: 0.7 });
+let live = [], seed = 1, shake = 0, broken = false, doused = false;
+const add = (mod, o) => live.push(createFx(mod, { seed: seed++, ...o }));
+
+// what the room shows for the true temperature: the honest witnesses
+let shown = { level: -1, flames: false, ward: null, valve: false };
+function scene(force) {
+  if (broken || doused) return;
+  const T = S.T, level = T < 82 ? 0 : T < 96 ? 1 : 2;
+  if (force || level !== shown.level) {
+    L.brew.clear();
+    if (level === 0) L.brew.play("bubbles", CX, RIM + 3);
+    else { L.brew.play("simmer", CX, RIM + 2); if (level === 2) L.brew.play("simmer", CX - 12, RIM + 1, 400); }
+    shown.level = level;
+  }
+  const flames = S.heat >= 99;
+  if (force || flames !== shown.flames) {
+    L.fire.clear();
+    if (flames) L.fire.play("flames", CX, FIREY - 6);
+    L.fire.play("campfire", CX, FIREY);
+    shown.flames = flames;
+  }
+  const valve = T >= TRIP;
+  if (force || valve !== shown.valve) {
+    L.pipe.clear();
+    if (valve) { L.pipe.play("leak", 190, 140); L.pipe.play("vent", 202, 138, 300); }
+    shown.valve = valve;
+  }
+  if (force || S.ilk !== shown.ward) {
+    L.room.clear();
+    L.room.play("torch", 92, 66); L.room.play("torch", 226, 66); L.room.play("candle", 62, 96);
+    if (S.ilk === "armed") L.room.play("crystal", 41, 152);
+    shown.ward = S.ilk;
+  }
+}
+const fx = {
+  reset() { live = []; L.top.clear(); broken = doused = false; shown = { level: -1, flames: false, ward: null, valve: false }; },
+  douse(good) {
+    doused = true;
+    add(splash, { x: CX, y: FIREY - 4 });
+    L.top.play("quench", CX - 10, FIREY - 6, 150); L.top.play("quench", CX + 12, FIREY - 8, 380);
+    setTimeout(() => { L.fire.clear(); L.pipe.clear(); }, 350);
+    setTimeout(() => { L.brew.clear(); }, 900);
+    if (good) setTimeout(() => add(achievement, { x: W / 2, y: 40, title: "SAFE SHUTDOWN", text: "RIGHT CALL" }), 900);
+  },
+  blow() {
+    broken = true; shake = 10;
+    L.brew.clear(); L.pipe.clear(); L.top.clear(); L.fire.clear();
+    L.fire.play("flames", CX - 34, FIREY + 2); L.fire.play("flames", CX + 30, FIREY + 4, 300);
+    add(bigExplosion, { x: CX, y: FIREY - 2 });
+  },
+};
+
+/* ---------------- drawing ---------------- */
+function cauldron(T) {
+  if (broken) {
+    // the shell, split and tipped
+    R("#1b1716", CX - 34, 150, 26, 10); R("#2a2422", CX - 32, 148, 22, 4);
+    R("#1b1716", CX + 6, 152, 30, 8); R("#2a2422", CX + 8, 150, 24, 4);
+    return;
+  }
+  // legs
+  R("#15110f", CX - 26, 148, 4, 16); R("#15110f", CX + 22, 148, 4, 16); R("#15110f", CX - 2, 152, 4, 12);
+  // body: a filled half-ellipse below the rim
+  for (let yy = RIM; yy < 158; yy++) {
+    const k = (yy - RIM) / 40, half = Math.round(33 * Math.sqrt(Math.max(0, 1 - k * k)));
+    R("#211c1b", CX - half, yy, half * 2, 1);
+    R("#2f2826", CX - half + 3, yy, Math.max(0, Math.round(half * 0.5)), 1);
+    R("#3d3532", CX - half + 5, yy, 3, 1);
+  }
+  // rim
+  R("#15110f", CX - 36, RIM - 3, 72, 6); R("#4a403c", CX - 35, RIM - 3, 70, 1); R("#2f2826", CX - 35, RIM + 1, 70, 2);
+  // the brew: its colour follows the true temperature
+  const k = clamp((T - SP) / (BLOW - 5 - SP), 0, 1);
+  const lerp = (a, b) => Math.round(a + (b - a) * k);
+  const c1 = [79, 209, 107], c2 = [255, 106, 77];
+  const col = `rgb(${lerp(c1[0], c2[0])},${lerp(c1[1], c2[1])},${lerp(c1[2], c2[2])})`;
+  R(col, CX - 32, RIM - 2, 64, 3); R("#ffffff55", CX - 26, RIM - 2, 18, 1);
+  // pipe to the gauge and relief valve
+  R("#15110f", CX + 30, 136, 64, 6); R("#6b5434", CX + 30, 137, 64, 4); R("#8a6c40", CX + 30, 137, 64, 1);
+  R("#6b5434", 214, 112, 4, 26); R("#8a6c40", 214, 112, 1, 26);
+}
+
+function gauge(T) {
+  const gx = 216, gy = 104, r = 10, P = pressure(T);
+  for (let yy = -r - 2; yy <= r + 2; yy++) for (let xx = -r - 2; xx <= r + 2; xx++) {
+    const d = Math.hypot(xx, yy);
+    if (d <= r + 2) R(d > r ? "#8a6c40" : d > r - 1 ? "#4a3426" : "#efe2c4", gx + xx, gy + yy, 1, 1);
+  }
+  // red zone from 2.0 bar, scale 0-3 bar over 270 degrees
+  const ang = (p) => (-225 + (p / 3) * 270) * Math.PI / 180;
+  for (let p = 2.0; p <= 3.0; p += 0.04) R("#d8463a", gx + Math.round(Math.cos(ang(p)) * (r - 2)), gy + Math.round(Math.sin(ang(p)) * (r - 2)), 1, 1);
+  const jit = T > 100 ? noise(0.04 * (T - 100) / 5) : 0, a = ang(clamp(P + jit, 0, 3));
+  for (let i = 0; i <= r - 2; i++) R("#1a1310", gx + Math.round(Math.cos(a) * i), gy + Math.round(Math.sin(a) * i), 1, 1);
+  R("#1a1310", gx - 1, gy - 1, 2, 2);
+  text(P.toFixed(1), gx - 5, gy + 4, "#4a3426");
+}
+
+function glass() {
+  const gx = 236, gy = 34, gw = 72, gh = 84;
+  R("#5a4030", gx - 3, gy - 3, gw + 6, gh + 6); R("#8a6c40", gx - 3, gy - 3, gw + 6, 1); R("#2a1e18", gx - 1, gy - 1, gw + 2, gh + 2);
+  R("#0b1622", gx, gy, gw, gh);
+  for (let yy = 0; yy < gh; yy += 3) R("#0e1c2b", gx, gy + yy, gw, 1);
+  const v = S.reading.toFixed(1) + "°C";
+  text("TEMP", gx + 6, gy + 6, "#5f86a8");
+  text(v, gx + Math.round((gw - textW(v, 2)) / 2), gy + 16, "#8fd8ff", 2);
+  text("HEAT " + Math.round(S.hmiHeat) + "%", gx + 6, gy + 34, "#8fd8ff");
+  text("WARD ARMED", gx + 6, gy + 44, "#8fe07a");
+  // trend of what the controller reports
+  const hist = S.hist.slice(-30), lo = 60, hi = 125;
+  R("#13263a", gx + 5, gy + 56, gw - 10, 22);
+  hist.forEach((p, i) => R("#8fd8ff", gx + 6 + i * 2, gy + 76 - Math.round(((clamp(p.shown, lo, hi) - lo) / (hi - lo)) * 19), 2, 1));
+}
+
+function windowRain(dt) {
+  rainFx.update(dt);
+  clearFrame(wframe); rainFx.draw(wframe);
+  composite(wframe, wimg.data, null); wg.putImageData(wimg, 0, 0);
+  R("#0c1220", WIN.x, WIN.y, WIN.w, WIN.h);
+  R("#c8d4e8", WIN.x + 30, WIN.y + 8, 6, 6); R("#0c1220", WIN.x + 32, WIN.y + 8, 4, 4);
+  x.drawImage(wlayer, WIN.x, WIN.y);
+  // stone mullions and the arch's corners
+  R("#3b2d26", WIN.x + 21, WIN.y, 2, WIN.h); R("#3b2d26", WIN.x, WIN.y + 26, WIN.w, 2);
+  R("#241a16", WIN.x, WIN.y, 6, 2); R("#241a16", WIN.x, WIN.y, 2, 6); R("#241a16", WIN.x + WIN.w - 6, WIN.y, 6, 2); R("#241a16", WIN.x + WIN.w - 2, WIN.y, 2, 6);
+  R("#4a3a30", WIN.x - 2, WIN.y + WIN.h, WIN.w + 4, 3);
+}
+
+let last = 0;
+function draw(now) {
+  const dt = Math.min(0.05, last ? (now - last) / 1000 : 0); last = now;
+  x.save();
+  if (shake > 0) { x.translate(Math.round(noise(shake)), Math.round(noise(shake))); shake = Math.max(0, shake - dt * 14); }
+  x.drawImage(ROOM, 0, 0);
+  windowRain(dt);
+  L.room.draw(x, dt);
+  if (S.ilk !== "armed") { R("#2e3a4a", 36, 136, 4, 16); R("#3a4658", 40, 130, 4, 22); R("#2e3a4a", 44, 138, 4, 14); R("#465468", 41, 131, 1, 18); }
+  // warm light from the fire on the floor
+  if (!broken && !doused) {
+    // a pool of warm light on the floor, stronger when the fire is forced
+    const k = 0.5 + 0.5 * (S.heat / 100);
+    for (let i = 0; i < 4; i++) { x.globalAlpha = 0.05 * k; const hw = Math.round((70 - i * 14) * k); R("#ff8a2a", CX - hw, 158 + i * 2, hw * 2, 18 - i * 4); }
+    x.globalAlpha = 1;
+  }
+  L.fire.draw(x, dt);
+  cauldron(S.T);
+  L.brew.draw(x, dt);
+  if (!broken) gauge(S.T);
+  L.pipe.draw(x, dt);
+  glass();
+  // pixelfx: splash, blowup, toast
+  if (live.length) {
+    clearFrame(frame);
+    for (let i = live.length - 1; i >= 0; i--) { live[i].update(dt); if (live[i].done()) live.splice(i, 1); }
+    for (const f of live) f.draw(frame);
+    composite(frame, img.data, null); lg.putImageData(img, 0, 0); x.drawImage(layer, 0, 0);
+  }
+  L.top.draw(x, dt);
+  x.restore();
+  requestAnimationFrame(draw);
+}
+scene(true);
+sheets.ready.then(() => scene(true));
+requestAnimationFrame(draw);
+
+// scale the canvas up by a whole number where there is room, so every pixel stays square
+function fit() {
+  const avail = Math.min(document.querySelector(".stage").clientWidth, 960);
+  let s = avail / W;
+  s = s >= 2 ? Math.floor(s) : s;
+  cv.style.width = W * s + "px"; cv.style.height = H * s + "px";
+}
+addEventListener("resize", fit); fit();
+</script>
+</body>
+</html>
