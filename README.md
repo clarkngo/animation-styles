@@ -1,6 +1,6 @@
 # Animation styles
 
-Twenty browser prototypes, each built in a different illustration and animation style. All but one are tied to an existing project. Every page is a single static HTML file drawn live with SVG, canvas or Three.js. There is no build step.
+Twenty-one browser prototypes, each built in a different illustration and animation style. All but two are tied to an existing project. Every page is a single static HTML file drawn live with SVG, canvas or Three.js. There is no build step.
 
 **Live:** https://clarkngo.github.io/animation-styles/
 
@@ -26,6 +26,7 @@ Twenty browser prototypes, each built in a different illustration and animation 
 | [Pass · Set · Attack](feature-3d/) | Feature 3D | The built-in demo play from volley-tactics, keyframes unchanged |
 | [Cauldron Control · Mirror, mirror](pixel-cauldron/) | Candlelit pixel | Round 3 of cauldron-control (same heat model, thresholds and scoring) as a night-shift alchemy lab, with torches, fire, bubbles, steam and quench from [PVFX Foundry](https://nerijs.itch.io/pvfx-foundry) and rain, splash, blowup and toast from [pixelfx](https://github.com/patch-gg/pixelfx) |
 | [Tidelight Vigil](pixel-vigil/) | Pixel JRPG | An original turn-based battle, not from a project: three heroes built on pixelfx's posable skeleton, every move a pixelfx act (wind-up, freeze on contact, shake), two waves of critter enemies that shatter into their own pixels, statuses, Starfall, a hand-drawn angler boss with a second form (red sky, new moves, two actions a round), an original chiptune score and sound effects synthesized live with the Web Audio API, plus [PVFX Foundry](https://nerijs.itch.io/pvfx-foundry) reticles, warnings and cast flashes |
+| [Hollowpine](pixel-town/) | HD-2D pixel diorama | An original snowy mountain town, not from a project: pixel sprites and 16-pixel-per-tile textures in a Three.js model with moonlight shadows, lamp and window light, bloom, tilt-shift blur, fog and snow. Three build stages (blockout, pixel, lit) and a route survey that checks stair steepness, the bridge, reachability and camera sightlines to each landmark |
 
 ## Run locally
 
