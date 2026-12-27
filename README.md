@@ -1,6 +1,6 @@
 # Animation styles
 
-Twenty-one browser prototypes, each built in a different illustration and animation style. All but two are tied to an existing project. Every page is a single static HTML file drawn live with SVG, canvas or Three.js. There is no build step.
+Twenty-two browser prototypes, each built in a different illustration and animation style. All but three are tied to an existing project. Every page is a single static HTML file drawn live with SVG, canvas or Three.js. There is no build step.
 
 **Live:** https://clarkngo.github.io/animation-styles/
 
@@ -27,6 +27,7 @@ Twenty-one browser prototypes, each built in a different illustration and animat
 | [Cauldron Control · Mirror, mirror](pixel-cauldron/) | Candlelit pixel | Round 3 of cauldron-control (same heat model, thresholds and scoring) as a night-shift alchemy lab, with torches, fire, bubbles, steam and quench from [PVFX Foundry](https://nerijs.itch.io/pvfx-foundry) and rain, splash, blowup and toast from [pixelfx](https://github.com/patch-gg/pixelfx) |
 | [Tidelight Vigil](pixel-vigil/) | Pixel JRPG | An original turn-based battle, not from a project: three heroes built on pixelfx's posable skeleton, every move a pixelfx act (wind-up, freeze on contact, shake), two waves of critter enemies that shatter into their own pixels, statuses, Starfall, a hand-drawn angler boss with a second form (red sky, new moves, two actions a round), an original chiptune score and sound effects synthesized live with the Web Audio API, plus [PVFX Foundry](https://nerijs.itch.io/pvfx-foundry) reticles, warnings and cast flashes |
 | [Hollowpine](pixel-town/) | HD-2D pixel diorama | An original snowy mountain town, not from a project: pixel sprites and 16-pixel-per-tile textures in a Three.js model with moonlight shadows, lamp and window light, bloom, tilt-shift blur, fog and snow. Three build stages (blockout, pixel, lit) and a route survey that checks stair steepness, the bridge, reachability and camera sightlines to each landmark |
+| [Wick & the Long Night](pixel-popup/) | Pixel pop-up book | An original pop-up book, not from a project: 90° spreads whose die-cut pixel cut-outs fold flat as the book closes and spring up with overshoot as it opens, a pull-tab sun-and-moon volvelle, a ferry sliding between wave layers, a lift-the-flap log, Wick the lamplighter walking each page with grid pathfinding, lamp light, bloom, and an original music-box tune and paper sounds synthesized live |
 
 ## Run locally
 
