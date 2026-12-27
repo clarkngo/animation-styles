@@ -17,7 +17,7 @@ Twenty-two browser prototypes, each built in a different illustration and animat
 | [Voxel port twin](voxel-port/) | 3D voxel art | A container terminal digital twin (ai440, maritime) |
 | [Felt office hours](felt-office-hours/) | Felt puppet | AI 410 start-here FAQs, with Kokoro voices |
 | [Clay dim sum](clay-dim-sum/) | Stop motion clay | wok-and-talk's dim sum phrases, as a lit 3D plasticine miniature ([flat first draft](clay-dim-sum/v1/)) |
-| [Pixel Quest](pixel-quest/) | Pixel quest | The Thundering Herd boss and its five question cards (sysdesign-rpg), with battle effects from [pixelfx](https://github.com/patch-gg/pixelfx) (MIT) and wind-ups, falling beasts, the roar and dust from [PVFX Foundry](https://nerijs.itch.io/pvfx-foundry) (CC0) |
+| [Pixel Quest](pixel-quest/) | Pixel quest | The Thundering Herd boss and its five question cards (sysdesign-rpg), with battle effects from [pixelfx](https://github.com/patch-gg/pixelfx) (MIT) and wind-ups, falling beasts, the roar and dust from [PVFX Foundry](https://nerijs.itch.io/pvfx-foundry) (CC0), and a CC0 chiptune boss loop |
 | [Wok & Talk Sunday strip](sunday-toon/) | Sunday toon | The Lanzhou noodle house dialogue, menu and prices (wok-and-talk) |
 | [Rate limiter explainer](clean-vector/) | Clean vector | `api-rate-limiter.json` from how-systems-work, with a live demo token bucket |
 | [Brick Town RiftRetail](brick-town/) | Brick town | RiftRetail's services, seed items, stock and `CheckoutService` flow (rift-retail-microservices) |
@@ -25,9 +25,9 @@ Twenty-two browser prototypes, each built in a different illustration and animat
 | [Low-poly Leavenworth](polygon-pop/) | Polygon pop | A prototype for the planned Leavenworth page (little-landmarks) |
 | [Pass · Set · Attack](feature-3d/) | Feature 3D | The built-in demo play from volley-tactics, keyframes unchanged |
 | [Cauldron Control · Mirror, mirror](pixel-cauldron/) | Candlelit pixel | Round 3 of cauldron-control (same heat model, thresholds and scoring) as a night-shift alchemy lab, with torches, fire, bubbles, steam and quench from [PVFX Foundry](https://nerijs.itch.io/pvfx-foundry) and rain, splash, blowup and toast from [pixelfx](https://github.com/patch-gg/pixelfx) |
-| [Tidelight Vigil](pixel-vigil/) | Pixel JRPG | An original turn-based battle, not from a project: three heroes built on pixelfx's posable skeleton, every move a pixelfx act (wind-up, freeze on contact, shake), two waves of critter enemies that shatter into their own pixels, statuses, Starfall, a hand-drawn angler boss with a second form (red sky, new moves, two actions a round), an original chiptune score and sound effects synthesized live with the Web Audio API, plus [PVFX Foundry](https://nerijs.itch.io/pvfx-foundry) reticles, warnings and cast flashes |
+| [Tidelight Vigil](pixel-vigil/) | Pixel JRPG | An original turn-based battle, not from a project: three heroes built on pixelfx's posable skeleton, every move a pixelfx act (wind-up, freeze on contact, shake), two waves of critter enemies that shatter into their own pixels, statuses, Starfall, a hand-drawn angler boss with a second form (red sky, new moves, two actions a round), CC0 recorded battle and boss music, and an original chiptune score (title, victory, defeat, plus fallbacks) and sound effects synthesized live with the Web Audio API, plus [PVFX Foundry](https://nerijs.itch.io/pvfx-foundry) reticles, warnings and cast flashes |
 | [Hollowpine](pixel-town/) | HD-2D pixel diorama | An original snowy mountain town, not from a project: pixel sprites and 16-pixel-per-tile textures in a Three.js model with moonlight shadows, lamp and window light, bloom, tilt-shift blur, fog and snow. Three build stages (blockout, pixel, lit) and a route survey that checks stair steepness, the bridge, reachability and camera sightlines to each landmark |
-| [Wick & the Long Night](pixel-popup/) | Pixel pop-up book | An original pop-up book, not from a project: 90° spreads whose die-cut pixel cut-outs fold flat as the book closes and spring up with overshoot as it opens, a pull-tab sun-and-moon volvelle, a ferry sliding between wave layers, a lift-the-flap log, Wick the lamplighter walking each page with grid pathfinding, lamp light, bloom, and an original music-box tune and paper sounds synthesized live |
+| [Wick & the Long Night](pixel-popup/) | Pixel pop-up book | An original pop-up book, not from a project: 90° spreads whose die-cut pixel cut-outs fold flat as the book closes and spring up with overshoot as it opens, a pull-tab sun-and-moon volvelle, a ferry sliding between wave layers, a lift-the-flap log, Wick the lamplighter walking each page with grid pathfinding, lamp light, bloom, and an original CC0 music-box loop with an original synthesized fallback, and paper sounds synthesized live |
 
 ## Run locally
 
@@ -40,6 +40,17 @@ Then open http://localhost:8000/. The Woodblock and Rally pages fetch JSON or CS
 ## Audio
 
 The narration in `shadow-theater/audio/` and `felt-office-hours/audio/` was generated with [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) at speed 1.05: `am_michael` for the narrator, `af_bella` for Pip and `am_fenrir` for Moss. If a clip fails to load, the pages fall back to timed captions.
+
+The recorded music is CC0 from [OpenGameArt](https://opengameart.org), with each track's source, license and loop points in a `SOURCE.md` next to it:
+
+| Page | Track | Author |
+|---|---|---|
+| Wick & the Long Night | [musicbox2_cute_tune](https://opengameart.org/content/4-music-box-tracks) | Aureolus_Omicron |
+| Tidelight Vigil, battle | [Chiptune Battle Music](https://opengameart.org/content/chiptune-battle-music) | pmiller |
+| Tidelight Vigil, boss | [JRPG Epic Rock Battle Theme #1](https://opengameart.org/content/jrpg-epic-rock-battle-theme-1) | HydroGene |
+| Pixel Quest | [Boss Fight (Chiptune Adventures)](https://opengameart.org/node/74001) | Juhani Junkala |
+
+They were converted from OGG to MP3 so older Safari can play them, and are otherwise unchanged. If a track can't load, Wick and Tidelight Vigil fall back to music synthesized in code. All other sound effects and music are synthesized live with the Web Audio API.
 
 ## Art rights
 

@@ -1,6 +1,7 @@
 // Tidelight Vigil's sound: a small chiptune synth on the Web Audio API.
-// Nothing here is sampled. Every note of the score and every effect is generated as it plays,
-// and the score is written for this page.
+// Every effect, and the title, victory and defeat music, is generated as it plays from a score written for this page.
+// The battle and boss music are recorded CC0 tracks from OpenGameArt (see music/SOURCE.md). Until a track has
+// loaded, or if it can't load, the synthesized battle and boss themes below play in its place.
 
 let ctx = null, master, musicBus, sfxBus, noiseBuf, pulse25, pulse12;
 let enabled = (() => { try { return localStorage.getItem("vigil-sound") !== "off"; } catch { return true; } })();
@@ -21,6 +22,7 @@ function init() {
   const d = noiseBuf.getChannelData(0);
   for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   pulse25 = pulseWave(0.25); pulse12 = pulseWave(0.125);
+  loadTracks();
   document.addEventListener("visibilitychange", () => { if (!ctx) return; if (document.hidden) ctx.suspend(); else if (enabled) ctx.resume(); });
   if (!enabled) ctx.suspend();
   return ctx;
@@ -191,7 +193,7 @@ function scheduleSub(c) {
 function tick() {
   if (!ctx) return;
   let guard = 0;
-  while (cur && cur.next < ctx.currentTime + 0.15 && guard++ < 64) {
+  while (cur && !cur.rec && cur.next < ctx.currentTime + 0.15 && guard++ < 64) {
     scheduleSub(cur);
     cur.next += 60 / cur.song.bpm / 4;
     if (++cur.sub >= 16) {
@@ -203,8 +205,38 @@ function tick() {
     }
   }
 }
+/* ---------- recorded tracks ---------- */
+// loopStart/loopEnd are in seconds of the decoded file; "len" is its true length, used to skip any encoder padding.
+const TRACKS = {
+  battle: { file: "battle", loopStart: 8.0, len: 152.0, gain: 0.85 },
+  boss: { file: "boss", loopStart: 1.62395, len: 115.29288, gain: 0.5 },
+  boss2: { file: "boss", loopStart: 1.62395, len: 115.29288, gain: 0.5 },
+};
+const buffers = {};
+function loadTracks() {
+  for (const file of new Set(Object.values(TRACKS).map((t) => t.file))) {
+    fetch(new URL(`music/${file}.mp3`, import.meta.url))
+      .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(r.status)))
+      .then((a) => ctx.decodeAudioData(a))
+      .then((b) => {
+        buffers[file] = b;
+        // a synthesized stand-in is playing: cross-fade to the recording
+        if (cur && !cur.rec && TRACKS[cur.name]?.file === file) { const n = cur.name; stopMusic(0.8); startSong(n, ctx.currentTime + 0.1); }
+      })
+      .catch(() => {});
+  }
+}
 function startSong(name, at) {
-  const song = SONGS[name], bus = ctx.createGain();
+  const bus = ctx.createGain(), tr = TRACKS[name], buf = tr && buffers[tr.file];
+  if (buf) {
+    const off = Math.max(0, Math.min(0.06, buf.duration - tr.len)), src = ctx.createBufferSource(), t0 = Math.max(at ?? 0, ctx.currentTime + 0.06);
+    src.buffer = buf; src.loop = true; src.loopStart = off + tr.loopStart; src.loopEnd = off + tr.len;
+    bus.gain.setValueAtTime(0, t0); bus.gain.linearRampToValueAtTime(tr.gain, t0 + 0.6); bus.connect(musicBus);
+    src.connect(bus); src.start(t0, off);
+    cur = { name, rec: true, file: tr.file, src, bus };
+    return;
+  }
+  const song = SONGS[name];
   bus.gain.value = 1; bus.connect(musicBus);
   cur = { name, song, bar: 0, sub: 0, next: Math.max(at ?? 0, ctx.currentTime + 0.06), bus };
   if (!timer) timer = setInterval(tick, 25);
@@ -212,8 +244,10 @@ function startSong(name, at) {
 }
 function stopMusic(fade = 0.5) {
   if (!cur || !ctx) { cur = null; return; }
-  const b = cur.bus; cur = null;
+  const b = cur.bus, src = cur.src; cur = null;
+  if (b.gain.cancelAndHoldAtTime) b.gain.cancelAndHoldAtTime(ctx.currentTime); else b.gain.cancelScheduledValues(ctx.currentTime);
   b.gain.setTargetAtTime(0, ctx.currentTime, fade / 3);
+  if (src) src.stop(ctx.currentTime + fade + 0.3);
   setTimeout(() => b.disconnect(), fade * 1000 + 400);
 }
 
@@ -287,6 +321,8 @@ export const audio = {
   music(name) {
     if (!init() || !SONGS[name]) return;
     if (cur?.name === name) return;
+    // the boss's second form keeps the same recording going rather than restarting it
+    if (cur?.rec && buffers[TRACKS[name]?.file] && TRACKS[name].file === cur.file) { cur.name = name; return; }
     stopMusic(0.4);
     startSong(name, ctx.currentTime + 0.15);
   },

@@ -91,7 +91,7 @@ dialog .close{float:right;font:inherit;background:#2a1f1a;color:#fff6e6;border:0
     <li><b>Pull-tab, volvelle, flap.</b> The village sun and moon sit on a paper wheel behind the hills that the tab turns; the harbor tab slides the ferry between wave layers; the wood hides a lantern under a lift-the-flap log; the last tab raises the moon.</li>
   </ul>
   <h3>Credits</h3>
-  <p>Three.js r169 (MIT) from jsDelivr. The story, art, pages, music-box tune and sound effects are original and generated in code; there are no image or audio files. Inspired by a pixel pop-up-book diorama game seen on Instagram; none of its art or design is copied.</p>
+  <p>Three.js r169 (MIT) from jsDelivr. The story, art, pages and sound effects are original and generated in code, with no image files. The music is <i>musicbox2_cute_tune</i> from <a href="https://opengameart.org/content/4-music-box-tracks">4 Music Box Tracks</a> by Aureolus_Omicron (CC0); if it can't load, an original music-box tune generated in code plays instead. Inspired by a pixel pop-up-book diorama game seen on Instagram; none of its art or design is copied.</p>
 </dialog>
 <script type="module">
 import * as THREE from 'three';
@@ -375,7 +375,12 @@ function finale(){if(ended)return;ended=true;$('end').classList.add('on');snd.ch
 /* ============ sound ============ */
 const snd={ctx:null,on:localStorage.getItem('popup-sound')!=='off',
  unlock(){if(!this.on)return;if(!this.ctx){const C=window.AudioContext||window.webkitAudioContext;if(!C)return;const c=this.ctx=new C();this.out=c.createGain();this.out.gain.value=.7;this.out.connect(c.destination);
-  const b=c.createBuffer(1,c.sampleRate*2,c.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;this.noise=b;this.mus=c.createGain();this.mus.gain.value=.05;this.mus.connect(this.out);this.next=c.currentTime+.3;this.step=0;setInterval(()=>this.tick(),60)}this.ctx.resume()},
+  const b=c.createBuffer(1,c.sampleRate*2,c.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;this.noise=b;this.mus=c.createGain();this.mus.gain.value=.05;this.mus.connect(this.out);this.next=c.currentTime+.3;this.step=0;setInterval(()=>this.tick(),60);this.loadTrack()}this.ctx.resume()},
+ // recorded music: a CC0 music-box loop (see music/SOURCE.md). Until it loads, or if it fails, the tune below plays instead.
+ loading:true,track:false,
+ async loadTrack(){const c=this.ctx;try{const r=await fetch('music/wick-musicbox.mp3');if(!r.ok)throw 0;const buf=await c.decodeAudioData(await r.arrayBuffer());
+  const TRUE=137.142993,off=Math.max(0,Math.min(.06,buf.duration-TRUE)),s=c.createBufferSource(),g=c.createGain();s.buffer=buf;s.loop=true;s.loopStart=off;s.loopEnd=off+TRUE;
+  const t=c.currentTime+.05;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.3,t+1.5);s.connect(g).connect(this.out);s.start(t,off);this.track=true;this.mus.gain.setTargetAtTime(0,t,.3)}catch(e){}this.loading=false},
  noiseB(dur,f0,f1,type,gain,q=1,delay=0){const c=this.ctx;if(!c)return;const s=c.createBufferSource();s.buffer=this.noise;const fl=c.createBiquadFilter();fl.type=type;fl.Q.value=q;const g=c.createGain(),t=c.currentTime+delay;fl.frequency.setValueAtTime(f0,t);fl.frequency.exponentialRampToValueAtTime(f1,t+dur);
   g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(gain,t+Math.min(.03,dur/3));g.gain.exponentialRampToValueAtTime(.0001,t+dur);s.connect(fl).connect(g).connect(this.out);s.start(t,Math.random()*1.5);s.stop(t+dur+.05)},
  tone(f,dur,type,gain,delay=0,dest){const c=this.ctx;if(!c)return;const o=c.createOscillator(),g=c.createGain(),t=c.currentTime+delay;o.type=type;o.frequency.value=f;g.gain.setValueAtTime(gain,t);g.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(g).connect(dest||this.out);o.start(t);o.stop(t+dur+.02)},
@@ -388,7 +393,7 @@ const snd={ctx:null,on:localStorage.getItem('popup-sound')!=='off',
  chime(big){const n=big?[523,659,784,1047,1319]:[659,784,1047];n.forEach((f,i)=>this.tone(f,big?1.4:.8,'triangle',.08,i*.12))},
  // original music-box loop, C major pentatonic
  tune:[76,79,81,79,76,74,72,74,76,79,84,81,79,76,74,0, 72,74,76,79,81,79,76,72,74,76,74,72,69,72,0,0],
- tick(){const c=this.ctx;if(!c||c.state!=='running')return;while(this.next<c.currentTime+.2){const m=this.tune[this.step%this.tune.length];if(m){const f=440*Math.pow(2,(m-69)/12);this.tone(f,1.1,'sine',.5,this.next-c.currentTime,this.mus);this.tone(f*2,.4,'sine',.12,this.next-c.currentTime,this.mus)}this.step++;this.next+=.36}},
+ tick(){const c=this.ctx;if(!c||c.state!=='running'||this.loading||this.track){if(c)this.next=c.currentTime+.3;return}while(this.next<c.currentTime+.2){const m=this.tune[this.step%this.tune.length];if(m){const f=440*Math.pow(2,(m-69)/12);this.tone(f,1.1,'sine',.5,this.next-c.currentTime,this.mus);this.tone(f*2,.4,'sine',.12,this.next-c.currentTime,this.mus)}this.step++;this.next+=.36}},
  toggle(){this.on=!this.on;localStorage.setItem('popup-sound',this.on?'on':'off');if(this.on)this.unlock();else this.ctx&&this.ctx.suspend();ui()}};
 const sndBtn=$('snd');function ui(){sndBtn.setAttribute('aria-pressed',snd.on);sndBtn.textContent=snd.on?'♪ Sound on':'♪ Sound off'}ui();
 sndBtn.addEventListener('click',()=>snd.toggle());

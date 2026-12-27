@@ -59,7 +59,7 @@ canvas{display:block;image-rendering:pixelated;image-rendering:crisp-edges;borde
  <details class="about"><summary>About</summary><div class="pop win">
   <p style="margin-top:0">A 16-bit battle against the <b>Thundering Herd</b>, a boss from <a href="https://github.com/clarkngo/sysdesign-rpg">SysDesign RPG</a>. The five question cards, their damage, the boss heal on a miss and the uptime penalty all come from the game's own boss file. Pick the right trade-off and your party strikes. Pick wrong and the herd stampedes your origin.</p>
   <p><b>Bestiary.</b> <span id="best"></span></p>
-  <p style="margin-bottom:0" class="small">Style: Pixel Quest. Everything is drawn in code on a 384 × 216 canvas and scaled up with hard pixel edges. The spell, slash, smite, impact, heal, number and victory effects are from <a href="https://github.com/patch-gg/pixelfx">pixelfx</a> by Patch (MIT); the wind-ups, falling beasts, roar and dust are sprite sheets from <a href="https://nerijs.itch.io/pvfx-foundry">PVFX Foundry</a> by Studio Deimos (CC0). Both unchanged; the sprites and scene are this page's own. Keys: ↑ ↓ or 1–4 to choose, Enter to confirm.</p>
+  <p style="margin-bottom:0" class="small">Style: Pixel Quest. Everything is drawn in code on a 384 × 216 canvas and scaled up with hard pixel edges. The spell, slash, smite, impact, heal, number and victory effects are from <a href="https://github.com/patch-gg/pixelfx">pixelfx</a> by Patch (MIT); the wind-ups, falling beasts, roar and dust are sprite sheets from <a href="https://nerijs.itch.io/pvfx-foundry">PVFX Foundry</a> by Studio Deimos (CC0). Both unchanged; the sprites and scene are this page's own. The music is "Boss Fight" from <a href="https://opengameart.org/node/74001">Chiptune Adventures</a> by Juhani Junkala (CC0); the sound effects are generated in code. Keys: ↑ ↓ or 1–4 to choose, Enter to confirm.</p>
  </div></details>
 </header>
 <main class="app">
@@ -188,7 +188,15 @@ function beastsLeft(){return Math.max(0,Math.ceil(hp/100*8))}
 // ---------- audio ----------
 let AC=null,soundOn=true;function beep(f,d=.08,type='square',v=.05,slide=0){if(!soundOn)return;try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.value=f;if(slide)o.frequency.linearRampToValueAtTime(f+slide,AC.currentTime+d);g.gain.value=v;g.gain.exponentialRampToValueAtTime(.0001,AC.currentTime+d);o.connect(g);g.connect(AC.destination);o.start();o.stop(AC.currentTime+d)}catch(e){}}
 const SFX={move:()=>beep(660,.04),ok:()=>beep(880,.06),hit:()=>{beep(220,.12,'sawtooth',.06,-120);setTimeout(()=>beep(140,.15,'square',.05,-60),60)},miss:()=>{beep(120,.3,'sawtooth',.07,-60)},heal:()=>beep(520,.15,'triangle',.06,300),win:()=>[523,659,784,1046,784,1046].forEach((f,i)=>setTimeout(()=>beep(f,.14,'square',.05),i*130))};
-$('snd').onclick=()=>{soundOn=!soundOn;$('snd').textContent=soundOn?'♪ On':'♪ Off';$('snd').setAttribute('aria-pressed',soundOn)};
+// music: "Boss Fight" from Juhani Junkala's Chiptune Adventures (CC0, see music/SOURCE.md), looped seamlessly
+const MUS={buf:null,src:null,g:null,loading:false,LEN:71.72415};
+function musicStart(){if(!soundOn||MUS.src||phase==='end')return;try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();AC.resume()}catch(e){return}
+ if(!MUS.buf){if(!MUS.loading){MUS.loading=true;fetch('music/boss-fight.mp3').then(r=>r.ok?r.arrayBuffer():Promise.reject(r.status)).then(a=>AC.decodeAudioData(a)).then(b=>{MUS.buf=b;musicStart()}).catch(()=>{})}return}
+ const s=AC.createBufferSource(),g=AC.createGain(),t=AC.currentTime,off=Math.max(0,Math.min(.06,MUS.buf.duration-MUS.LEN));s.buffer=MUS.buf;s.loop=true;s.loopStart=off;s.loopEnd=off+MUS.LEN;
+ g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.2,t+.8);s.connect(g);g.connect(AC.destination);s.start(t,off);MUS.src=s;MUS.g=g}
+function musicStop(f=.6){if(!MUS.src)return;const t=AC.currentTime,g=MUS.g.gain;g.cancelScheduledValues(t);g.setValueAtTime(g.value,t);g.linearRampToValueAtTime(0,t+f);MUS.src.stop(t+f+.05);MUS.src=null}
+addEventListener('pointerdown',e=>{if(!e.target.closest('#snd'))musicStart()});addEventListener('keydown',()=>musicStart());
+$('snd').onclick=()=>{soundOn=!soundOn;$('snd').textContent=soundOn?'♪ On':'♪ Off';$('snd').setAttribute('aria-pressed',soundOn);if(soundOn)musicStart();else musicStop(.2)};
 // ---------- render ----------
 function draw(t){clock=t;x.setTransform(1,0,0,1,0,0);const sx=shake>0?Math.round((Math.random()-.5)*shake*2):0,sy=shake>0?Math.round((Math.random()-.5)*shake):0;x.translate(sx,sy);
  x.drawImage(BG,0,0);LEDS.forEach(([a,b,c,ph])=>{if(Math.sin(t*3+ph*7)>-.3)R(c,a,b,2,1)});
@@ -231,8 +239,8 @@ function choose(i){if(phase!=='ask')return;picked=i;phase='res';const c=card(),o
   setTimeout(()=>{const n0=beastsLeft();hp=Math.max(0,hp-c.dmg);if(window.PFX)PFX.fall(n0,beastsLeft());xp+=c.xp;flashBoss=.5;shake=kill?8:4;SFX.hit();if(window.PFX)PFX.damage(c.dmg,kill);else FX.push({kind:'num',s:'-'+c.dmg,x:100,y:100,col:'#fff',t:0,life:1.1})},700)}
  else{SFX.miss();herdCharge=1;if(window.PFX)PFX.roar();setTimeout(()=>{shake=7;flashParty=.6;uptime=Math.max(0,+(uptime-c.uptime).toFixed(2));if(!window.PFX)FX.push({kind:'dust',x:290,y:150,t:0,life:.8});if(window.PFX)PFX.stampede(c.uptime);else FX.push({kind:'num',s:'-'+c.uptime+'%',x:300,y:84,col:'#ff4060',t:0,life:1.2})},380);setTimeout(()=>{hp=Math.min(100,hp+c.heal);SFX.heal();if(window.PFX)PFX.heal(c.heal);else FX.push({kind:'num',s:'+'+c.heal,x:100,y:100,col:'#7cf07c',t:0,life:1.1})},1100)}
  render()}
-function next(){if(hp<=0||ci>=BOSS.cards.length-1){phase='end';if(hp<=0){SFX.win();if(window.PFX)PFX.victory()}render();return}ci++;cur=0;picked=null;phase='ask';render()}
-function reset(){if(window.PFX)PFX.clear();ci=0;hp=100;uptime=99.95;xp=0;phase='ask';cur=0;picked=null;hist=[];render()}
+function next(){if(hp<=0||ci>=BOSS.cards.length-1){phase='end';musicStop(1.2);if(hp<=0){SFX.win();if(window.PFX)PFX.victory()}render();return}ci++;cur=0;picked=null;phase='ask';render()}
+function reset(){if(window.PFX)PFX.clear();ci=0;hp=100;uptime=99.95;xp=0;phase='ask';cur=0;picked=null;hist=[];render();musicStart()}
 addEventListener('keydown',e=>{if(e.target.closest('summary'))return;if(phase==='ask'){const n=card().choices.length;if(e.key==='ArrowDown'||e.key==='ArrowRight'){cur=(cur+1)%n;SFX.move();mark();e.preventDefault()}else if(e.key==='ArrowUp'||e.key==='ArrowLeft'){cur=(cur+n-1)%n;SFX.move();mark();e.preventDefault()}else if(e.key==='Enter'||e.key===' '){choose(cur);e.preventDefault()}else if(/^[1-4]$/.test(e.key)){cur=+e.key-1;choose(cur)}}else if(phase==='res'&&(e.key==='Enter')&&document.activeElement!==$('nx')){next()}});
 // ---------- fit: integer pixel scale where possible ----------
 function fit(){const st=$('stage').getBoundingClientRect();let s=Math.min((st.width-12)/W,(st.height-12)/H);s=s>=2?Math.floor(s*2)/2:s;cv.style.width=W*s+'px';cv.style.height=H*s+'px';$('panel').style.setProperty('--w',Math.max(W*s,Math.min(st.width,720))+'px')}
