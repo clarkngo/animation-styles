@@ -26,7 +26,7 @@ Twenty-two browser prototypes, each built in a different illustration and animat
 | [Pass · Set · Attack](feature-3d/) | Feature 3D | The built-in demo play from volley-tactics, keyframes unchanged |
 | [Cauldron Control · Mirror, mirror](pixel-cauldron/) | Candlelit pixel | Round 3 of cauldron-control (same heat model, thresholds and scoring) as a night-shift alchemy lab, with torches, fire, bubbles, steam and quench from [PVFX Foundry](https://nerijs.itch.io/pvfx-foundry) and rain, splash, blowup and toast from [pixelfx](https://github.com/patch-gg/pixelfx) |
 | [Tidelight Vigil](pixel-vigil/) | Pixel JRPG | An original turn-based battle, not from a project: three heroes built on pixelfx's posable skeleton, every move a pixelfx act (wind-up, freeze on contact, shake), two waves of critter enemies that shatter into their own pixels, statuses, Starfall, a hand-drawn angler boss with a second form (red sky, new moves, two actions a round), CC0 recorded battle and boss music, and an original chiptune score (title, victory, defeat, plus fallbacks) and sound effects synthesized live with the Web Audio API, plus [PVFX Foundry](https://nerijs.itch.io/pvfx-foundry) reticles, warnings and cast flashes |
-| [Hollowpine](pixel-town/) | HD-2D pixel diorama | An original snowy mountain town, not from a project: pixel sprites and 16-pixel-per-tile textures in a Three.js model with moonlight shadows, lamp and window light, bloom, tilt-shift blur, fog and snow. Three build stages (blockout, pixel, lit) and a route survey that checks stair steepness, the bridge, reachability and camera sightlines to each landmark |
+| [Hollowpine](pixel-town/) | HD-2D pixel diorama | An original snowy mountain town, not from a project: pixel sprites and 16-pixel-per-tile textures in a Three.js model with moonlight shadows, lamp and window light, bloom, tilt-shift blur, fog and snow. Three build stages (blockout, pixel, lit) and a route survey that checks stair steepness, the bridge, reachability and camera sightlines to each landmark, with a CC0 winter music loop |
 | [Wick & the Long Night](pixel-popup/) | Pixel pop-up book | An original pop-up book, not from a project: 90° spreads whose die-cut pixel cut-outs fold flat as the book closes and spring up with overshoot as it opens, a pull-tab sun-and-moon volvelle, a ferry sliding between wave layers, a lift-the-flap log, Wick the lamplighter walking each page with grid pathfinding, lamp light, bloom, and an original CC0 music-box loop with an original synthesized fallback, and paper sounds synthesized live |
 
 ## Run locally
@@ -49,8 +49,9 @@ The recorded music is CC0 from [OpenGameArt](https://opengameart.org), with each
 | Tidelight Vigil, battle | [Chiptune Battle Music](https://opengameart.org/content/chiptune-battle-music) | pmiller |
 | Tidelight Vigil, boss | [JRPG Epic Rock Battle Theme #1](https://opengameart.org/content/jrpg-epic-rock-battle-theme-1) | HydroGene |
 | Pixel Quest | [Boss Fight (Chiptune Adventures)](https://opengameart.org/node/74001) | Juhani Junkala |
+| Hollowpine | [Wintery loop](https://opengameart.org/content/wintery-loop) | Emma_MA |
 
-They were converted from OGG to MP3 so older Safari can play them, and are otherwise unchanged. If a track can't load, Wick and Tidelight Vigil fall back to music synthesized in code. All other sound effects and music are synthesized live with the Web Audio API.
+They were converted to MP3 so older Safari can play them. Apart from a 10 ms crossfade on Hollowpine's loop point, the music itself is unchanged. If a track can't load, Wick and Tidelight Vigil fall back to music synthesized in code. All other sound effects and music are synthesized live with the Web Audio API.
 
 ## Art rights
 

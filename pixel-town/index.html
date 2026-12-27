@@ -121,7 +121,7 @@ dialog .close{float:right;font:inherit;background:#2b3470;color:#fff;border:0;bo
   <h3>The survey</h3>
   <p>Survey colors every tile by whether you can stand on it, finds the walking route from where you are to each landmark (using the same step-height rule that stops you at a cliff edge), checks the stairs aren't too steep and the bridge really joins both banks, and casts a ray from the camera to each landmark to see whether a roof or a tree hides it.</p>
   <h3>Credits</h3>
-  <p>Three.js r169 (MIT), loaded from jsDelivr. The town, characters, textures, dialogue and sound are original and generated in code; there are no image or audio files. Inspired by an open-source HD-2D map-building workflow seen on Threads; no code from it is used.</p>
+  <p>Three.js r169 (MIT), loaded from jsDelivr. The town, characters, textures, dialogue and sound effects are original and generated in code, with no image files. The music is <a href="https://opengameart.org/content/wintery-loop">Wintery loop</a> by Emma_MA (CC0). Inspired by an open-source HD-2D map-building workflow seen on Threads; no code from it is used.</p>
 </dialog>
 <script type="module">
 import * as THREE from 'three';
@@ -580,7 +580,11 @@ const snd={ctx:null,on:localStorage.getItem('hollowpine-sound')==='on',
   const b=c.createBuffer(1,c.sampleRate*2,c.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;this.noise=b;
   const src=c.createBufferSource();src.buffer=b;src.loop=true;const bp=c.createBiquadFilter();bp.type='bandpass';bp.frequency.value=420;bp.Q.value=.6;const wg=c.createGain();wg.gain.value=.05;
   const l1=c.createOscillator(),g1=c.createGain();l1.frequency.value=.11;g1.gain.value=.035;l1.connect(g1).connect(wg.gain);const l2=c.createOscillator(),g2=c.createGain();l2.frequency.value=.07;g2.gain.value=160;l2.connect(g2).connect(bp.frequency);
-  src.connect(bp).connect(wg).connect(this.out);src.start();l1.start();l2.start();this.fire=c.createGain();this.fire.gain.value=0;this.fire.connect(this.out)},
+  src.connect(bp).connect(wg).connect(this.out);src.start();l1.start();l2.start();this.fire=c.createGain();this.fire.gain.value=0;this.fire.connect(this.out);this.loadMusic()},
+ // music: "Wintery loop" by Emma_MA (CC0, see music/SOURCE.md), looped whole; if it can't load, the town plays without music
+ async loadMusic(){const c=this.ctx;try{const r=await fetch('music/wintery-loop.mp3');if(!r.ok)throw 0;const buf=await c.decodeAudioData(await r.arrayBuffer());
+  const LEN=44.296621,off=Math.max(0,Math.min(.06,buf.duration-LEN)),s=c.createBufferSource(),g=c.createGain(),t=c.currentTime+.05;s.buffer=buf;s.loop=true;s.loopStart=off;s.loopEnd=off+LEN;
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.3,t+2.5);s.connect(g).connect(this.out);s.start(t,off);this.music=g}catch(e){}},
  burst(dest,dur,f,type,gain,q=1){const c=this.ctx;if(!c)return;const s=c.createBufferSource();s.buffer=this.noise;const fl=c.createBiquadFilter();fl.type=type;fl.frequency.value=f;fl.Q.value=q;const g=c.createGain(),t=c.currentTime;
   g.gain.setValueAtTime(gain,t);g.gain.exponentialRampToValueAtTime(.0001,t+dur);s.connect(fl).connect(g).connect(dest||this.out);s.start(t,Math.random()*1.5);s.stop(t+dur+.02)},
  step(stone){this.burst(null,stone?.06:.11,stone?2400:900+Math.random()*300,stone?'bandpass':'lowpass',stone?.12:.22,stone?2:1)},
