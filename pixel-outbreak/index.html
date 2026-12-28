@@ -626,9 +626,9 @@ const snd={ctx:null,on:localStorage.getItem('lockwell-sound')==='on',mus:{},
  init(){if(this.ctx||!this.on)return;const C=window.AudioContext||window.webkitAudioContext;if(!C)return;const c=this.ctx=new C();
   this.out=c.createGain();this.out.gain.value=.8;this.out.connect(c.destination);
   const b=c.createBuffer(1,c.sampleRate*2,c.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;this.noise=b;
-  const src=c.createBufferSource();src.buffer=b;src.loop=true;const hp=c.createBiquadFilter();hp.type='highpass';hp.frequency.value=900;const lp=c.createBiquadFilter();lp.type='lowpass';lp.frequency.value=7000;const rg=c.createGain();rg.gain.value=.07;
-  const l1=c.createOscillator(),g1=c.createGain();l1.frequency.value=.09;g1.gain.value=.025;l1.connect(g1).connect(rg.gain);
-  src.connect(hp).connect(lp).connect(rg).connect(this.out);const rum=c.createBiquadFilter();rum.type='lowpass';rum.frequency.value=160;const rumG=c.createGain();rumG.gain.value=.05;src.connect(rum).connect(rumG).connect(this.out);src.start();l1.start();
+  const src=c.createBufferSource();src.buffer=b;src.loop=true;const hp=c.createBiquadFilter();hp.type='highpass';hp.frequency.value=900;const lp=c.createBiquadFilter();lp.type='lowpass';lp.frequency.value=7000;const rg=c.createGain();rg.gain.value=.03;
+  const l1=c.createOscillator(),g1=c.createGain();l1.frequency.value=.09;g1.gain.value=.01;l1.connect(g1).connect(rg.gain);
+  src.connect(hp).connect(lp).connect(rg).connect(this.out);const rum=c.createBiquadFilter();rum.type='lowpass';rum.frequency.value=160;const rumG=c.createGain();rumG.gain.value=.022;src.connect(rum).connect(rumG).connect(this.out);src.start();l1.start();
   this.fire=c.createGain();this.fire.gain.value=0;this.fire.connect(this.out);this.sirenT=8;this.loadMusic()},
  // music, both CC0 (see music/SOURCE.md): "Insistent" by yd on the streets, the loop from "At the end of hope" by Emma_MA in the laundromat
  async loadMusic(){const c=this.ctx;for(const[k,file,LEN,gain]of[['street','music/insistent.mp3',128.693265,.7],['safe','music/end-of-hope-loop.mp3',71.98,.3]]){try{const r=await fetch(file);if(!r.ok)throw 0;const buf=await c.decodeAudioData(await r.arrayBuffer());
