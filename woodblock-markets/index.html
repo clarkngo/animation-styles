@@ -129,5 +129,7 @@ $('strip').onclick=e=>{const b=e.target.closest('button');if(b){stop();draw(+b.d
 fetch('returns.json').then(r=>r.json()).then(j=>{prep(j);strip();let y=2008;try{y=+localStorage.getItem('wb-year')||2008}catch(e){}draw(y)}).catch(()=>{$('print').querySelector('p').textContent='Could not load returns.json.'});
 }
 </script>
+<script src="../lib/bgm.js"></script>
+<script>BGM.toggle({src:'music/hot-springs-town.mp3',len:159.0,loopStart:0.0,gain:0.398,credit:"Hot Springs Town by Kistol (CC0)"});</script>
 </body>
 </html>

@@ -50,8 +50,26 @@ The recorded music is CC0 from [OpenGameArt](https://opengameart.org), with each
 | Tidelight Vigil, boss | [JRPG Epic Rock Battle Theme #1](https://opengameart.org/content/jrpg-epic-rock-battle-theme-1) | HydroGene |
 | Pixel Quest | [Boss Fight (Chiptune Adventures)](https://opengameart.org/node/74001) | Juhani Junkala |
 | Hollowpine | [Wintery loop](https://opengameart.org/content/wintery-loop) | Emma_MA |
+| Woodblock markets | [Hot Springs Town](https://opengameart.org/content/hot-springs-town) | Kistol |
+| Shadow theater of incidents | [Unsolved Investigation](https://opengameart.org/content/unsolved-investigation) | isaiah658 |
+| The Last Lithoi · opening (both versions) | [Determination - Anime Style Music](https://opengameart.org/content/determination-anime-style-music) | HydroGene |
+| Rally comics | [Beach Sports Theme (Loop)](https://opengameart.org/content/beach-sports-theme-loop) | Trex0n (Cal McEachern) |
+| Mo and Harney | [Ragtime! Jazz](https://opengameart.org/content/ragtime-jazz) | Tarush Singhal |
+| Prompt injection escape room | [Dungeon Ambience](https://opengameart.org/content/dungeon-ambience) | yd |
+| Voxel port twin | [Seaside Village](https://opengameart.org/content/seaside-village) | Karate Studios |
+| Felt office hours | [Vibes of Innocence](https://opengameart.org/content/vibes-of-innocence) | Tsorthan Grove |
+| Clay dim sum | [The Fridge is Hungry](https://opengameart.org/content/the-fridge-is-hungry) | congusbongus |
+| Wok & Talk Sunday strip | [Catchy Swing](https://opengameart.org/content/catchy-swing) | Doge |
+| Rate limiter explainer | [Chill lofi inspired](https://opengameart.org/content/chill-lofi-inspired) | omfgdude |
+| Brick Town RiftRetail | [Toy Soldiers](https://opengameart.org/content/toy-soldiers) | Zane Little Music |
+| The Starlight Fox | [A Midnight's Dream](https://opengameart.org/content/a-midnights-dream) | Tsorthan Grove |
+| Low-poly Leavenworth | [musicbox4_happy_polka](https://opengameart.org/content/4-music-box-tracks) | Aureolus_Omicron |
+| Pass · Set · Attack | [Awake! (Megawall-10)](https://opengameart.org/content/awake-megawall-10) | cynicmusic |
+| Cauldron Control · Mirror, mirror | [musicbox1_spooky_waltz](https://opengameart.org/content/4-music-box-tracks) | Aureolus_Omicron |
 
-They were converted to MP3 so older Safari can play them. Apart from a 10 ms crossfade on Hollowpine's loop point, the music itself is unchanged. If a track can't load, Wick and Tidelight Vigil fall back to music synthesized in code. All other sound effects and music are synthesized live with the Web Audio API.
+They were converted to MP3 so older Safari can play them. Where a track ends in silence or a fade, the silence is trimmed and the end is crossfaded into the start so it loops smoothly. Each `SOURCE.md` lists exactly what was changed, and the music is otherwise unchanged.
+
+Pages with no sound of their own get a "♪ Music" button beside their "← Styles" link, from [`lib/bgm.js`](lib/bgm.js) (just ♪ on a phone). Music is off until you turn it on, and that choice is shared across the prototypes. If a track can't load, Wick, Tidelight Vigil, both Lithoi openings and Mo and Harney fall back to music synthesized in code. All sound effects are synthesized live with the Web Audio API.
 
 ## Art rights
 

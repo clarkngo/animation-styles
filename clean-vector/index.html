@@ -202,5 +202,7 @@ fetch('api-rate-limiter.json').then(r=>r.json()).then(d=>{SYS=d;$('ttl').textCon
  document.fonts.ready.then(()=>{build();showRate();focus();requestAnimationFrame(loop)})});
 window.__cv={get s(){return {tokens,okN,noN,step}},setRate:v=>{rate.value=v;showRate()}};
 </script>
+<script src="../lib/bgm.js"></script>
+<script>BGM.toggle({src:'music/chill-lofi.mp3',len:118.222517,loopStart:0.0,gain:0.794,credit:"Chill lofi inspired by omfgdude (CC0)"});</script>
 </body>
 </html>

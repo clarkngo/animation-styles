@@ -153,5 +153,7 @@ $('newship').onclick=()=>{cranes.forEach(c=>{if(c.bay){c.bay.claim=null;c.bay=nu
 newShip();drawYard();crashUI();log('Shift starts. Three cranes on the berth.');requestAnimationFrame(loop);
 }
 </script>
+<script src="../lib/bgm.js"></script>
+<script>BGM.toggle({src:'music/seaside-village.mp3',len:71.330204,loopStart:0.0,gain:0.376,credit:"Seaside Village by Karate Studios (CC0)"});</script>
 </body>
 </html>

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>The Last Lithoi opening</title>
-<meta name="claude:search" content="A 54-second anime-style opening for Book One of the fantasy novel The Last Lithoi, cut from the project's painted-cel art: a push into the amber deep-strata seam, the blast that frees Caelen, rain in the Green Dark, a fast run through Hollow Cut, character cards for Varrick and Caelen, the Aethel-Cores and brass conduit, the first Shift, Hollow Cut burning, and the Book One cover. Act One only. Play it with or without its synthesized music.">
+<meta name="claude:search" content="A 54-second anime-style opening for Book One of the fantasy novel The Last Lithoi, cut from the project's painted-cel art: a push into the amber deep-strata seam, the blast that frees Caelen, rain in the Green Dark, a fast run through Hollow Cut, character cards for Varrick and Caelen, the Aethel-Cores and brass conduit, the first Shift, Hollow Cut burning, and the Book One cover. Act One only. Play it with or without its music (Determination by HydroGene, CC0).">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Kosugi+Maru&display=swap" rel="stylesheet">
@@ -59,6 +59,7 @@ h2{font:700 26px/1.1 Cinzel,serif;margin:0 0 12px}
   <h2>Where the art comes from</h2>
   <p class="lede">Every frame is cut from the painted-cel set in <code>project-lithos/art</code>: the ten Act One chapter plates, the deep-strata seam, forest and Hollow Cut world plates, the Varrick and Caelen portraits, the Aethel-Core and forearm conduit plates, and the Book One cover. Art and story © Clark Ngo, all rights reserved.</p>
 </section>
+<script src="../lib/bgm.js"></script>
 <script>
 {
 const cv=document.getElementById('cv'),x=cv.getContext('2d'),W=1280,H=720;const S=Math.min(2,Math.max(1,window.devicePixelRatio||1));cv.width=W*S;cv.height=H*S;
@@ -158,6 +159,13 @@ const music={on:false,ctx:null,nodes:[],start(t0){try{this.ctx??=new AudioContex
   if(sec>=46&&b%4===0)tone(scale[[0,2,4,5][(b/4)%4]],st,beat*3.5,'triangle',.25)}
  }catch(e){}},stop(){this.nodes.forEach(n=>{try{n.stop?.()}catch(e){}try{n.disconnect()}catch(e){}});this.nodes=[]}};
 document.getElementById('music').onclick=e=>{music.on=!music.on;e.target.textContent=music.on?'Music on':'Music off';e.target.setAttribute('aria-pressed',music.on);e.target.classList.toggle('on',music.on);if(music.on&&playing)music.start(T);else music.stop()};
+// Recorded CC0 music (see music/SOURCE.md) plays from the timeline position; the procedural score above is the fallback
+// while it loads, or if it can't load.
+{const rec=BGM.loopTrack({src:'music/determination.mp3',len:68.561429,loopStart:0.0,gain:0.17}),synStart=music.start.bind(music),synStop=music.stop.bind(music);
+ music.start=function(t0){this.ctx??=new AudioContext();const a=this.ctx;a.resume();
+  if(rec.ready){synStop();rec.play(a,a.destination,t0,.3);return}
+  synStart(t0);rec.load(a).then(()=>{if(this.on&&playing){synStop();rec.play(a,a.destination,T,1)}}).catch(()=>{})};
+ music.stop=function(){synStop();if(this.ctx)rec.stop(this.ctx,.4)};}
 const poster=()=>{if(!playing&&T===0){frameAt(52);seek.value=0;tm.textContent='0:00'}};poster();document.fonts?.ready.then(poster);
 requestAnimationFrame(tick);
 }
