@@ -9,4 +9,4 @@
   - Crossfaded the last 10 ms into the first 10 ms so the end flows into the start.
   - Encoded as 112 kbps MP3. Apart from these changes the music is unchanged.
 - Loop: The page loops the whole 47.99 s file.
-- Playback: The page has a "♪ Music" button (from ../lib/bgm.js). Music stays off until it is turned on, and that choice is shared across the prototypes. The playback volume is 0.282.
+- Playback: The page has a "♪ Music" button (from ../lib/bgm.js). Music stays off until it is turned on, and that choice is shared across the prototypes. The playback volume is 0.113. It is kept low so the narration stays clear.
