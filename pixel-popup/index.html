@@ -359,7 +359,7 @@ function build(i){clearSpread();cur=PAGES[i]||null;page=i;ended=false;$('end').c
  lamps.forEach((l,k)=>l.light=plights[k]);doneShown=false;W.x=W.tx=cur.start[0];W.z=W.tz=cur.start[1];W.path=[];W.show=0;hud()}
 function hud(){$('pg').textContent=page<0?'Cover':`Page ${page+1} of ${PAGES.length}`;$('prev').disabled=busy||page<0;$('next').disabled=busy||(page<0);
  $('next').textContent=page===PAGES.length-1?'Close ▶':'Next ▶';$('openBtn').hidden=page>=0||busy;
- if(cur){$('capT').textContent=cur.title;const done=lamps.length&&lamps.every(l=>l.lit);$('capP').textContent=done?cur.done:cur.text;$('lamps').innerHTML=lamps.map(l=>`<i class="${l.lit?'on':''}"></i>`).join('')+`<span>${lamps.filter(l=>l.lit).length} of ${lamps.length} lit</span>`;$('next').classList.toggle('ready',!!done&&!busy)}}
+ if(cur){$('capT').textContent=cur.title;const done=lamps.length&&lamps.every(l=>l.lit);$('capP').textContent=done?cur.done:cur.text;$('lamps').innerHTML=lamps.map(l=>`<i class="${l.lit?'on':''}"></i>`).join('')+`<span>${lamps.filter(l=>l.lit).length} of ${lamps.length} lit</span>`;$('next').classList.toggle('ready',!!done&&!busy)}measure()}
 async function go(i){if(busy)return;busy=true;$('cap').classList.add('off');hud();
  if(theta>0){thetaT=0;opening=false;snd.rustle();await until(()=>theta<=0);snd.thump()}
  build(i);hud();
@@ -440,11 +440,20 @@ const vig=new ShaderPass(VignetteShader);vig.uniforms.offset.value=1.05;vig.unif
 const composer=new EffectComposer(renderer,new THREE.WebGLRenderTarget(1,1,{type:THREE.HalfFloatType,samples:4}));
 composer.addPass(new RenderPass(scene,camera));const bloom=new UnrealBloomPass(new THREE.Vector2(1,1),.55,.5,.86);composer.addPass(bloom);composer.addPass(new OutputPass());composer.addPass(vig);
 let fit=20;
-function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);composer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix();
- const t=Math.tan(THREE.MathUtils.degToRad(camera.fov/2)),needW=(w<700?10.7:13.6)/2,needH=(w<700?7.4:9)/2;fit=Math.max(needW/(t*camera.aspect),needH/t)}
-addEventListener('resize',resize);resize();
+// The book is framed in the free band between the top bar and the caption, so the caption never covers the pull-tab.
+// The band is measured from the page itself, and the camera's view is shifted (setViewOffset) to centre the book in it.
+const view={c:0,hf:0},viewT={c:0,hf:0};
+function measure(){const h=innerHeight,top=document.querySelector('.bar').getBoundingClientRect().bottom+6;let bot=h-10;
+ if(page>=0){const cap=$('cap'),r=cap.getBoundingClientRect();bot=Math.min(bot,r.top-(cap.classList.contains('off')?12:0)-10)}
+ const hf=Math.max(h*.45,bot-top);viewT.c=top+hf/2;viewT.hf=hf;if(!view.hf){view.c=viewT.c;view.hf=viewT.hf;applyView()}}
+function applyView(){const w=innerWidth,h=innerHeight,c=view.c,hf=view.hf,F=2*Math.max(c,h-c);
+ camera.aspect=w/F;camera.setViewOffset(w,F,0,F/2-c,w,h);camera.updateProjectionMatrix();
+ const t=Math.tan(THREE.MathUtils.degToRad(camera.fov/2)),needW=(w<700?10.7:13.6)/2,needH=(w<700?7.4:9)/2;fit=Math.max(needW*F/(t*w),needH*F/(t*hf))}
+function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);composer.setSize(w,h);view.hf=0;measure()}
+addEventListener('resize',resize);resize();new ResizeObserver(measure).observe($('cap'));
 let last=performance.now(),time=0;const bgDay=new THREE.Color('#4a3a2c'),bgNight=new THREE.Color('#15100c'),tmpC=new THREE.Color();
 function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;time+=dt;
+ if(Math.abs(view.c-viewT.c)+Math.abs(view.hf-viewT.hf)>.3){const k=1-Math.exp(-dt*5);view.c=lerp(view.c,viewT.c,k);view.hf=lerp(view.hf,viewT.hf,k);applyView()}
  // fold
  const prev=theta;theta=thetaT>theta?Math.min(thetaT,theta+dt/1.15):Math.max(thetaT,theta-dt/.85);
  wallPivot.rotation.x=(1-theta)*Math.PI/2;
@@ -471,7 +480,7 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;time+=dt;
  if(cur&&!doneShown&&lamps.length&&lamps.every(l=>l.lit)){doneShown=true;hud()}
  // light + camera
  const L=envLevel;hemi.intensity=.35+.95*L;hemi.color.set('#9aa8d8').lerp(tmpC.set('#ffffff'),L);lampLight.intensity=1.6+1.8*L;lampLight.color.set('#ffd2a0').lerp(tmpC.set('#fff0dc'),L);scene.background.copy(bgNight).lerp(bgDay,L);
- yaw=lerp(yaw,yawT,1-Math.exp(-dt*6));pitch=lerp(pitch,pitchT,1-Math.exp(-dt*6));const tgt=v3.set(0,1.55,1.1);const dist=fit*1.22;
+ yaw=lerp(yaw,yawT,1-Math.exp(-dt*6));pitch=lerp(pitch,pitchT,1-Math.exp(-dt*6));const tgt=v3.set(0,1.55,1.1);const dist=fit*1.1;
  camera.position.set(tgt.x+Math.sin(yaw)*dist*Math.cos(pitch),tgt.y+dist*Math.sin(pitch),tgt.z+Math.cos(yaw)*dist*Math.cos(pitch));camera.lookAt(0,page<0?.2:1.55,page<0?.6:1.1);
  for(let i=waiters.length-1;i>=0;i--)if(waiters[i].f()){waiters[i].r();waiters.splice(i,1)}
  composer.render(dt);requestAnimationFrame(frame)}
