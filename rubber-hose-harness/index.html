@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mo and Harney</title>
-<meta name="claude:search" content="A short 1930s rubber-hose cartoon about AI agents: Mo the Model is brilliant and forgetful, and Harney the Harness supplies memory, tools, a step budget and a sandbox. Five gags with title cards, sepia film grain and a bouncy synthesized score explain the idea that an agent is a model plus a harness.">
+<meta name="claude:search" content="A short 1930s rubber-hose cartoon about AI agents: Mo the Model is brilliant and forgetful, and Harney the Harness supplies memory, tools, a step budget and a sandbox. Five gags with title cards, sepia film grain and a bouncy ragtime score (Ragtime! Jazz by Tarush Singhal, CC0) explain the idea that an agent is a model plus a harness.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Limelight&family=Bowlby+One+SC&family=Old+Standard+TT:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
@@ -63,6 +63,7 @@ h2{font:400 30px/1.1 Limelight,serif;margin:0 0 12px}
     <div><b>Sandbox</b><p>Dangerous actions run inside a box and wait for a person’s approval.</p></div>
   </div>
 </section>
+<script src="../lib/bgm.js"></script>
 <script>
 {
 const K='#141210',P='#f5ead0',R='#a63a24';
@@ -172,6 +173,13 @@ const music={on:false,ctx:null,nodes:[],start(t0){try{this.ctx??=new AudioContex
   if(b%2===0)n(ch[0]/(b%4===0?2:1.5),st,.22,'triangle',.5);else{ch.forEach(f=>n(f*2,st,.12,'square',.05))}
   const l=lead[b%16];if(l&&(b%32)<16)n(l,st,.2,'triangle',.18)}}catch(e){}},stop(){this.nodes.forEach(x=>{try{x.stop?.()}catch(e){}try{x.disconnect()}catch(e){}});this.nodes=[]}};
 document.getElementById('music').onclick=e=>{music.on=!music.on;e.target.textContent=music.on?'Music on':'Music off';e.target.setAttribute('aria-pressed',music.on);e.target.classList.toggle('on',music.on);if(music.on&&playing)music.start(T);else music.stop()};
+// Recorded CC0 music (see music/SOURCE.md) plays from the timeline position; the procedural score above is the fallback
+// while it loads, or if it can't load.
+{const rec=BGM.loopTrack({src:'music/ragtime-jazz.mp3',len:111.341973,loopStart:0.0,gain:0.479}),synStart=music.start.bind(music),synStop=music.stop.bind(music);
+ music.start=function(t0){this.ctx??=new AudioContext();const a=this.ctx;a.resume();
+  if(rec.ready){synStop();rec.play(a,a.destination,t0,.3);return}
+  synStart(t0);rec.load(a).then(()=>{if(this.on&&playing){synStop();rec.play(a,a.destination,T,1)}}).catch(()=>{})};
+ music.stop=function(){synStop();if(this.ctx)rec.stop(this.ctx,.4)};}
 frame(START[4]+CARD+7);T=0;window.__frame=frame;window.__total=TOTAL;
 requestAnimationFrame(tick);
 }

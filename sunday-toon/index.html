@@ -307,5 +307,7 @@ $('closePage').onclick=()=>$('page').classList.remove('on');
 fetch('noodle-shop.json').then(r=>r.json()).then(d=>{D=d;document.fonts.ready.then(()=>{start();fit();requestAnimationFrame(loop)})});
 window.__st={get hist(){return hist},pick,nextPanel,placeOrder,openPage,go:i=>{view=i;show()}};
 </script>
+<script src="../lib/bgm.js"></script>
+<script>BGM.toggle({src:'music/catchy-swing.mp3',len:59.99,loopStart:0.0,gain:0.385,credit:"Catchy Swing by Doge (CC0)"});</script>
 </body>
 </html>

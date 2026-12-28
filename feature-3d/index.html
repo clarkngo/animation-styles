@@ -199,5 +199,7 @@ function world(){
 try{if(!window.THREE)throw new Error('no three');W=world()}catch(e){console.warn(e);$('nogl').hidden=false}
 window.__f3={go:t=>{T=t;playing=false;sync()},play:()=>{playing=true;sync()}};
 </script>
+<script src="../lib/bgm.js"></script>
+<script>BGM.toggle({src:'music/awake.mp3',len:57.303424,loopStart:0.0,gain:0.243,credit:"Awake! (Megawall-10) by cynicmusic (CC0)"});</script>
 </body>
 </html>
