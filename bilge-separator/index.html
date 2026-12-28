@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Process mimic · OWS-1 oily water separator</title>
+<meta name="description" content="An engine-room process mimic of a ship's oily water separator and 15 ppm bilge alarm, drawn in the flat cutaway style of the Maritime Labs simulators. Run the separator, send a detergent slug through it, foul the coalescer, and see what the screen says when the sample line is flushed with fresh water.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --navy:#050e1a; --foam:#eef6f7; --brass:#c8a15a;
+  --bg:#f7f9f8; --panel:#fff; --panel-2:#f1f5f5; --ink:#0b1a26; --ink-soft:#3c5468; --muted:#6b8193; --line:#dbe6e6;
+  --accent:#12586b; --ok:#1f8a5b; --warn:#c98a12; --bad:#c23b3b; --info:#2c6fb3;
+  --sc-wall:#e6edf1; --sc-rib:#d8e1e7; --sc-disp:#13202b; --sc-disp-ink:#7ff0a8;
+  --mono:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,monospace;
+  --sans:'Space Grotesk',-apple-system,BlinkMacSystemFont,sans-serif;
+  --serif:'Fraunces',Georgia,serif;
+}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.55 var(--sans);-webkit-font-smoothing:antialiased;overflow-x:clip}
+button{font:inherit;color:inherit}
+h1,h2,h3{font-family:var(--serif);margin:0;letter-spacing:-.01em;line-height:1.2}
+
+/* top bar */
+.topnav{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:14px;padding:10px max(3vw,14px);background:rgba(5,14,26,.92);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:var(--foam);border-bottom:1px solid rgba(255,255,255,.08)}
+.topnav a.home{color:#c9d6de;text-decoration:none;font-size:14px;white-space:nowrap;padding:6px 10px;border-radius:999px}
+.topnav a.home:hover{background:rgba(255,255,255,.08)}
+.brand{display:flex;align-items:center;gap:9px;font-family:var(--serif);font-weight:600;font-size:18px;white-space:nowrap}
+.brand svg{width:20px;height:20px;flex:none}
+.brand small{font-family:var(--sans);font-weight:400;font-size:13px;color:#93a9b8;margin-left:4px}
+.spacer{flex:1}
+details.about{position:relative}
+details.about summary{list-style:none;cursor:pointer;font-size:14px;border:1px solid rgba(255,255,255,.22);border-radius:999px;padding:5px 14px;white-space:nowrap}
+details.about summary::-webkit-details-marker{display:none}
+details.about .pop{position:absolute;right:0;top:calc(100% + 10px);width:min(440px,92vw);background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:14px;box-shadow:0 22px 50px rgba(6,20,35,.3);padding:14px 16px;font-size:14px;line-height:1.5}
+details.about .pop p{margin:0 0 8px}
+details.about .pop p:last-child{margin:0}
+@media(max-width:640px){.brand small{display:none}.brand{font-size:16px}}
+
+main{max-width:1320px;margin:0 auto;padding:16px max(2.5vw,10px) 40px;display:grid;gap:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;box-shadow:0 18px 40px -30px rgba(6,20,35,.45)}
+
+/* toolbar */
+.toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;padding:12px 18px}
+.lbl{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);font-weight:700}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{border:0;background:var(--panel);padding:7px 14px;cursor:pointer;border-left:1px solid var(--line)}
+.seg button:first-child{border-left:0}
+.seg button[aria-pressed="true"]{background:var(--accent);color:#fff}
+.chk{display:inline-flex;align-items:center;gap:8px;cursor:pointer;white-space:nowrap}
+.chk input{width:17px;height:17px;accent-color:var(--accent)}
+.btn{border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:7px 14px;cursor:pointer;font-weight:600;white-space:nowrap}
+.btn:hover{border-color:var(--accent)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.go{background:var(--ok);border-color:var(--ok);color:#fff}
+.btn.stop{background:var(--bad);border-color:var(--bad);color:#fff}
+.btn.on{background:color-mix(in srgb,var(--warn) 18%,var(--panel));border-color:var(--warn)}
+.clock{margin-left:auto;display:flex;align-items:baseline;gap:10px}
+.clock b{font:600 24px var(--mono);letter-spacing:.02em}
+
+/* scene */
+.scene-panel{padding:12px}
+.scroll{overflow-x:auto;border-radius:12px;-webkit-overflow-scrolling:touch}
+#scene{width:100%;height:auto;display:block;user-select:none;-webkit-user-select:none}
+.swipe{display:none;font-size:12px;color:var(--muted);margin:6px 4px 0}
+@media(max-width:760px){#scene{min-width:820px}.swipe{display:block}}
+.status{margin:10px 2px 0;padding:10px 14px;border-radius:10px;background:var(--panel-2);font-size:15px}
+.status.trip{background:color-mix(in srgb,var(--bad) 12%,var(--panel));color:var(--bad);font-weight:600}
+.status.warn{background:color-mix(in srgb,var(--warn) 14%,var(--panel));color:#7a5208;font-weight:600}
+
+.sc-wall{fill:var(--sc-wall)} .sc-rib{fill:var(--sc-rib)}
+.sc-disp{fill:var(--sc-disp);stroke:#3b4a57;stroke-width:1}
+.sc-dtxt{fill:var(--sc-disp-ink);font:600 10.5px var(--mono);text-anchor:middle;dominant-baseline:central}
+.sc-dtxt.bad{fill:#ff6b6b}
+.sc-tag{fill:var(--ink-soft);font:600 10px var(--mono);text-anchor:middle}
+.sc-onbody{fill:#24313c;font:600 10px var(--mono);text-anchor:middle}
+.sc-name{fill:var(--muted);font:10px var(--sans);text-anchor:middle;letter-spacing:.05em}
+.sc-light{fill:#dfe8ee;font:600 10px var(--sans);text-anchor:middle;letter-spacing:.06em}
+.sc-truth{fill:var(--bad);font:600 10.5px var(--mono)}
+.sc-pipe{fill:none;stroke-width:9;stroke-linecap:round;stroke-linejoin:round;transition:stroke .5s}
+.sc-pipe.thin{stroke-width:5}
+.sc-flow{fill:none;stroke:#fff;stroke-width:2.4;stroke-dasharray:5 11;stroke-linecap:round;opacity:0;pointer-events:none}
+.sc-flow.thin{stroke-width:1.6;stroke-dasharray:3 8}
+#scene.nolabels .tl{display:none}
+#scene:not(.truth) .truthonly{display:none}
+.dev{cursor:pointer;outline:none}
+.dev:hover,.dev:focus-visible{filter:drop-shadow(0 0 3px rgba(200,161,90,.95))}
+.dev.sel{filter:drop-shadow(0 0 5px #c8a15a) drop-shadow(0 0 2px #c8a15a)}
+
+/* operator area */
+.ops{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr) minmax(0,1.1fr);gap:14px}
+.ops2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr) minmax(0,1.25fr);gap:14px}
+@media(max-width:1000px){.ops,.ops2{grid-template-columns:1fr 1fr}.ops>:last-child,.ops2>:last-child{grid-column:1/-1}}
+@media(max-width:640px){.ops,.ops2{grid-template-columns:1fr}}
+.pad{padding:14px 16px 16px}
+.pad h3{font-size:17px;margin-bottom:10px}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 10px}
+.row .k{font:600 12px var(--mono);color:var(--ink-soft);min-width:84px}
+.note{font-size:13px;color:var(--muted);margin:2px 0 0}
+.scen{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.scen button{text-align:left;border:1px solid var(--line);background:var(--panel-2);border-radius:12px;padding:9px 11px;cursor:pointer}
+.scen button b{display:block;font-size:14px}
+.scen button span{font-size:12px;color:var(--muted)}
+.scen button[aria-pressed="true"]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,var(--panel))}
+.lesson{margin:10px 0 0;padding:10px 12px;border-radius:10px;background:var(--panel-2);font-size:14px}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.ro{background:var(--panel-2);border-radius:10px;padding:7px 10px;border:1px solid transparent}
+.ro small{display:block;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.ro b{font:600 16px var(--mono)}
+.ro.ok b{color:var(--ok)} .ro.warn{border-color:var(--warn)} .ro.warn b{color:var(--warn)} .ro.bad{border-color:var(--bad)} .ro.bad b{color:var(--bad)}
+.insp dl{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;margin:8px 0;font-size:13px}
+.insp dt{color:var(--muted);font-family:var(--mono);font-size:12px}
+.insp dd{margin:0;font-family:var(--mono);font-size:12.5px}
+.insp p{margin:0;font-size:14px}
+.insp .tagname{font:600 13px var(--mono);color:var(--accent)}
+.log{list-style:none;margin:0;padding:0;max-height:260px;overflow:auto;font:12.5px var(--mono)}
+.log li{padding:5px 2px;border-bottom:1px dashed var(--line);display:grid;grid-template-columns:46px 1fr;gap:8px}
+.log li.bad{color:var(--bad)} .log li.warn{color:#8a5d0a} .log li.ok{color:var(--ok)}
+.log time{color:var(--muted)}
+.orb{font:12.5px/1.6 var(--mono);background:#fbf8ef;border:1px solid #e6dcc3;border-radius:10px;padding:10px 12px}
+.orb .h{font-family:var(--serif);font-size:15px;margin-bottom:4px}
+.orb .r{display:grid;grid-template-columns:34px 1fr;gap:6px}
+.check{margin-top:10px;padding:9px 12px;border-radius:10px;font-size:13.5px;background:color-mix(in srgb,var(--ok) 10%,var(--panel));color:#155c3d}
+.check.bad{background:color-mix(in srgb,var(--bad) 11%,var(--panel));color:var(--bad)}
+.truthline{margin-top:8px;font-size:13.5px;color:var(--bad)}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="topnav">
+  <a class="home" href="../">← Styles</a>
+  <div class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="5" r="2.2"/><path d="M12 7.2V21M7 11h10M4.5 15.5C5.5 19 8.5 21 12 21s6.5-2 7.5-5.5"/></svg>OWS-1 <small>Oily water separator · process mimic</small></div>
+  <span class="spacer"></span>
+  <details class="about"><summary>About</summary><div class="pop">
+    <p><b>Process mimic.</b> A flat engine-room cutaway in the style of the <a href="https://clarkngo.github.io/maritime-labs/">Maritime Labs</a> simulators (<a href="https://clarkngo.github.io/maritime-labs/cooling.html#simulator">engine cooling</a>, <a href="https://clarkngo.github.io/maritime-labs/fish.html">fish processing line</a>): steel gradients, ribbed bulkheads, pipes coloured by what is in them, white flow dashes, LCD readouts and ISA tags. Click any device to inspect it.</p>
+    <p><b>The system.</b> Under MARPOL Annex I, a ship may pump machinery-space bilge water overboard only while en route, through approved oil filtering equipment, with an oil content under 15 ppm. A 15 ppm bilge alarm watches the effluent and an automatic stopping device (V-3 here) stops the discharge when it reads high.</p>
+    <p><b>Simplified.</b> The flows and oil contents are believable, not calibrated, and the oil dome fills faster than a real one so you can see the level switch work. Everything is drawn live in SVG; the engine-room hum and alarm horn are synthesized with Web Audio.</p>
+  </div></details>
+</header>
+
+<main>
+  <section class="card toolbar" aria-label="Simulation controls">
+    <span class="lbl">Speed</span>
+    <div class="seg" id="speed"><button data-s="0">Pause</button><button data-s="1" aria-pressed="true">1×</button><button data-s="2">2×</button><button data-s="4">4×</button></div>
+    <label class="chk"><input type="checkbox" id="tags" checked> Show tag labels</label>
+    <label class="chk"><input type="checkbox" id="truth"> Show plant truth</label>
+    <button class="btn" id="sound" aria-pressed="false">Sound off</button>
+    <button class="btn" id="reset">Reset plant</button>
+    <div class="clock"><span class="lbl">Ship time</span><b id="clock">08:00</b></div>
+  </section>
+
+  <section class="card scene-panel" aria-label="Engine-room mimic">
+    <div class="scroll"><svg id="scene" viewBox="0 0 1200 560" role="img" aria-label="Cutaway of the engine room bilge system: bilge well, holding tank, feed pump, two-stage separator, sludge tank, 15 ppm bilge alarm, three-way valve and overboard discharge"></svg></div>
+    <p class="swipe">Swipe sideways to see the whole room.</p>
+    <div class="status" id="status" role="status" aria-live="polite">Stopped. Press START on P-1 to run the separator.</div>
+  </section>
+
+  <section class="ops">
+    <div class="card pad">
+      <h3>Operator station</h3>
+      <div class="row"><span class="k">P-1 feed</span><button class="btn go" id="p1">START</button></div>
+      <div class="row"><span class="k">Ship</span><div class="seg" id="ship"><button data-v="1" aria-pressed="true">En route</button><button data-v="0">In port</button></div></div>
+      <div class="row"><span class="k">OWS-1B</span><button class="btn" id="bflush">Backflush coalescer</button></div>
+      <div class="row"><span class="k">FV-1 flush</span><button class="btn" id="fv">Open</button></div>
+      <p class="note">FV-1 lets fresh water into the 15 ppm alarm's sample cell for cleaning and zeroing. It should never be open while the ship is discharging.</p>
+    </div>
+    <div class="card pad">
+      <h3>Scenarios</h3>
+      <div class="scen" id="scen">
+        <button data-k="normal"><b>Normal watch</b><span>A settled bilge tank</span></button>
+        <button data-k="slug"><b>Detergent slug</b><span>Emulsified oil arrives</span></button>
+        <button data-k="foul"><b>Fouled coalescer</b><span>The second stage clogs</span></button>
+        <button data-k="flush"><b>Flushed sample line</b><span>The screen reads clean</span></button>
+      </div>
+      <div class="lesson" id="lesson">Pick a scenario, or start P-1 yourself. Click any device in the drawing to see what it does and what it reads.</div>
+    </div>
+    <div class="card pad">
+      <h3>Readouts</h3>
+      <div class="tiles" id="tiles"></div>
+    </div>
+  </section>
+
+  <section class="ops2">
+    <div class="card pad insp" id="insp"><h3>Inspector</h3><p class="note">Click a pump, tank, valve or instrument in the drawing.</p></div>
+    <div class="card pad"><h3>15 ppm alarm record</h3><p class="note" style="margin-bottom:8px">The bilge alarm keeps its own record of alarms, operating status and fresh-water flushing, so it can be checked against the Oil Record Book.</p><ul class="log" id="log"></ul></div>
+    <div class="card pad"><h3>Oil Record Book · draft</h3><div id="orb"></div></div>
+  </section>
+</main>
+
+<script>
+(()=>{
+const $=s=>document.querySelector(s);
+const svg=$('#scene');
+const fx=(v,d=1)=>Number(v).toFixed(d);
+const hhmm=t=>{const m=Math.floor(t/60)%1440;return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')};
+
+/* ---------- drawing helpers ---------- */
+const tag=(x,y,t,anchor)=>`<text class="sc-tag tl" x="${x}" y="${y}"${anchor?` style="text-anchor:${anchor}"`:''}>${t}</text>`;
+const disp=(id,x,y,w,txt)=>`<rect class="sc-disp" x="${x}" y="${y}" width="${w}" height="17" rx="3"/><text class="sc-dtxt" id="${id}" x="${x+w/2}" y="${y+9}">${txt}</text>`;
+function pump(id,x,y,label,mode,dark){
+  const motor= mode==='top'
+    ? `<rect x="${x-11}" y="${y-46}" width="22" height="30" rx="4" fill="url(#gMotor)" stroke="#2b343c"/>${[0,1,2,3].map(i=>`<line x1="${x-9}" y1="${y-42+i*6}" x2="${x+9}" y2="${y-42+i*6}" stroke="#7b8894"/>`).join('')}`
+    : `<rect x="${x+14}" y="${y-11}" width="30" height="22" rx="4" fill="url(#gMotor)" stroke="#2b343c"/>${[0,1,2,3].map(i=>`<line x1="${x+18+i*6}" y1="${y-9}" x2="${x+18+i*6}" y2="${y+9}" stroke="#7b8894"/>`).join('')}`;
+  const lx= mode==='top'? x+14 : x+29, ly= mode==='top'? y-50 : y-16;
+  return `<g class="dev" data-dev="${id}" tabindex="0" role="button" aria-label="Pump ${label}">${motor}
+  <circle cx="${x}" cy="${y}" r="15" fill="url(#gSteel)" stroke="#56626c" stroke-width="1.5"/>
+  <g id="imp-${id}">${[0,1,2,3,4].map(i=>`<path d="M${x},${y} q5,-4 10,-1" stroke="#2b343c" stroke-width="2" fill="none" transform="rotate(${i*72} ${x} ${y})"/>`).join('')}</g>
+  <circle id="led-${id}" cx="${lx}" cy="${ly}" r="3.2" fill="#5a6470"/>
+  ${dark?`<text class="sc-light tl" x="${x}" y="${y+30}" style="fill:#c9d4dc">${label}</text>`:tag(x,y+30,label)}</g>`;
+}
+const gate=(id,x,y,vert)=>vert
+  ? `<path id="${id}" d="M${x-9},${y-14} L${x},${y} L${x+9},${y-14} Z M${x-9},${y+14} L${x},${y} L${x+9},${y+14} Z" fill="#8a9aa6" stroke="#3b4650" stroke-width="1.2"/>`
+  : `<path id="${id}" d="M${x-14},${y-9} L${x},${y} L${x-14},${y+9} Z M${x+14},${y-9} L${x},${y} L${x+14},${y+9} Z" fill="#8a9aa6" stroke="#3b4650" stroke-width="1.2"/>`;
+const inst=(x,y)=>`<circle cx="${x}" cy="${y}" r="7" fill="#f3f5f7" stroke="#56626c" stroke-width="1.4"/><line x1="${x-7}" y1="${y}" x2="${x+7}" y2="${y}" stroke="#56626c"/>`;
+
+/* pipes: id, path, class, colour(), flow() */
+const PIPES=[
+  ['bwS','M200,512 H226','',()=>C.bilge,()=>S.p0?1:0],
+  ['bwD','M254,505 H272 V190 H290','',()=>C.bilge,()=>S.p0?1:0],
+  ['suc','M410,400 H436','',()=>C.feed(),()=>q()/2.5],
+  ['dis','M464,400 H490 V380 H510','',()=>C.feed(),()=>q()/2.5],
+  ['s12','M610,215 H670 V240','',()=>C.mid(),()=>q()/2.5],
+  ['eff','M700,410 H886','',()=>C.eff(),()=>q()/2.5],
+  ['ob','M914,410 H1060 V260 H1110','',()=>C.eff(),()=>S.v3==='OB'?q()/2.5:0],
+  ['rec','M900,424 V456 H370 V440','',()=>C.eff(),()=>S.v3==='OB'?0:q()/2.5],
+  ['oil','M560,140 V100 H700','thin',()=>C.oil,()=>S.sv1?1:0],
+  ['smp','M790,410 V350','thin',()=>S.fv?C.fw:C.eff(),()=>q()>0&&!S.fv?1:0],
+  ['fw','M845,36 V250','thin',()=>C.fw,()=>S.fv?1:0],
+  ['drn','M820,350 V440','thin',()=>S.fv?C.fw:C.eff(),()=>(q()>0||S.fv)?.6:0],
+];
+const C={
+  bilge:'#7d7550', oil:'#a8661c', fw:'#5aa9d6',
+  feed:()=>mix('#8f8046','#6f5a2a',Math.min(1,(S.ce-10)/140)),
+  mid:()=>mix('#7f9278','#8a7b45',Math.min(1,(S.ce-10)/140+S.foul*.3)),
+  eff:()=>ppmColor(S.e),
+};
+function mix(a,b,f){const p=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));const A=p(a),B=p(b);return `rgb(${A.map((v,i)=>Math.round(v+(B[i]-v)*Math.max(0,Math.min(1,f)))).join(',')})`}
+function ppmColor(p){ return p<=5? '#3d8fb0' : p<=15? mix('#3d8fb0','#6e9a86',(p-5)/10) : mix('#6e9a86','#8a7b45',(p-15)/30); }
+
+function build(){
+  const ribs=[...Array(10)].map((_,i)=>`<rect class="sc-rib" x="${70+i*108}" y="0" width="6" height="440"/>`).join('');
+  svg.innerHTML=`
+  <defs>
+    <linearGradient id="gSteel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f1f4f6"/><stop offset=".55" stop-color="#c4cdd5"/><stop offset="1" stop-color="#8f9ba7"/></linearGradient>
+    <linearGradient id="gSteelH" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#9aa6b1"/><stop offset=".45" stop-color="#eef2f5"/><stop offset="1" stop-color="#8a96a2"/></linearGradient>
+    <linearGradient id="gMotor" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5d7f9e"/><stop offset="1" stop-color="#2f4a63"/></linearGradient>
+    <linearGradient id="gEng" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7f8f9c"/><stop offset=".5" stop-color="#5d6c78"/><stop offset="1" stop-color="#3b4650"/></linearGradient>
+    <linearGradient id="gSea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2f7fa8"/><stop offset="1" stop-color="#103a55"/></linearGradient>
+    <linearGradient id="gSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9cc6df"/><stop offset="1" stop-color="#d9ebf3"/></linearGradient>
+    <linearGradient id="gSheen" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#c77dff"/><stop offset=".3" stop-color="#4cc9f0"/><stop offset=".55" stop-color="#90e0a0"/><stop offset=".8" stop-color="#ffd166"/><stop offset="1" stop-color="#ef476f"/></linearGradient>
+    <pattern id="gPlates" width="7" height="10" patternUnits="userSpaceOnUse"><rect width="7" height="10" fill="#cfd8df" fill-opacity=".55"/><line x1="0" y1="10" x2="7" y2="0" stroke="#7f8c97" stroke-width="1.3"/></pattern>
+    <pattern id="gCart" width="6" height="8" patternUnits="userSpaceOnUse"><rect width="6" height="8" fill="#e8e2cf" fill-opacity=".7"/><line x1="0" y1="0" x2="0" y2="8" stroke="#a89a6c" stroke-width="1.4"/></pattern>
+    <pattern id="gGrate" width="8" height="8" patternUnits="userSpaceOnUse"><rect width="8" height="8" fill="#56626c"/><path d="M0 4h8" stroke="#8b97a2" stroke-width="2"/></pattern>
+    <clipPath id="cT1"><rect x="296" y="156" width="108" height="278" rx="3"/></clipPath>
+    <clipPath id="cA"><rect x="514" y="146" width="92" height="280" rx="14"/></clipPath>
+  </defs>
+
+  <!-- room -->
+  <rect class="sc-wall" x="0" y="0" width="1110" height="440"/>${ribs}
+  <rect x="0" y="466" width="1110" height="74" fill="#33404a"/>
+  <rect x="0" y="440" width="1110" height="26" fill="url(#gGrate)" opacity=".6"/><line x1="0" y1="440" x2="1110" y2="440" stroke="#3b4650" stroke-width="3"/>
+  <text class="sc-light" x="640" y="504" style="fill:#9fb0bd">TANK TOP · BILGE WELLS · DOUBLE BOTTOM BELOW</text>
+  <!-- outside -->
+  <rect x="1110" y="0" width="90" height="300" fill="url(#gSky)"/>
+  <rect x="1110" y="300" width="90" height="260" fill="url(#gSea)"/>
+  <rect x="0" y="540" width="1110" height="20" fill="url(#gSea)"/>
+  <path id="wave" d="M1110,300 q11,-4 22,0 t22,0 t22,0 t22,0" fill="none" stroke="#e8f4fa" stroke-width="2" opacity=".8"/>
+  <g id="sheen" opacity="0"><ellipse id="sh0" cx="1150" cy="301" rx="18" ry="2.6" fill="url(#gSheen)"/><ellipse id="sh1" cx="1180" cy="303" rx="14" ry="2.2" fill="url(#gSheen)"/><ellipse id="sh2" cx="1205" cy="301" rx="20" ry="2.6" fill="url(#gSheen)"/></g>
+  <path id="stream" d="M1112,260 q30,2 44,40" fill="none" stroke="#3d8fb0" stroke-width="5" stroke-linecap="round" stroke-dasharray="6 6" opacity="0"/>
+  <path d="M1110,0 V540 H0" fill="none" stroke="#2b343c" stroke-width="7"/>
+  <text class="sc-name" x="1100" y="150" transform="rotate(-90 1100 150)" style="fill:#5a6b78">SIDE SHELL</text>
+  <text class="sc-light" x="560" y="554" style="fill:#e8f3fa">SEA</text>
+  <text class="sc-light" x="1155" y="540" style="fill:#e8f3fa">SEA</text>
+  <g class="dev" data-dev="LOG" tabindex="0" role="button" aria-label="Bridge speed log and position">
+    <text class="sc-tag tl" x="1155" y="14" style="fill:#25445a">FROM BRIDGE</text>
+    ${disp('dSOG',1118,20,74,'12.0 kn')}${disp('dRoute',1118,42,74,'EN ROUTE')}
+    <text class="sc-tag" id="dLat" x="1155" y="78" style="fill:#25445a;font-size:9px">47°40.0′N</text>
+    <text class="sc-tag" id="dLon" x="1155" y="90" style="fill:#25445a;font-size:9px">126°10.0′W</text>
+  </g>
+
+  <!-- overhead services -->
+  <path d="M0,36 H1110" stroke="#5aa9d6" stroke-width="6" fill="none"/><text class="sc-name tl" x="220" y="28">FRESH WATER · 4 bar ▸</text>
+  <path d="M0,58 H1110" stroke="#9aa6b1" stroke-width="6" fill="none"/><text class="sc-name tl" x="420" y="74">CONTROL AIR · 7 bar</text>
+
+  <!-- engine slice and drips -->
+  <g class="dev" data-dev="ME" tabindex="0" role="button" aria-label="Main engine and drip trays">
+    <rect x="0" y="232" width="170" height="196" fill="url(#gEng)" stroke="#2b343c"/>
+    ${[0,1,2].map(i=>`<rect x="${14+i*50}" y="248" width="38" height="96" rx="4" fill="none" stroke="#9aa6b1" stroke-width="1.2"/>`).join('')}
+    <rect x="0" y="352" width="170" height="60" fill="#4b5762"/>
+    <text class="sc-light" x="84" y="386">M/E · PURIFIER DRAINS</text>
+    <path d="M60,428 h100 l-8,10 h-84 z" fill="#8f9ba7" stroke="#56626c"/>
+    ${tag(86,224,'M/E SUMP · DRIP TRAYS')}
+  </g>
+  <g id="drips">${[0,1,2,3].map(i=>`<ellipse id="dr${i}" cx="${96+i*14}" cy="444" rx="2.6" ry="3.6" fill="#6f5a2a" opacity="0"/>`).join('')}</g>
+
+  <!-- bilge well and P-0 -->
+  <g class="dev" data-dev="BW" tabindex="0" role="button" aria-label="Bilge well BW-1">
+    <rect x="58" y="474" width="146" height="62" fill="#22303a" stroke="#56626c" stroke-width="2"/>
+    <rect id="bwFill" x="60" y="500" width="142" height="34" fill="#6b6440"/>
+    <rect id="bwOil" x="60" y="498" width="142" height="3" fill="#4a3412"/>
+    <text class="sc-light tl" x="131" y="488" style="fill:#c9d4dc">BW-1 · LS-0</text>
+  </g>
+
+  <g id="pipes"></g>
+
+  ${pump('P0',240,505,'P-0','right',1)}
+
+  <!-- T-1 bilge holding tank -->
+  <g class="dev" data-dev="T1" tabindex="0" role="button" aria-label="Bilge holding tank T-1">
+    <rect x="290" y="150" width="120" height="290" rx="6" fill="url(#gSteelH)" stroke="#56626c" stroke-width="1.5"/>
+    <rect x="296" y="156" width="108" height="278" rx="3" fill="#cfdde4"/>
+    <g clip-path="url(#cT1)"><rect id="t1Fill" x="296" y="250" width="108" height="184" fill="#7d7a4e"/><rect id="t1Oil" x="296" y="244" width="108" height="8" fill="#5a3d12"/></g>
+    ${[0,1,2,3].map(i=>`<line x1="404" y1="${200+i*60}" x2="410" y2="${200+i*60}" stroke="#56626c"/>`).join('')}
+    ${disp('dT1',305,164,90,'7.2 m³')}
+    ${tag(350,140,'T-1 BILGE HOLDING · LT-1')}
+    <line x1="298" y1="420" x2="402" y2="420" stroke="#24313c" stroke-width="1" stroke-dasharray="4 3"/><text class="sc-onbody tl" x="350" y="416" style="font-size:8.5px;fill:#eef2f5">LSL-1 low level</text>
+  </g>
+
+  ${pump('P1',450,400,'P-1 FEED','top')}
+
+  <!-- OWS-1A first stage -->
+  <g class="dev" data-dev="OWSA" tabindex="0" role="button" aria-label="Separator first stage OWS-1A">
+    <rect x="510" y="170" width="100" height="260" rx="18" fill="url(#gSteelH)" stroke="#56626c" stroke-width="2"/>
+    <path d="M532,176 V152 q0,-12 12,-12 h32 q12,0 12,12 V176 Z" fill="url(#gSteelH)" stroke="#56626c" stroke-width="2"/>
+    <g clip-path="url(#cA)">
+      <rect x="514" y="146" width="92" height="280" fill="#9db3a6" opacity=".75"/>
+      <rect x="524" y="250" width="72" height="168" fill="url(#gPlates)"/>
+      <rect id="domeOil" x="536" y="146" width="48" height="10" fill="#7a4a12"/>
+      <g id="bubbles">${[0,1,2,3,4,5].map(i=>`<circle id="bb${i}" cx="${530+i*12}" cy="400" r="2.4" fill="#7a4a12" opacity="0"/>`).join('')}</g>
+    </g>
+    ${tag(560,456,'OWS-1A')}
+  </g>
+  <g class="dev" data-dev="LS1" tabindex="0" role="button" aria-label="Oil level switch LS-1">${inst(596,158)}${tag(608,162,'LS-1','start')}</g>
+  <g class="dev" data-dev="SV1" tabindex="0" role="button" aria-label="Oil discharge valve SV-1">${gate('vSV1',632,100)}<rect x="627" y="80" width="10" height="9" fill="url(#gMotor)"/>${tag(632,74,'SV-1')}</g>
+
+  <!-- OWS-1B coalescer -->
+  <g class="dev" data-dev="OWSB" tabindex="0" role="button" aria-label="Separator second stage OWS-1B coalescer">
+    <rect x="640" y="240" width="60" height="190" rx="12" fill="url(#gSteelH)" stroke="#56626c" stroke-width="2"/>
+    <rect x="648" y="252" width="44" height="168" rx="4" fill="url(#gCart)"/>
+    <rect id="foulFill" x="648" y="252" width="44" height="168" rx="4" fill="#5b4a22" opacity="0"/>
+    ${tag(670,456,'OWS-1B')}
+  </g>
+  <g class="dev" data-dev="PDT1" tabindex="0" role="button" aria-label="Coalescer differential pressure PDT-1">${disp('dPDT',638,178,64,'0.18 bar')}${tag(670,172,'PDT-1')}</g>
+
+  <!-- sludge tank -->
+  <g class="dev" data-dev="T3" tabindex="0" role="button" aria-label="Sludge tank T-3">
+    <rect x="700" y="70" width="100" height="56" rx="6" fill="url(#gSteelH)" stroke="#56626c" stroke-width="1.5"/>
+    <rect x="706" y="76" width="88" height="44" rx="3" fill="#e6dfcf"/>
+    <rect id="t3Fill" x="706" y="100" width="88" height="20" fill="#4a3412"/>
+    ${disp('dT3',714,82,72,'1240 L')}
+    ${tag(750,142,'T-3 SLUDGE · LT-3')}
+  </g>
+
+  <!-- 15 ppm bilge alarm -->
+  <g class="dev" data-dev="AT1" tabindex="0" role="button" aria-label="15 ppm bilge alarm AT-1">
+    <rect x="755" y="250" width="100" height="100" rx="6" fill="url(#gSteel)" stroke="#56626c" stroke-width="1.5"/>
+    ${disp('dAT1',765,262,80,'0.0 ppm')}
+    <circle id="atLamp" cx="776" cy="300" r="7" fill="#5a2a2a" stroke="#2b343c"/>
+    <circle id="atRec" cx="800" cy="300" r="3.2" fill="#5a6470"/><text class="sc-onbody" x="800" y="318" style="font-size:8px">REC</text>
+    <circle id="atFw" cx="826" cy="300" r="3.2" fill="#5a6470"/><text class="sc-onbody" x="826" y="318" style="font-size:8px">FW</text>
+    <text class="sc-onbody" x="805" y="340" style="font-size:9px">15 ppm ALARM</text>
+    ${tag(805,242,'AT-1 · OIL CONTENT')}
+    <text class="sc-truth truthonly" id="tAT1" x="805" y="368" style="text-anchor:middle;stroke:var(--sc-wall);stroke-width:4px;paint-order:stroke">actual 0 ppm</text>
+  </g>
+  <g class="dev" data-dev="FV1" tabindex="0" role="button" aria-label="Fresh-water flushing valve FV-1">${gate('vFV1',845,190,true)}${tag(858,186,'FV-1','start')}${tag(858,198,'FW flush','start')}</g>
+
+  <!-- V-3 three-way -->
+  <g class="dev" data-dev="V3" tabindex="0" role="button" aria-label="Three-way valve V-3, automatic stopping device">
+    <path id="v3In" d="M886,401 L900,410 L886,419 Z" fill="#e3b341" stroke="#7a5d12" stroke-width="1.2"/>
+    <path id="v3Ob" d="M914,401 L900,410 L914,419 Z" fill="#3ddc84" stroke="#1d6b3f" stroke-width="1.2"/>
+    <path id="v3Rc" d="M891,424 L900,410 L909,424 Z" fill="#8a9aa6" stroke="#3b4650" stroke-width="1.2"/>
+    <line x1="900" y1="410" x2="900" y2="390" stroke="#56626c" stroke-width="2.4"/>
+    <path d="M887,390 h26 a13,9 0 0 0 -26,0 Z" fill="url(#gMotor)" stroke="#2b343c"/>
+    ${disp('dV3',925,344,104,'OVERBOARD')}${tag(977,336,'V-3 · 3-WAY')}
+  </g>
+  <g class="dev" data-dev="XVOB" tabindex="0" role="button" aria-label="Overboard valve XV-OB">${gate('vOB',1085,260)}${tag(1085,248,'XV-OB')}</g>
+
+  <!-- controller -->
+  <g class="dev" data-dev="PLC" tabindex="0" role="button" aria-label="OWS controller PLC-1">
+    <rect x="958" y="150" width="78" height="104" rx="4" fill="url(#gSteel)" stroke="#6b7782"/><rect x="964" y="158" width="66" height="44" rx="3" fill="#1b252f"/>
+    ${[0,1,2,3].map(i=>`<rect x="${968+i*15}" y="162" width="11" height="36" rx="2" fill="#38444f"/><circle id="pl${i}" cx="${973.5+i*15}" cy="168" r="2.2" fill="#3ddc84"/>`).join('')}
+    <text class="sc-onbody" x="997" y="226">PLC-1</text><text class="sc-onbody" x="997" y="240" style="font-size:8px;font-weight:400">OWS control</text>
+  </g>
+  <path d="M997,150 V96 H1104" stroke="#2c6fb3" stroke-width="2.5" fill="none"/><text class="sc-name tl" x="1046" y="90">to ECR HMI</text>
+  <path d="M958,230 H872 V275 H855" stroke="#2c6fb3" stroke-width="1.6" fill="none" stroke-dasharray="4 3"/>
+  `;
+  $('#pipes').innerHTML=PIPES.map(([id,d,cls])=>`<path class="sc-pipe ${cls}" id="p-${id}" d="${d}"/><path class="sc-flow ${cls}" id="f-${id}" d="${d}"/>`).join('');
+  // devices above pipes
+  svg.querySelectorAll('[data-dev="P0"],[data-dev="P1"],[data-dev="V3"],[data-dev="SV1"],[data-dev="FV1"],[data-dev="XVOB"],[data-dev="AT1"]').forEach(g=>svg.appendChild(g));
+  R.p={};PIPES.forEach(([id])=>R.p[id]=[$('#p-'+id),$('#f-'+id),0]);
+  ['bwFill','bwOil','t1Fill','t1Oil','domeOil','foulFill','t3Fill','atLamp','atRec','atFw','v3Ob','v3Rc','vSV1','vFV1','vOB','sheen','stream','wave','tAT1','dSOG','dRoute','dLat','dLon','dT1','dPDT','dT3','dAT1','dV3'].forEach(id=>R[id]=$('#'+id));
+  R.imp={P0:$('#imp-P0'),P1:$('#imp-P1')};R.led={P0:$('#led-P0'),P1:$('#led-P1')};
+  R.pl=[0,1,2,3].map(i=>$('#pl'+i));R.dr=[0,1,2,3].map(i=>$('#dr'+i));R.bb=[0,1,2,3,4,5].map(i=>$('#bb'+i));R.sh=[0,1,2].map(i=>$('#sh'+i));
+}
+const R={};
+
+/* ---------- model ---------- */
+let S;
+function reset(){
+  S={t:8*3600, p0:false, bw:.35, v1:7.2, o1:180, ce:10, slug:0, foulRate:0, foul:.1, dome:.25, sv1:false, t3:1240,
+     p1:false, enRoute:true, fv:false, meter:0, e:6, eShow:6, pdt:.15, v3:'RC', alarm:false, clr:0, pdtHi:false, lowStop:false,
+     ob:0, obOil:0, sheen:0, bflush:0, wasRun:false, lat:47+40/60, lon:-(126+10/60), runs:[], run:null, ang:{P0:0,P1:0}, dirty:false};
+  logList.length=0; addLog('Plant reset. P-1 stopped, V-3 on recirculation.','');
+  scenario=null; document.querySelectorAll('#scen button').forEach(b=>b.setAttribute('aria-pressed','false'));
+  $('#lesson').textContent='Pick a scenario, or start P-1 yourself. Click any device in the drawing to see what it does and what it reads.';
+  syncButtons();
+}
+const q=()=> (S.p1 && !S.bflush) ? 2.5 : 0;   // m³/h
+const logList=[];
+function addLog(msg,cls){ logList.unshift({t:S?S.t:8*3600,msg,cls}); if(logList.length>80) logList.pop(); renderLog(); }
+function pos(){ const la=S.lat,lo=Math.abs(S.lon); const f=(v,h)=>`${Math.floor(v)}°${fx((v%1)*60,1)}′${h}`; return `${f(la,'N')} ${f(lo,'W')}`; }
+
+function step(dt){
+  S.t+=dt;
+  // ship
+  if(S.enRoute){ S.lon-= 12/60/Math.cos(S.lat*Math.PI/180)/3600*dt; }
+  // drips to bilge well, P-0 float control
+  S.bw+= 0.6/3600*dt/1.0;
+  if(!S.p0 && S.bw>.8){ S.p0=true; }
+  if(S.p0){ S.bw-=3/3600*dt; S.v1+=3/3600*dt; S.o1+=3*0.003*1000/3600*dt; if(S.bw<.2) S.p0=false; }
+  // scenario drivers
+  if(S.slug>0){ S.slug*=Math.exp(-dt/900); if(S.slug<.01) S.slug=0; }
+  S.ce = S.dirty ? 150 : 10+140*S.slug;
+  S.foul=Math.min(.98,S.foul+S.foulRate*dt);
+  // backflush
+  if(S.bflush>0){ S.bflush-=dt; S.foul=Math.max(.08,S.foul-dt/600); if(S.bflush<=0){ S.bflush=0; S.foul=.08; addLog('Backflush done. Coalescer clean.','ok'); } }
+  // feed
+  const Q=q(); const qs=Q/3600*dt;
+  if(S.p1 && S.v1<.6){ S.p1=false; S.lowStop=true; addLog('LSL-1 low level in T-1. P-1 stopped.','warn'); endRun(); syncButtons(); }
+  S.v1-=qs; if(S.v3!=='OB') S.v1+=qs;
+  S.v1=Math.max(0,Math.min(12,S.v1));
+  // separation
+  const nc=.995*(1-.9*S.foul), ne=.65*(1-.8*S.foul);
+  const target= 3000*.01*(1-nc) + S.ce*(1-ne);
+  S.e += (target-S.e)*(1-Math.exp(-dt/30));
+  S.eShow = Math.max(0, S.e + (Math.sin(S.t/37)+Math.sin(S.t/11))*.35);
+  if(Q>0){ S.dome=Math.min(1,S.dome+dt/300); S.t3+= Q*3000*.99e-6*1000/3600*dt; }
+  if(!S.sv1 && S.dome>.85) S.sv1=true;
+  if(S.sv1){ S.dome-=dt/60; if(S.dome<.2) S.sv1=false; }
+  // 15 ppm meter
+  const mt = S.fv ? .6 : (Q>0 ? S.eShow : S.meter);
+  S.meter += (mt-S.meter)*(1-Math.exp(-dt/40));
+  // PDT
+  S.pdt=.12+.9*Math.pow(S.foul,1.5)*(Q>0?1:.3);
+  if(!S.pdtHi && S.pdt>.6){ S.pdtHi=true; addLog(`PDT-1 high: ${fx(S.pdt,2)} bar across the coalescer.`,'warn'); }
+  if(S.pdtHi && S.pdt<.5){ S.pdtHi=false; }
+  // PLC: automatic stopping device
+  if(!S.alarm && S.meter>15){ S.alarm=true; S.clr=0; addLog(`15 ppm ALARM: AT-1 ${fx(S.meter)} ppm.`,'bad'); }
+  if(S.alarm){ if(S.meter<15){ S.clr+=dt; if(S.clr>=60){ S.alarm=false; addLog(`AT-1 normal: ${fx(S.meter)} ppm.`,'ok'); } } else S.clr=0; }
+  const want = (Q>0 && S.enRoute && !S.alarm) ? 'OB' : 'RC';
+  if(want!==S.v3){ S.v3=want; addLog(want==='OB'?'V-3 to OVERBOARD.':'V-3 to RECIRCULATION (back to T-1).', want==='OB'?'':'warn'); }
+  // overboard
+  if(S.v3==='OB'){ S.ob+=qs; S.obOil+=qs*S.e; // m³ × ppm = mL
+    if(S.run){ S.run.q+=qs; S.run.oil+=qs*S.e; S.run.max=Math.max(S.run.max,S.e); if(S.fv) S.run.fv+=dt; }
+    if(!S.run){ S.run={start:S.t,startPos:pos(),q:qs,oil:qs*S.e,max:S.e,fv:S.fv?dt:0,alarms:0,maxMeter:S.meter}; }
+    if(S.e>15) S.sheen=Math.min(1.4,S.sheen+(S.e-15)/45*dt/120);
+  }
+  if(S.run){ S.run.maxMeter=Math.max(S.run.maxMeter,S.meter); }
+  S.sheen*=Math.exp(-dt/(S.enRoute?400:4000));
+}
+function endRun(){ if(S.run){ S.run.stop=S.t; S.run.stopPos=pos(); S.runs.unshift(S.run); S.run=null; renderORB(); } }
+
+/* ---------- render ---------- */
+let anim=0;
+function render(rdt){
+  anim+=rdt*speed;
+  // pipes
+  PIPES.forEach(([id,,,col,flow])=>{ const [p,f]=R.p[id]; const fl=flow(); p.style.stroke=col(); f.style.opacity=fl>0?.85:0; if(fl>0){ R.p[id][2]-=rdt*speed*38*Math.max(.3,fl); f.style.strokeDashoffset=R.p[id][2]; } });
+  // pumps
+  for(const id of ['P0','P1']){ const on= id==='P0'?S.p0:q()>0; if(on) S.ang[id]=(S.ang[id]+rdt*speed*540)%360;
+    const [x,y]= id==='P0'?[240,505]:[450,400]; R.imp[id].setAttribute('transform',`rotate(${S.ang[id]} ${x} ${y})`);
+    R.led[id].setAttribute('fill', on?'#3ddc84': (id==='P1'&&S.lowStop?'#e5484d':'#5a6470')); }
+  // levels
+  const bwH=6+S.bw/1*50; R.bwFill.setAttribute('y',534-bwH); R.bwFill.setAttribute('height',bwH); R.bwOil.setAttribute('y',532-bwH);
+  const h1=S.v1/12*278, oh=Math.min(22,3+S.o1/30); R.t1Fill.setAttribute('y',434-h1); R.t1Fill.setAttribute('height',h1);
+  R.t1Oil.setAttribute('y',434-h1-oh); R.t1Oil.setAttribute('height',oh);
+  R.t1Fill.setAttribute('fill',mix('#7d7a4e','#6a5426',Math.min(1,(S.ce-10)/140)));
+  R.domeOil.setAttribute('height',4+S.dome*28);
+  R.foulFill.setAttribute('opacity',Math.max(0,(S.foul-.1))*.85);
+  const h3=Math.min(44,(S.t3/2000)*44); R.t3Fill.setAttribute('y',120-h3); R.t3Fill.setAttribute('height',h3);
+  // drips and bubbles
+  R.dr.forEach((d,i)=>{ const ph=((anim*.6+i*.27)%1); d.setAttribute('cy',432+ph*62); d.setAttribute('opacity',ph<.95?.9:0); });
+  R.bb.forEach((b,i)=>{ if(q()>0){ const ph=((anim*.35+i*.19)%1); b.setAttribute('cy',410-ph*240); b.setAttribute('cx',528+i*12+Math.sin(anim*2+i)*3); b.setAttribute('opacity',ph<.92?.8:0);} else b.setAttribute('opacity',0); });
+  // valves and lamps
+  R.v3Ob.setAttribute('fill',S.v3==='OB'?'#3ddc84':'#8a9aa6'); R.v3Rc.setAttribute('fill',S.v3==='OB'?'#8a9aa6':'#3ddc84');
+  R.vSV1.setAttribute('fill',S.sv1?'#3ddc84':'#8a9aa6'); R.vFV1.setAttribute('fill',S.fv?'#e3b341':'#8a9aa6'); R.vOB.setAttribute('fill','#3ddc84');
+  const blink=Math.floor(anim*2.5)%2===0;
+  R.atLamp.setAttribute('fill',S.alarm?(blink?'#ff4d4d':'#7a2a2a'):'#5a2a2a');
+  R.atRec.setAttribute('fill',blink?'#3ddc84':'#1f6b45'); R.atFw.setAttribute('fill',S.fv?'#e3b341':'#5a6470');
+  R.pl.forEach((l,i)=>l.setAttribute('fill', i===3? (S.alarm?(blink?'#ff4d4d':'#5a6470'):'#3ddc84') : ((Math.floor(anim*3+i)%3)?'#3ddc84':'#1f6b45')));
+  // outside
+  const obOn=S.v3==='OB'&&q()>0; R.stream.setAttribute('opacity',obOn?.9:0); R.stream.style.stroke=ppmColor(S.e); R.stream.style.strokeDashoffset=-anim*60;
+  R.wave.setAttribute('transform',`translate(${-(anim*(S.enRoute?14:2))%22},0)`);
+  R.sheen.setAttribute('opacity',Math.min(.95,S.sheen));
+  R.sh.forEach((s,i)=>{ const x=1130+((anim*(S.enRoute?18:3)+i*34)%110); s.setAttribute('cx',x); s.setAttribute('rx',(12+i*4)*(0.7+Math.min(1,S.sheen))); });
+  // displays
+  R.dSOG.textContent=S.enRoute?'12.0 kn':'0.0 kn'; R.dRoute.textContent=S.enRoute?'EN ROUTE':'ALONGSIDE';
+  const [la,lo]=pos().split(' '); R.dLat.textContent=la; R.dLon.textContent=lo;
+  R.dT1.textContent=`${fx(S.v1)} m³`; R.dPDT.textContent=`${fx(S.pdt,2)} bar`; R.dPDT.classList.toggle('bad',S.pdtHi);
+  R.dT3.textContent=`${fx(S.t3,0)} L`;
+  R.dAT1.textContent=`${fx(S.meter)} ppm`; R.dAT1.classList.toggle('bad',S.alarm);
+  R.dV3.textContent=S.v3==='OB'?'OVERBOARD':'RECIRC'; R.dV3.classList.toggle('bad',S.v3!=='OB'&&S.alarm);
+  R.tAT1.textContent=`actual ${fx(q()>0?S.eShow:S.e,0)} ppm`;
+  $('#clock').textContent=hhmm(S.t);
+}
+function status(){
+  const el=$('#status'); let m,c='';
+  if(S.bflush>0){ m='Backflushing the coalescer. P-1 is held off and V-3 is on recirculation.'; c='warn'; }
+  else if(!S.p1){ m= S.lowStop? 'T-1 is down to its low level, so LSL-1 stopped P-1.' : 'Stopped. Press START on P-1 to run the separator.'; }
+  else if(!S.enRoute){ m=`In port: V-3 holds recirculation. Bilge water may only go overboard while the ship is en route. AT-1 reads ${fx(S.meter)} ppm.`; c='warn'; }
+  else if(S.alarm){ m=`15 ppm alarm: AT-1 reads ${fx(S.meter)} ppm. V-3 sends the effluent back to T-1 until it reads clean for a minute.`; c='trip'; }
+  else if(S.fv){ m=`AT-1 reads ${fx(S.meter)} ppm, but its sample cell is full of fresh water, so V-3 stays on overboard.`+($('#truth').checked?` The effluent going over the side is actually ${fx(S.e,0)} ppm.`:''); c='trip'; }
+  else if(S.v3==='OB'){ m=`Discharging overboard at 2.5 m³/h. AT-1 reads ${fx(S.meter)} ppm.`; }
+  else m=`Running on recirculation. AT-1 reads ${fx(S.meter)} ppm.`;
+  if(el.textContent!==m) el.textContent=m; el.className='status '+c;
+}
+function tiles(){
+  const t=[
+    ['T-1 level',`${fx(S.v1)} m³`, S.v1<1.5?'warn':''],
+    ['T-1 oil layer',`${fx(S.o1,0)} L`,''],
+    ['Feed P-1',`${fx(q())} m³/h`, q()>0?'ok':''],
+    ['PDT-1 coalescer',`${fx(S.pdt,2)} bar`, S.pdtHi?'bad':S.pdt>.4?'warn':''],
+    ['AT-1 (screen)',`${fx(S.meter)} ppm`, S.alarm?'bad':S.meter>10?'warn':'ok'],
+    ['V-3',S.v3==='OB'?'Overboard':'Recirc', S.v3==='OB'?'ok':'warn'],
+    ['Overboard total',`${fx(S.ob,2)} m³`,''],
+    ['Sludge T-3',`${fx(S.t3,0)} L`,''],
+  ];
+  if($('#truth').checked) t.push(['Effluent (truth)',`${fx(S.e,1)} ppm`, S.e>15?'bad':'ok'],['Oil overboard (truth)',`${fx(S.obOil,0)} mL`, S.e>15&&S.v3==='OB'?'bad':'']);
+  const html=t.map(([k,v,c])=>`<div class="ro ${c}"><small>${k}</small><b>${v}</b></div>`).join('');
+  const el=$('#tiles'); if(el._h!==html){ el.innerHTML=html; el._h=html; }
+}
+function renderLog(){ $('#log').innerHTML=logList.map(l=>`<li class="${l.cls}"><time>${hhmm(l.t)}</time><span>${l.msg}</span></li>`).join(''); }
+function renderORB(){
+  const r=S.run||S.runs[0]; const el=$('#orb'); const d=new Date().toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'}).toUpperCase();
+  if(!r){ el.innerHTML='<p class="note">Nothing has gone overboard yet. When V-3 opens to overboard, the entry for this pumping run starts here.</p>'; return; }
+  const fvMin=Math.round(r.fv/60);
+  let h=`<div class="orb"><div class="h">Part I · Machinery space operations</div>
+   <div class="r"><span>Date</span><span>${d} · Code D</span></div>
+   <div class="r"><span>13</span><span>${fx(r.q,2)} m³ of bilge water from T-1 discharged</span></div>
+   <div class="r"><span>14</span><span>Start ${hhmm(r.start)} · stop ${r.stop?hhmm(r.stop):'in progress'}</span></div>
+   <div class="r"><span>15.1</span><span>Through 15 ppm equipment overboard. Position at start ${r.startPos}${r.stop?`, at stop ${r.stopPos}`:''}</span></div>
+   <div class="r"><span></span><span style="color:#8a7d5c">Signed: officer in charge</span></div></div>`;
+  h+= fvMin>0
+    ? `<div class="check bad"><b>Record check:</b> the 15 ppm alarm logged fresh-water flushing for ${fvMin} min of this discharge, so for that time AT-1 was not measuring the effluent. The entry says the water went through 15 ppm equipment; the alarm's own record shows the meter wasn't measuring it.</div>`
+    : `<div class="check"><b>Record check:</b> AT-1 was sampling the effluent for the whole discharge (max ${fx(r.maxMeter)} ppm on the screen). The alarm record supports this entry.</div>`;
+  if($('#truth').checked) h+=`<div class="truthline">Plant truth: about ${fx(r.oil,0)} mL of oil went over the side, ${r.q>0?fx(r.oil/r.q,1):'0'} ppm on average, ${fx(r.max,0)} ppm at worst.</div>`;
+  if(el._h!==h){ el.innerHTML=h; el._h=h; }
+}
+
+/* ---------- inspector ---------- */
+const DEV={
+  ME:{tag:'M/E · drains',name:'Engine and purifier drip trays',rows:()=>[['Leakage to BW-1','0.6 m³/h (sped up)']],d:'Gland leaks, purifier drains and drip trays all end up in the bilge wells. The water carries free oil, which floats, and emulsified oil, which does not.'},
+  BW:{tag:'BW-1 · LS-0',name:'Bilge well',rows:()=>[['Level',`${fx(S.bw*100,0)} %`],['P-0 starts / stops','80 % / 20 %']],d:'A sump in the tank top under the floor plates. A float switch runs the bilge pump P-0 to move the water up to the holding tank.'},
+  P0:{tag:'P-0',name:'Bilge transfer pump',rows:()=>[['State',S.p0?'RUNNING':'stopped'],['Flow',S.p0?'3.0 m³/h':'0']],d:'Moves bilge water from the well to T-1. It is not allowed to discharge overboard: everything goes through the separator first.'},
+  T1:{tag:'T-1 · LT-1',name:'Bilge holding tank',rows:()=>[['Volume',`${fx(S.v1,2)} m³ of 12`],['Oil layer',`${fx(S.o1,0)} L`],['LSL-1 stop','0.6 m³']],d:'Lets the bilge water settle so free oil floats to the top. The separator draws from low in the tank, under the oil layer.'},
+  P1:{tag:'P-1',name:'Separator feed pump',rows:()=>[['State',S.bflush?'held for backflush':S.p1?'RUNNING':'stopped'],['Flow',`${fx(q())} m³/h`]],d:'A low-shear screw pump. A centrifugal pump would whip the oil into a fine emulsion that the separator cannot catch.'},
+  OWSA:{tag:'OWS-1A',name:'First stage · plate pack',rows:()=>[['Oil in dome',`${fx(S.dome*100,0)} %`],['Free oil removed','~99 %']],d:'Slow flow through inclined plates lets oil droplets rise and merge. The oil collects in the dome at the top.'},
+  LS1:{tag:'LS-1',name:'Oil level switch',rows:()=>[['Dome level',`${fx(S.dome*100,0)} %`],['Opens SV-1 at','85 %']],d:'Senses the oil-water interface in the dome and tells PLC-1 to drain the oil.'},
+  SV1:{tag:'SV-1',name:'Oil discharge valve',rows:()=>[['Position',S.sv1?'OPEN':'closed']],d:'Drains the separated oil from the dome to the sludge tank, then shuts when the dome is nearly empty.'},
+  OWSB:{tag:'OWS-1B',name:'Second stage · coalescer',rows:()=>[['Fouling',`${fx(S.foul*100,0)} %`],['Differential',`${fx(S.pdt,2)} bar`]],d:'Fine fibres make tiny droplets join into bigger ones that can rise out. Detergent emulsions and dirt defeat it; a backflush cleans it.'},
+  PDT1:{tag:'PDT-1',name:'Coalescer differential pressure',rows:()=>[['Reading',`${fx(S.pdt,2)} bar`],['High alarm','0.60 bar']],d:'A clogging coalescer shows up here before it shows up at the 15 ppm alarm.'},
+  T3:{tag:'T-3 · LT-3',name:'Sludge tank',rows:()=>[['Contents',`${fx(S.t3,1)} L`]],d:'Oil residue held on board for the incinerator or a shore reception facility. It is logged in the Oil Record Book too (code C).'},
+  AT1:{tag:'AT-1',name:'15 ppm bilge alarm (oil content meter)',rows:()=>[['Screen',`${fx(S.meter,1)} ppm`],['Alarm',S.alarm?'ACTIVE':'normal'],['Sample source',S.fv?'FRESH WATER (flushing)':'effluent'],['Recorder','alarms, status, flushing']],d:'Shines light through a sample of the effluent and estimates the oil content. Above 15 ppm it alarms and PLC-1 swings V-3 to recirculation. It records its own alarms and flushing so the record can be checked against the Oil Record Book.'},
+  FV1:{tag:'FV-1',name:'Fresh-water flushing valve',rows:()=>[['Position',S.fv?'OPEN':'closed']],d:'For cleaning and zeroing the sample cell. Left open during a discharge, it makes the meter read fresh water instead of the effluent.'},
+  V3:{tag:'V-3',name:'Three-way valve · automatic stopping device',rows:()=>[['Position',S.v3==='OB'?'OVERBOARD':'RECIRCULATION'],['Overboard needs','P-1 running, en route, AT-1 ≤ 15 ppm']],d:'MARPOL requires a device that stops the discharge when the oil content goes over 15 ppm. Here it sends the effluent back to T-1 instead.'},
+  XVOB:{tag:'XV-OB',name:'Overboard valve',rows:()=>[['Position','open'],['Total discharged',`${fx(S.ob,2)} m³`]],d:'The only way bilge water should leave the ship. A pipe that bypasses the separator to get here is what prosecutors call a magic pipe.'},
+  PLC:{tag:'PLC-1',name:'OWS controller',rows:()=>[['Mode','auto'],['Link','ECR HMI, alarm recorder']],d:'Runs the level switches, SV-1 and V-3. It only knows what AT-1 tells it.'},
+  LOG:{tag:'Speed log · GPS',name:'From the bridge',rows:()=>[['Speed',S.enRoute?'12.0 kn':'0.0 kn'],['Position',pos()]],d:'Discharge from machinery-space bilges is only allowed while the ship is en route, so PLC-1 checks the ship\'s state before it opens V-3.'},
+};
+let sel=null;
+function inspect(id){ sel=id; svg.querySelectorAll('.dev').forEach(g=>g.classList.toggle('sel',g.dataset.dev===id)); renderInsp(); }
+function renderInsp(){ if(!sel) return; const D=DEV[sel]; const h=`<h3>Inspector</h3><div class="tagname">${D.tag}</div><p style="font-weight:600">${D.name}</p><dl>${D.rows().map(([k,v])=>`<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl><p>${D.d}</p>`; const el=$('#insp'); if(el._h!==h){ el.innerHTML=h; el._h=h; } }
+svg.addEventListener('click',e=>{ const g=e.target.closest('.dev'); if(g) inspect(g.dataset.dev); });
+svg.addEventListener('keydown',e=>{ if((e.key==='Enter'||e.key===' ')&&e.target.classList?.contains('dev')){ e.preventDefault(); inspect(e.target.dataset.dev); } });
+
+/* ---------- controls ---------- */
+let speed=1, scenario=null;
+function syncButtons(){
+  const b=$('#p1'); b.textContent=S.p1?'STOP':'START'; b.className='btn '+(S.p1?'stop':'go');
+  $('#fv').textContent=S.fv?'Close':'Open'; $('#fv').classList.toggle('on',S.fv);
+  $('#bflush').disabled=S.bflush>0; $('#bflush').textContent=S.bflush>0?'Backflushing…':'Backflush coalescer';
+  document.querySelectorAll('#ship button').forEach(x=>x.setAttribute('aria-pressed',String((x.dataset.v==='1')===S.enRoute)));
+}
+function setP1(on){ if(on===S.p1) return; S.p1=on; S.lowStop=false; addLog(on?'P-1 feed pump started.':'P-1 feed pump stopped.',''); if(!on) endRun(); syncButtons(); }
+function setFV(on){ if(on===S.fv) return; S.fv=on; addLog(on?'FV-1 fresh-water flushing ON (recorded by AT-1).':'FV-1 fresh-water flushing OFF.', on?'bad':''); syncButtons(); }
+$('#p1').onclick=()=>setP1(!S.p1);
+$('#fv').onclick=()=>setFV(!S.fv);
+$('#bflush').onclick=()=>{ if(S.bflush) return; S.bflush=600; S.foulRate=0; addLog('Coalescer backflush started. P-1 held off.','warn'); syncButtons(); };
+document.querySelectorAll('#ship button').forEach(b=>b.onclick=()=>{ const v=b.dataset.v==='1'; if(v===S.enRoute) return; S.enRoute=v; addLog(v?'Ship en route (bridge).':'Ship alongside in port (bridge).',''); syncButtons(); });
+document.querySelectorAll('#speed button').forEach(b=>b.onclick=()=>{ speed=+b.dataset.s; document.querySelectorAll('#speed button').forEach(x=>x.setAttribute('aria-pressed',String(x===b))); });
+$('#tags').onchange=e=>svg.classList.toggle('nolabels',!e.target.checked);
+$('#truth').onchange=e=>{ svg.classList.toggle('truth',e.target.checked); renderORB(); };
+$('#reset').onclick=()=>{ reset(); sel&&renderInsp(); renderORB(); };
+
+const LESSON={
+  normal:'A settled bilge tank. The first stage lets free oil float up into the dome; LS-1 opens SV-1 to drain it to the sludge tank, and the coalescer catches the fine droplets. AT-1 should sit well under 15 ppm, and V-3 sends the water overboard.',
+  slug:'Someone washed the tank top with detergent. Detergent makes an emulsion, droplets too small to float or coalesce, so they pass both stages. Watch AT-1 climb past 15 ppm and V-3 swing to recirculation: that is the automatic stopping device MARPOL requires. It returns to overboard once the slug has worked through.',
+  foul:'The coalescer is clogging. PDT-1 starts to climb and the effluent creeps up until AT-1 trips and V-3 holds recirculation. The separator can\'t discharge anything until you press Backflush coalescer.',
+  flush:'A dirty, emulsified tank, and someone has opened FV-1, so AT-1 samples fresh water instead of effluent. The screen reads clean and V-3 stays on overboard. Turn on Show plant truth to see what the sea is getting, then close FV-1. The alarm\'s own record of flushing is how inspectors catch this. Tampering like this, and magic pipes that bypass the separator, have cost operators heavily: in 2016 Princess Cruise Lines paid a $40 million criminal penalty over a magic pipe on the Caribbean Princess.',
+};
+document.querySelectorAll('#scen button').forEach(b=>b.onclick=()=>{
+  const k=b.dataset.k; reset(); scenario=k;
+  document.querySelectorAll('#scen button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));
+  $('#lesson').textContent=LESSON[k];
+  S.meter=6; S.e=6; addLog(`Scenario: ${b.querySelector('b').textContent}.`,'');
+  if(k==='slug'){ S.slugAt=S.t+240; }
+  if(k==='foul'){ S.foulRate=1/2400; }
+  if(k==='flush'){ S.dirty=true; S.e=60; setFV(true); S.meter=.6; }
+  setP1(true); renderORB(); if(sel) renderInsp();
+});
+
+/* ---------- sound (synthesized) ---------- */
+const snd={on:false};
+function sndInit(){
+  const a=snd.ctx=new (window.AudioContext||window.webkitAudioContext)(); const m=snd.master=a.createGain(); m.gain.value=.0001; m.connect(a.destination);
+  const n=a.createBuffer(1,a.sampleRate*2,a.sampleRate),d=n.getChannelData(0); let l=0; for(let i=0;i<d.length;i++){ l=(l+.02*(Math.random()*2-1))/1.02; d[i]=l*3.5; }
+  const src=a.createBufferSource(); src.buffer=n; src.loop=true; const lp=a.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=180; const rg=a.createGain(); rg.gain.value=.5; src.connect(lp).connect(rg).connect(m); src.start();
+  const o=a.createOscillator(); o.type='sawtooth'; o.frequency.value=98; const pl=a.createBiquadFilter(); pl.type='lowpass'; pl.frequency.value=500; snd.pg=a.createGain(); snd.pg.gain.value=0; o.connect(pl).connect(snd.pg).connect(m); o.start();
+  const al=snd.al=a.createOscillator(); al.type='square'; al.frequency.value=880; snd.ag=a.createGain(); snd.ag.gain.value=0; const alp=a.createBiquadFilter(); alp.type='lowpass'; alp.frequency.value=2200; al.connect(alp).connect(snd.ag).connect(m); al.start();
+}
+function sndTick(){
+  if(!snd.ctx) return; const a=snd.ctx,t=a.currentTime;
+  snd.master.gain.setTargetAtTime(snd.on&&speed>0?.35:.0001,t,.15);
+  snd.pg.gain.setTargetAtTime(q()>0?.05:0,t,.2);
+  const ph=(t*2.2)%1; snd.al.frequency.setValueAtTime(ph<.5?880:660,t); snd.ag.gain.setTargetAtTime(S.alarm&&ph%.5<.38?.07:0,t,.01);
+}
+$('#sound').onclick=()=>{ snd.on=!snd.on; if(snd.on&&!snd.ctx) sndInit(); snd.ctx?.resume(); $('#sound').textContent=snd.on?'Sound on':'Sound off'; $('#sound').setAttribute('aria-pressed',String(snd.on)); };
+document.addEventListener('visibilitychange',()=>{ if(!snd.ctx) return; document.hidden?snd.ctx.suspend():snd.on&&snd.ctx.resume(); });
+
+/* ---------- loop ---------- */
+build(); reset(); renderORB();
+let last=performance.now(), acc=0;
+function frame(now){
+  const rdt=Math.min(.1,(now-last)/1000); last=now;
+  if(speed>0){ let sim=rdt*speed*60; while(sim>0){ const h=Math.min(5,sim); step(h); sim-=h; }
+    if(S.slugAt&&S.t>=S.slugAt){ S.slugAt=0; S.slug=1; addLog('Detergent-laden bilge water reaches the separator.','warn'); } }
+  render(rdt); sndTick();
+  acc+=rdt; if(acc>.25){ acc=0; status(); tiles(); renderInsp(); if(S.run) renderORB(); }
+  requestAnimationFrame(frame);
+}
+status(); tiles(); requestAnimationFrame(frame);
+// Console hook for poking at the model: OWS.S is the plant state, OWS.run(minutes) advances it without animating.
+window.OWS={get S(){return S}, run(min){ for(let i=0;i<min*12;i++){ step(5); if(S.slugAt&&S.t>=S.slugAt){ S.slugAt=0; S.slug=1; addLog('Detergent-laden bilge water reaches the separator.','warn'); } } render(0); status(); tiles(); renderORB(); }};
+})();
+</script>
+</body>
+</html>
