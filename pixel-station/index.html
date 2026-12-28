@@ -127,7 +127,7 @@ dialog .close{float:right;font:inherit;background:#1f2c56;color:#fff;border:0;bo
     <li><b>Lit.</b> Station lighting: cyan strips, magenta grow lights, a blue reactor, a red airlock beacon and Juniper's hologram, plus glow, tilt-shift blur and a vignette.</li>
   </ol>
   <h3>Credits</h3>
-  <p>Three.js r169 (MIT), loaded from jsDelivr. The station, robots, story, textures, sound effects and music are original and made in code, with no image or audio files. The music is a slow generated ambience: drifting chords and soft bells, never quite the same twice.</p>
+  <p>Three.js r169 (MIT), loaded from jsDelivr. The station, robots, story, textures and sound effects are original and made in code. The music is <a href="https://opengameart.org/content/cosmic-navigation">Cosmic Navigation</a> by Synth-thetic (CC0), from OpenGameArt; if it can't load, the page plays a slow generated ambience instead.</p>
 </dialog>
 <script type="module">
 import * as THREE from 'three';
@@ -546,8 +546,12 @@ const snd={ctx:null,on:localStorage.getItem('arclight-sound')==='on',
   // ventilation and a low hull hum
   const src=c.createBufferSource();src.buffer=b;src.loop=true;const lp=c.createBiquadFilter();lp.type='lowpass';lp.frequency.value=420;const vg=c.createGain();vg.gain.value=.035;src.connect(lp).connect(vg).connect(this.out);src.start();
   for(const[f,gn]of[[55,.03],[110.4,.015]]){const o=c.createOscillator(),g=c.createGain();o.frequency.value=f;g.gain.value=gn;o.connect(g).connect(this.out);o.start()}
-  this.music()},
- // the music: slow drifting chords and soft bells, generated live (original; no audio files)
+  this.track()},
+ // the music: "Cosmic Navigation" by Synth-thetic (CC0), its own loop file; if it can't load, fall back to music generated in code
+ track(){const c=this.ctx,LEN=153.6;fetch('music/cosmic-navigation-loop.mp3').then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(b=>c.decodeAudioData(b)).then(buf=>{if(!this.ctx)return;
+   const s=c.createBufferSource(),g=c.createGain();s.buffer=buf;s.loop=true;s.loopStart=0;s.loopEnd=Math.min(LEN,buf.duration);g.gain.setValueAtTime(0,c.currentTime);g.gain.linearRampToValueAtTime(.42,c.currentTime+4);s.connect(g).connect(this.out);s.start()})
+  .catch(()=>this.music())},
+ // fallback music: slow drifting chords and soft bells, generated live
  music(){const c=this.ctx,mg=c.createGain();mg.gain.value=0;mg.gain.linearRampToValueAtTime(.55,c.currentTime+5);mg.connect(this.out);
   const lp=c.createBiquadFilter();lp.type='lowpass';lp.frequency.value=950;lp.connect(mg);
   const dl=c.createDelay(1),fb=c.createGain(),wet=c.createGain();dl.delayTime.value=.42;fb.gain.value=.38;wet.gain.value=.5;dl.connect(fb).connect(dl);dl.connect(wet).connect(mg);
