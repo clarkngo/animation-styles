@@ -137,7 +137,7 @@ main{max-width:1320px;margin:0 auto;padding:16px max(2.5vw,10px) 40px;display:gr
   <details class="about"><summary>About</summary><div class="pop">
     <p><b>Process mimic.</b> A flat engine-room cutaway in the style of the <a href="https://clarkngo.github.io/maritime-labs/">Maritime Labs</a> simulators (<a href="https://clarkngo.github.io/maritime-labs/cooling.html#simulator">engine cooling</a>, <a href="https://clarkngo.github.io/maritime-labs/fish.html">fish processing line</a>): steel gradients, ribbed bulkheads, pipes coloured by what is in them, white flow dashes, LCD readouts and ISA tags. Click any device to inspect it.</p>
     <p><b>The system.</b> Under MARPOL Annex I, a ship may pump machinery-space bilge water overboard only while en route, through approved oil filtering equipment, with an oil content under 15 ppm. A 15 ppm bilge alarm watches the effluent and an automatic stopping device (V-3 here) stops the discharge when it reads high.</p>
-    <p><b>Simplified.</b> The flows and oil contents are believable, not calibrated, and the oil dome fills faster than a real one so you can see the level switch work. Everything is drawn live in SVG; the engine-room hum and alarm horn are synthesized with Web Audio.</p>
+    <p><b>Simplified.</b> The flows and oil contents are believable, not calibrated, and the oil dome fills faster than a real one so you can see the level switch work. Everything is drawn live in SVG; the engine-room hum and alarm horn (Effects) are synthesized with Web Audio. The ♪ Music button plays <a href="https://opengameart.org/content/machines">Machines</a> by Tsorthan Grove (CC0).</p>
   </div></details>
 </header>
 
@@ -147,7 +147,7 @@ main{max-width:1320px;margin:0 auto;padding:16px max(2.5vw,10px) 40px;display:gr
     <div class="seg" id="speed"><button data-s="0">Pause</button><button data-s="1" aria-pressed="true">1×</button><button data-s="2">2×</button><button data-s="4">4×</button></div>
     <label class="chk"><input type="checkbox" id="tags" checked> Show tag labels</label>
     <label class="chk"><input type="checkbox" id="truth"> Show plant truth</label>
-    <button class="btn" id="sound" aria-pressed="false">Sound off</button>
+    <button class="btn" id="sound" aria-pressed="false">Effects off</button>
     <button class="btn" id="reset">Reset plant</button>
     <div class="clock"><span class="lbl">Ship time</span><b id="clock">08:00</b></div>
   </section>
@@ -627,7 +627,7 @@ function sndTick(){
   snd.pg.gain.setTargetAtTime(q()>0?.05:0,t,.2);
   const ph=(t*2.2)%1; snd.al.frequency.setValueAtTime(ph<.5?880:660,t); snd.ag.gain.setTargetAtTime(S.alarm&&ph%.5<.38?.07:0,t,.01);
 }
-$('#sound').onclick=()=>{ snd.on=!snd.on; if(snd.on&&!snd.ctx) sndInit(); snd.ctx?.resume(); $('#sound').textContent=snd.on?'Sound on':'Sound off'; $('#sound').setAttribute('aria-pressed',String(snd.on)); };
+$('#sound').onclick=()=>{ snd.on=!snd.on; if(snd.on&&!snd.ctx) sndInit(); snd.ctx?.resume(); $('#sound').textContent=snd.on?'Effects on':'Effects off'; $('#sound').setAttribute('aria-pressed',String(snd.on)); };
 document.addEventListener('visibilitychange',()=>{ if(!snd.ctx) return; document.hidden?snd.ctx.suspend():snd.on&&snd.ctx.resume(); });
 
 /* ---------- loop ---------- */
@@ -646,5 +646,7 @@ status(); tiles(); requestAnimationFrame(frame);
 window.OWS={get S(){return S}, run(min){ for(let i=0;i<min*12;i++){ step(5); if(S.slugAt&&S.t>=S.slugAt){ S.slugAt=0; S.slug=1; addLog('Detergent-laden bilge water reaches the separator.','warn'); } } render(0); status(); tiles(); renderORB(); }};
 })();
 </script>
+<script src="../lib/bgm.js"></script>
+<script>BGM.toggle({src:'music/machines.mp3',len:76.779524,loopStart:0.0,gain:0.35,credit:"Machines by Tsorthan Grove (CC0)"});</script>
 </body>
 </html>

@@ -67,10 +67,11 @@ The recorded music is CC0 from [OpenGameArt](https://opengameart.org), with each
 | Low-poly Leavenworth | [musicbox4_happy_polka](https://opengameart.org/content/4-music-box-tracks) | Aureolus_Omicron |
 | Pass · Set · Attack | [Awake! (Megawall-10)](https://opengameart.org/content/awake-megawall-10) | cynicmusic |
 | Cauldron Control · Mirror, mirror | [musicbox1_spooky_waltz](https://opengameart.org/content/4-music-box-tracks) | Aureolus_Omicron |
+| OWS-1 oily water separator | [Machines](https://opengameart.org/content/machines) | Tsorthan Grove |
 
 They were converted to MP3 so older Safari can play them. Where a track ends in silence or a fade, the silence is trimmed and the end is crossfaded into the start so it loops smoothly. Each `SOURCE.md` lists exactly what was changed, and the music is otherwise unchanged.
 
-Pages with no sound of their own get a "♪ Music" button beside their "← Styles" link, from [`lib/bgm.js`](lib/bgm.js) (just ♪ on a phone). Music is off until you turn it on, and that choice is shared across the prototypes. If a track can't load, Wick, Tidelight Vigil, both Lithoi openings and Mo and Harney fall back to music synthesized in code. All sound effects are synthesized live with the Web Audio API.
+Pages without a music player of their own get a "♪ Music" button beside their "← Styles" link, from [`lib/bgm.js`](lib/bgm.js) (just ♪ on a phone). Music is off until you turn it on, and that choice is shared across the prototypes. If a track can't load, Wick, Tidelight Vigil, both Lithoi openings and Mo and Harney fall back to music synthesized in code. All sound effects are synthesized live with the Web Audio API.
 
 ## Art rights
 
