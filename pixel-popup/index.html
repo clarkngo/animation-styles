@@ -466,7 +466,7 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;time+=dt;
  if(cur&&cur.update&&theta>0)cur.update(time);
  // wick
  const show=cur&&theta>=1&&W.show>0;W.show=show?Math.min(1,W.show+dt*3):0;wickG.visible=W.show>0;
- if(W.show>0){if(Math.hypot(W.tx-W.x,W.tz-W.z)<=.04&&W.path&&W.path.length){const n=W.path.shift();W.tx=n[0];W.tz=n[1]}const dx=W.tx-W.x,dz=W.tz-W.z,d=Math.hypot(dx,dz);W.moving=d>.04;
+ if(W.show>0){if(Math.hypot(W.tx-W.x,W.tz-W.z)<=.04&&W.path&&W.path.length){if(canStand(W.tx,W.tz)){W.x=W.tx;W.z=W.tz}const n=W.path.shift();W.tx=n[0];W.tz=n[1]}const dx=W.tx-W.x,dz=W.tz-W.z,d=Math.hypot(dx,dz);W.moving=d>.04;
   if(W.moving){const s=Math.min(d,2.3*dt),mx=dx/d*s,mz=dz/d*s;let moved=0;if(canStand(W.x+mx,W.z)){W.x+=mx;moved+=Math.abs(mx)}if(canStand(W.x,W.z+mz)){W.z+=mz;moved+=Math.abs(mz)}
    if(moved<s*.2){W.stuck+=dt;if(W.stuck>.25){W.tx=W.x;W.tz=W.z;W.path=[]}}W.walk+=moved*1.5;W.side=Math.abs(dx)>Math.abs(dz)*.5;if(Math.abs(dx)>.02)W.face=dx>0?-1:1}
   const col=W.moving?[1,0,3,2][Math.floor(W.walk*2.2)%4]:0,row=W.side&&W.moving?1:0;wickT.offset.set(col/4,1-(row+1)/2);wickET.offset.copy(wickT.offset);
