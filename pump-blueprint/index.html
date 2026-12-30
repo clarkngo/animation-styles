@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Seawater Pump P-101A · 3D machine and blueprint</title>
+<meta name="description" content="A centrifugal seawater pump built part by part in the browser: spin it, explode it, cut it open to watch the water flow, or flip it into a blueprint with numbered callouts. The duty pump from the Maritime Labs engine cooling lab.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--fg:#1f2428;--mut:#5c656d;--acc:#e0822f;--card:#ffffffee}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;font:14px/1.45 'IBM Plex Sans',system-ui,sans-serif;color:var(--fg);background:radial-gradient(ellipse at 50% 40%,#f4f6f8,#d9dee3 85%)}
+body.bp{--fg:#e9f2ff;--mut:#a9c4e6;--card:#173f73ee;background-color:#1d4b86;background-image:linear-gradient(#ffffff14 1px,transparent 1px),linear-gradient(90deg,#ffffff14 1px,transparent 1px),linear-gradient(#ffffff08 1px,transparent 1px),linear-gradient(90deg,#ffffff08 1px,transparent 1px);background-size:100px 100px,100px 100px,20px 20px,20px 20px}
+canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.bar{position:fixed;top:0;left:0;right:0;display:flex;gap:8px;align-items:center;padding:calc(10px + env(safe-area-inset-top)) 12px 8px;z-index:4;pointer-events:none}
+.bar>*{pointer-events:auto}
+.btn{font:600 13px 'IBM Plex Sans',sans-serif;color:var(--fg);background:var(--card);border:1px solid #0002;border-radius:8px;padding:8px 12px;min-height:40px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:6px;box-shadow:0 1px 3px #0002}
+body.bp .btn{border-color:#ffffff40}
+.btn[aria-pressed=true]{background:var(--acc);color:#fff;border-color:var(--acc)}
+.btn:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.ttl{font:600 15px 'IBM Plex Sans';margin:0 6px}
+.ttl small{display:block;font:400 12px 'IBM Plex Mono',monospace;color:var(--mut)}
+.sp{margin-left:auto}
+.dock{position:fixed;left:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:4;display:flex;gap:8px;align-items:center;flex-wrap:wrap;max-width:calc(100vw - 24px)}
+.dock label{display:inline-flex;align-items:center;gap:8px;background:var(--card);border:1px solid #0002;border-radius:8px;padding:6px 12px;min-height:40px;font:600 13px 'IBM Plex Sans'}
+body.bp .dock label{border-color:#ffffff40}
+.dock input{width:140px;accent-color:var(--acc)}
+.info{position:fixed;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:4;width:min(340px,calc(100vw - 24px));background:var(--card);border:1px solid #0002;border-radius:10px;padding:12px 14px;box-shadow:0 4px 18px #0002}
+body.bp .info{border-color:#ffffff40}
+.info .cnt{font:600 12px 'IBM Plex Mono',monospace;color:var(--mut);display:flex;justify-content:space-between}
+.info h2{margin:4px 0 2px;font:600 16px 'IBM Plex Sans'}
+.info p{margin:0;color:var(--fg);opacity:.85}
+.info a{color:inherit}
+.tag{position:fixed;z-index:3;transform:translate(-50%,-50%);pointer-events:none;font:600 12px 'IBM Plex Mono',monospace;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:#fff;color:#1d4b86;border:1.5px solid #fff;transition:opacity .2s}
+body:not(.bp) .tag{display:none}
+.tag.on{background:var(--acc);color:#fff;border-color:#fff}
+.tblock{position:fixed;right:12px;top:calc(64px + env(safe-area-inset-top));z-index:3;font:400 11px/1.5 'IBM Plex Mono',monospace;color:#e9f2ff;border:1.5px solid #e9f2ffaa;display:none;min-width:250px}
+body.bp .tblock{display:block}
+.tblock div{border-top:1px solid #e9f2ff55;padding:3px 8px;display:flex;justify-content:space-between;gap:16px}
+.tblock div:first-child{border-top:0;font-weight:600;font-size:12px}
+.selname{position:fixed;z-index:3;pointer-events:none;transform:translate(-50%,-140%);font:600 12px 'IBM Plex Mono',monospace;background:var(--acc);color:#fff;padding:3px 8px;border-radius:6px;white-space:nowrap;display:none}
+@media (max-width:720px){.ttl small{display:none}.dock{bottom:auto;top:calc(60px + env(safe-area-inset-top))}.dock input{width:110px}.tblock{display:none!important}.info{left:12px;right:12px;width:auto}.bar .hide-s{display:none}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"}}</script>
+</head>
+<body>
+<canvas id="c" aria-label="A 3D seawater pump you can rotate, explode and cut open"></canvas>
+<nav class="bar">
+  <a class="btn" href="../" aria-label="Back to all styles">← Styles</a>
+  <div class="ttl">Seawater Pump P-101A<small>centrifugal · end suction · 3D machine</small></div>
+  <span class="sp"></span>
+  <button class="btn" id="bp" type="button" aria-pressed="false">Blueprint</button>
+</nav>
+<div class="dock">
+  <label>Explode <input id="ex" type="range" min="0" max="1" step="0.01" value="0" aria-label="Explode the pump"></label>
+  <button class="btn" id="cut" type="button" aria-pressed="false">Cut open</button>
+  <button class="btn" id="spin" type="button" aria-pressed="true">Run</button>
+</div>
+<div class="info" id="info"><div class="cnt"><span id="cnt">— parts</span><span id="rpm">1,750 rpm</span></div><h2 id="pn">Tap any part</h2><p id="pd">Drag to turn the pump, pinch or scroll to zoom. Cut it open to watch seawater go in through the eye of the impeller and out the top at pressure.</p></div>
+<div class="tblock" id="tb"><div><span>SEAWATER PUMP P-101A</span><span>SHEET 1/1</span></div><div><span>TYPE</span><span>CENTRIFUGAL, END SUCTION</span></div><div><span>DUTY</span><span>SW → CENTRAL COOLER</span></div><div><span>PARTS</span><span id="tbn">—</span></div><div><span>SCALE</span><span>NTS</span></div></div>
+<div class="selname" id="sel"></div>
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+
+const cv=document.getElementById('c');
+const R=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true});
+R.setPixelRatio(Math.min(devicePixelRatio,2));R.toneMapping=THREE.ACESFilmicToneMapping;R.localClippingEnabled=true;R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;
+const S=new THREE.Scene();
+S.environment=new THREE.PMREMGenerator(R).fromScene(new RoomEnvironment(),.04).texture;
+const cam=new THREE.PerspectiveCamera(32,1,.1,100);
+const ctl=new OrbitControls(cam,cv);ctl.enableDamping=true;ctl.target.set(.3,-.1,0);ctl.minDistance=4;ctl.maxDistance=40;
+const sun=new THREE.DirectionalLight(0xffffff,1.6);sun.position.set(-4,9,6);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-7,right:7,top:6,bottom:-6});sun.shadow.bias=-.0004;S.add(sun);
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(40,40),new THREE.ShadowMaterial({opacity:.18}));ground.rotation.x=-Math.PI/2;ground.position.y=-1.56;ground.receiveShadow=true;S.add(ground);
+
+/* ---------- materials ---------- */
+const cutPlane=new THREE.Plane(new THREE.Vector3(0,0,-1),0);
+const ALL=[];
+const M=(c,m,r,cut)=>{const x=new THREE.MeshStandardMaterial({color:c,metalness:m,roughness:r});x.userData.cut=!!cut;ALL.push(x);return x};
+const mat={casing:M(0x2f7a6b,.25,.5,1),cover:M(0x2f7a6b,.25,.5,1),bronze:M(0xc08f42,.85,.3),steel:M(0xc8cdd2,.9,.22),frame:M(0x2f7a6b,.25,.5,1),motor:M(0x2c5c8a,.3,.45,1),stator:M(0x3a3f45,.6,.5),copper:M(0xc76b32,.9,.35),base:M(0x3b3f45,.4,.6),bolt:M(0xa9afb5,.85,.3),dark:M(0x24292e,.2,.7),orange:M(0xe0822f,.3,.5),glass:M(0x9fd3ef,.1,.1)};
+const hiCache=new Map();const hiOf=m=>{if(!hiCache.has(m)){const h=m.clone();h.emissive=new THREE.Color(0xe0822f);h.emissiveIntensity=.55;h.userData.cut=m.userData.cut;ALL.push(h);hiCache.set(m,h)}return hiCache.get(m)};
+const bpFill=[0,1].map(c=>{const x=new THREE.MeshBasicMaterial({color:0x22558f,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1});x.userData.cut=!!c;x.side=THREE.DoubleSide;ALL.push(x);return x});
+const bpSel=[0,1].map(c=>{const x=new THREE.MeshBasicMaterial({color:0x3a7cc6,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1});x.userData.cut=!!c;x.side=THREE.DoubleSide;ALL.push(x);return x});
+const bpLine=[0,1].map(c=>{const x=new THREE.LineBasicMaterial({color:0xe9f2ff,transparent:true,opacity:.9});x.userData.cut=!!c;ALL.push(x);return x});
+const bpHull=[0,1].map(c=>{const x=new THREE.MeshBasicMaterial({color:0xe9f2ff,side:THREE.BackSide});x.onBeforeCompile=s=>{s.vertexShader=s.vertexShader.replace('#include <begin_vertex>','vec3 transformed = position + normal * 0.011;')};x.userData.cut=!!c;ALL.push(x);return x});
+
+/* ---------- geometry helpers: the shaft runs along x ---------- */
+const toX=g=>g.rotateZ(-Math.PI/2);
+const cyl=(r,len,x,m,seg=48,r2=r)=>{const o=new THREE.Mesh(toX(new THREE.CylinderGeometry(r2,r,len,seg)),m);o.position.x=x;return o};
+const ring=(ro,ri,x0,x1,m,seg=64)=>new THREE.Mesh(toX(new THREE.LatheGeometry([new THREE.Vector2(ri,x0),new THREE.Vector2(ro,x0),new THREE.Vector2(ro,x1),new THREE.Vector2(ri,x1),new THREE.Vector2(ri,x0)],seg)),m);
+const box=(w,h,d,x,y,z,m)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);return o};
+function bolt(axis,len=.16){const g=new THREE.Group(),h=new THREE.Mesh(new THREE.CylinderGeometry(.055,.055,.05,6),mat.bolt),s=new THREE.Mesh(new THREE.CylinderGeometry(.025,.025,len,10),mat.bolt);h.position.y=len/2;g.add(h,s);if(axis==='x')g.rotation.z=Math.PI/2;if(axis==='-x')g.rotation.z=-Math.PI/2;return g}
+function boltRing(n,Rr,c,axis,a0=0){const out=[];for(let i=0;i<n;i++){const a=a0+i/n*Math.PI*2,b=bolt(axis);if(axis==='y')b.position.set(c.x+Math.cos(a)*Rr,c.y,c.z+Math.sin(a)*Rr);else b.position.set(c.x,c.y+Math.cos(a)*Rr,c.z+Math.sin(a)*Rr);out.push(b)}return out}
+
+/* ---------- the parts ---------- */
+const root=new THREE.Group();S.add(root);const PARTS=[];
+function part(no,name,role,ex,objs){const g=new THREE.Group();objs.flat().forEach(o=>g.add(o));g.userData={no,name,role,ex:new THREE.Vector3(...ex)};root.add(g);PARTS.push(g);return g}
+
+// 1 volute casing: a spiral that widens toward a tangential outlet
+const vs=new THREE.Shape();vs.moveTo(1.42,1.12);vs.lineTo(1.42,0);
+for(let i=64;i>=0;i--){const a=i/64*Math.PI*2,r=1.1+.32*a/(Math.PI*2);vs.lineTo(r*Math.cos(a),r*Math.sin(a))}
+vs.lineTo(1.1,1.12);vs.closePath();
+const vg=new THREE.ExtrudeGeometry(vs,{depth:.62,bevelEnabled:true,bevelSize:.05,bevelThickness:.05,bevelSegments:3,curveSegments:48});vg.rotateY(Math.PI/2);vg.translate(-2.31,0,0);
+const volute=new THREE.Mesh(vg,mat.casing);
+const dis=[new THREE.Mesh(new THREE.CylinderGeometry(.2,.24,.75,40),mat.casing),new THREE.Mesh(new THREE.CylinderGeometry(.38,.38,.08,48),mat.casing)];
+dis[0].position.set(-2,1.45,-1.26);dis[1].position.set(-2,1.86,-1.26);
+part(1,'Volute casing','A spiral that widens toward the outlet. It catches the water flung off the impeller, slows it down and turns that speed into pressure.',[0,0,0],[volute,...dis,box(.5,.24,1.3,-2,-1.33,0,mat.casing)]);
+part(2,'Discharge flange bolts','Six bolts join the outlet to the pipe that runs to the central cooler.',[0,1.1,0],boltRing(6,.3,new THREE.Vector3(-2,1.93,-1.26),'y'));
+
+// 3 suction cover and inlet
+const cover=[cyl(1.12,.1,-2.42,mat.cover,64),cyl(.32,.45,-2.7,mat.cover,40,.46),cyl(.3,.42,-3.12,mat.cover,40),cyl(.52,.08,-3.36,mat.cover,48),ring(.36,.3,-3.4,-2.47,mat.dark,40)];
+part(3,'Suction cover and inlet','Seawater from the sea chest and strainer comes in here, along the shaft line, straight into the eye of the impeller.',[-2.3,0,0],cover);
+part(4,'Cover bolts','Ten studs hold the suction cover against the casing over a gasket.',[-3.1,0,0],boltRing(10,.98,new THREE.Vector3(-2.52,0,0),'-x',.3));
+part(5,'Inlet flange bolts','Eight bolts join the inlet to the suction pipe.',[-2.9,0,0],boltRing(8,.43,new THREE.Vector3(-3.44,0,0),'-x',.2));
+
+// 6 impeller: two shrouds, seven backward-curved vanes, a hub and its nut
+const imp=[cyl(.95,.05,-1.82,mat.bronze,64),ring(.95,.33,-2.26,-2.21,mat.bronze),cyl(.2,.5,-2.03,mat.bronze,32),cyl(.04,.12,-2.33,mat.steel,6,.13)];
+for(let k=0;k<7;k++){const sh=new THREE.Shape(),N=14,pts=[];for(let i=0;i<=N;i++){const r=.3+.63*i/N,a=k/7*Math.PI*2-1.15*i/N;pts.push([r,a])}
+ pts.forEach(([r,a],i)=>i?sh.lineTo(r*Math.cos(a),r*Math.sin(a)):sh.moveTo(r*Math.cos(a),r*Math.sin(a)));for(let i=N;i>=0;i--){const[r,a]=pts[i],b=a+.05/r*1.4;sh.lineTo(r*Math.cos(b),r*Math.sin(b))}
+ const g=new THREE.ExtrudeGeometry(sh,{depth:.37,bevelEnabled:false});g.rotateY(Math.PI/2);g.translate(-2.21,0,0);imp.push(new THREE.Mesh(g,mat.bronze))}
+const impeller=part(6,'Impeller','Bronze, so seawater can\'t eat it. Its curved vanes spin with the shaft and fling the water outward, giving it speed.',[-1.35,0,0],imp);
+
+// 7–10 mechanical seal
+part(7,'Seal seat','The stationary face of the mechanical seal, held in the casing.',[-1.05,0,0],[ring(.26,.12,-1.64,-1.6,mat.dark)]);
+part(8,'Seal face','Spins with the shaft and runs against the seat on a film of water thinner than a hair.',[-.8,0,0],[ring(.22,.11,-1.6,-1.55,mat.steel)]);
+const hel=new THREE.CatmullRomCurve3(Array.from({length:80},(_,i)=>new THREE.Vector3(-1.54+i/79*.18,Math.cos(i/79*Math.PI*12)*.16,Math.sin(i/79*Math.PI*12)*.16)));
+part(9,'Seal spring','Presses the spinning face against the seat so water can\'t escape along the shaft.',[-.55,0,0],[new THREE.Mesh(new THREE.TubeGeometry(hel,240,.018,8),mat.orange)]);
+part(10,'Seal gland','Closes the seal chamber and bolts to the bearing frame.',[-.3,0,0],[ring(.42,.12,-1.36,-1.3,mat.casing)]);
+
+// 11 shaft and 12–13 bearings, 14 bearing frame, 15 oil glass
+part(11,'Pump shaft','Carries the motor\'s torque through the bearings to the impeller.',[0,1.75,0],[cyl(.1,3.45,-.55,mat.steel,32)]);
+function bearing(x){const o=[ring(.37,.3,x-.07,x+.07,mat.steel),ring(.19,.1,x-.07,x+.07,mat.steel)];for(let i=0;i<10;i++){const a=i/10*Math.PI*2,b=new THREE.Mesh(new THREE.SphereGeometry(.055,16,12),mat.steel);b.position.set(x,Math.cos(a)*.25,Math.sin(a)*.25);o.push(b)}return o}
+part(12,'Drive-end bearing','A ball bearing that keeps the shaft centred and takes the push of the water on the impeller.',[0,1.75,0],bearing(-1.05));
+part(13,'Non-drive-end bearing','The second ball bearing at the coupling end.',[0,1.75,0],bearing(.6));
+part(14,'Bearing frame','Holds the two bearings in line and sits in a bath of oil.',[0,0,0],[ring(.46,.38,-1.3,.85,mat.frame),ring(.6,.38,-1.3,-1.22,mat.frame),box(1.5,1.0,.62,-.25,-.95,0,mat.frame)]);
+part(15,'Oil sight glass','Lets the watchkeeper check the bearing oil level on rounds.',[0,.7,0],[(()=>{const o=new THREE.Mesh(new THREE.CylinderGeometry(.09,.09,.14,24),mat.glass);o.position.set(.2,.5,0);return o})(),(()=>{const o=new THREE.Mesh(new THREE.CylinderGeometry(.11,.11,.04,24),mat.bolt);o.position.set(.2,.58,0);return o})()]);
+
+// 16–18 coupling
+function hub(x){const o=[cyl(.3,.18,x,mat.steel,40)];for(let i=0;i<4;i++){const a=i/4*Math.PI*2+(x>1.2?Math.PI/4:0);const j=box(.12,.14,.14,x+(x>1.2?-.14:.14),Math.cos(a)*.2,Math.sin(a)*.2,mat.steel);j.rotation.x=-a;o.push(j)}return o}
+part(16,'Pump coupling hub','Keyed to the pump shaft.',[-.25,1.75,0],hub(1.0));
+part(17,'Coupling spider','A rubber star between the two hubs. It soaks up shock and small misalignment between pump and motor.',[0,1.15,0],[ring(.3,.12,1.12,1.28,mat.dark,8)]);
+part(18,'Motor coupling hub','Keyed to the motor shaft.',[.3,1.75,0],hub(1.4));
+
+// 19–24 motor
+const fins=[];for(let i=0;i<24;i++){const a=i/24*Math.PI*2;const f=box(1.82,.03,.14,2.65,Math.cos(a)*.86,Math.sin(a)*.86,mat.motor);f.rotation.x=a+Math.PI/2;if(Math.abs(Math.sin(a))>.97&&Math.cos(a)<0)continue;fins.push(f)}
+part(19,'Motor frame','Cast frame with cooling fins. Inside, the stator\'s copper windings make a field that turns the rotor.',[0,0,0],[ring(.82,.74,1.72,3.58,mat.motor),...fins,box(.28,.55,1.3,2.05,-1.18,0,mat.motor),box(.28,.55,1.3,3.25,-1.18,0,mat.motor),new THREE.Mesh(new THREE.TorusGeometry(.09,.025,10,24),mat.bolt).translateX(2.95).translateY(.98)]);
+part(20,'Stator and windings','Laminated iron and copper. Three-phase current here makes a rotating magnetic field.',[0,0,0],[ring(.74,.56,1.8,3.5,mat.stator),new THREE.Mesh(toX(new THREE.TorusGeometry(.62,.08,12,40)).rotateZ(0).rotateY(Math.PI/2),mat.copper).translateX(1.78),new THREE.Mesh(toX(new THREE.TorusGeometry(.62,.08,12,40)).rotateY(Math.PI/2),mat.copper).translateX(3.52)]);
+const fan=[];for(let i=0;i<8;i++){const b=box(.03,.28,.12,3.98,0,0,mat.dark);b.geometry.translate(0,.2,0);b.rotation.x=i/8*Math.PI*2;fan.push(b)}fan.push(cyl(.1,.12,3.98,mat.dark,24));
+const rotor=part(21,'Rotor and motor shaft','Turned by the rotating field at about 1,750 rpm; it drives the pump through the coupling.',[0,1.75,0],[cyl(.54,1.6,2.65,mat.stator,40),cyl(.1,2.6,2.75,mat.steel,32),...fan]);
+part(22,'Drive-end shield','The motor\'s front end bell. It carries the motor\'s own bearing.',[0,0,0],[cyl(.74,.12,1.66,mat.motor,48)]);
+part(23,'Rear shield','The back end bell.',[.6,0,0],[cyl(.74,.12,3.64,mat.motor,48)]);
+part(24,'Fan cover','Guards the cooling fan, which blows air along the fins.',[1.1,0,0],[ring(.8,.74,3.72,4.2,mat.dark),cyl(.8,.03,4.2,mat.dark,48),ring(.55,.5,4.2,4.23,mat.bolt),ring(.3,.26,4.2,4.23,mat.bolt)]);
+part(25,'Terminal box','Where the three-phase supply cable comes in.',[0,0,.9],[box(.5,.3,.45,2.45,.95,0,mat.motor),box(.12,.12,.2,2.45,.95,.3,mat.dark)]);
+
+// 26 base, 27 bolts
+part(26,'Base plate','A welded steel bed that holds pump and motor in line, bolted down to the ship\'s structure.',[0,-1.0,0],[box(8,.1,2.4,.4,-1.5,0,mat.base)]);
+const hold=[];[[-2,.5],[-2,-.5],[-.8,.24],[.3,.24],[-.8,-.24],[.3,-.24],[2.05,.5],[2.05,-.5],[3.25,.5],[3.25,-.5]].forEach(([x,z])=>{const b=bolt('y',.2);b.position.set(x,-1.32,z);if(Math.abs(x-2.05)<.1||Math.abs(x-3.25)<.1)b.position.y=-.86;if(x<-1.5)b.position.y=-1.18;if(x>-1&&x<1)b.position.y=-.4;hold.push(b)});
+part(27,'Hold-down bolts','Ten bolts hold the pump feet, bearing frame and motor feet to the base.',[0,.8,0],hold);
+const anc=[];[-3.4,.4,4.2].forEach(x=>[1,-1].forEach(s=>{const b=bolt('y',.18);b.position.set(x,-1.4,s*1.05);anc.push(b)}));
+part(28,'Foundation bolts','Six bolts hold the base to the ship.',[0,-.55,0],anc);
+
+/* ---------- blueprint twins: every mesh gets edges, a silhouette and a fill ---------- */
+const MESHES=[];
+root.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;o.userData.orig=o.material;o.userData.cut=!!o.material.userData.cut;MESHES.push(o)}});
+MESHES.forEach(o=>{const c=o.userData.cut?1:0;const e=new THREE.LineSegments(new THREE.EdgesGeometry(o.geometry,28),bpLine[c]);const h=new THREE.Mesh(o.geometry,bpHull[c]);e.raycast=h.raycast=()=>{};e.visible=h.visible=false;o.add(e,h);o.userData.bp=[e,h]});
+const partOf=o=>{while(o&&!PARTS.includes(o))o=o.parent;return o};
+PARTS.forEach(p=>{const b=new THREE.Box3().setFromObject(p);p.userData.anchor=b.getCenter(new THREE.Vector3());p.userData.base=p.position.clone()});
+document.getElementById('cnt').textContent=MESHES.length+' parts';document.getElementById('tbn').textContent=MESHES.length+' / '+PARTS.length+' ITEMS';
+
+/* ---------- seawater, as particles that follow the real path ---------- */
+const NP=260,pg=new THREE.BufferGeometry(),pp=new Float32Array(NP*3);pg.setAttribute('position',new THREE.BufferAttribute(pp,3));
+const water=new THREE.Points(pg,new THREE.PointsMaterial({color:0x2f9be0,size:.07,transparent:true,opacity:.9,depthWrite:false}));S.add(water);
+const seeds=Array.from({length:NP},(_,i)=>({t:i/NP,a0:Math.random()*Math.PI*2,rho:Math.random()*.22,phi:Math.random()*Math.PI*2,jx:(Math.random()-.5)*.3,sp:.85+Math.random()*.3}));
+function flow(dt){for(let i=0;i<NP;i++){const s=seeds[i];s.t=(s.t+dt*.16*s.sp)%1;let x,y,z;const t=s.t;
+ if(t<.3){const u=t/.3;x=-3.35+u*1.15;y=Math.cos(s.phi)*s.rho;z=Math.sin(s.phi)*s.rho}
+ else if(t<.8){const u=(t-.3)/.5,a=s.a0+u*(Math.PI*4-s.a0),r=.3+u*.95+Math.sin(u*Math.PI)*.08;x=-2.03+s.jx*.6*(1-u);const sx=r*Math.cos(a),sy=r*Math.sin(a);y=sy;z=-sx}
+ else{const u=(t-.8)/.2;x=-2.03+s.jx*.4;y=u*1.85;z=-1.25+Math.sin(s.phi)*.1}
+ pp.set([x,y,z],i*3)}pg.attributes.position.needsUpdate=true}
+
+/* ---------- state ---------- */
+let bp=false,cut=false,run=true,ex=0,sel=null;
+const info={n:document.getElementById('pn'),d:document.getElementById('pd')},selEl=document.getElementById('sel');
+const tags=PARTS.filter(p=>[1,3,6,9,11,12,14,17,19,21,24,26].includes(p.userData.no)).map(p=>{const el=document.createElement('div');el.className='tag';el.textContent=p.userData.no;document.body.append(el);return{p,el}});
+function applyMats(){MESHES.forEach(o=>{const c=o.userData.cut?1:0,isSel=sel&&partOf(o)===sel;o.material=bp?(isSel?bpSel[c]:bpFill[c]):(isSel?hiOf(o.userData.orig):o.userData.orig);o.userData.bp.forEach(t=>t.visible=bp);o.castShadow=!bp});
+ ALL.forEach(m=>{const want=cut&&m.userData.cut?[cutPlane]:null;if(m.clippingPlanes!==want){m.clippingPlanes=want;if(m.isMeshStandardMaterial)m.side=want?THREE.DoubleSide:THREE.FrontSide;m.needsUpdate=true}});
+ ground.visible=!bp;water.material.color.set(bp?0x9fe0ff:0x2f9be0)}
+function select(p){sel=p;applyMats();tags.forEach(t=>t.el.classList.toggle('on',t.p===p));
+ if(p){info.n.textContent=`${p.userData.no} · ${p.userData.name}`;info.d.textContent=p.userData.role;selEl.textContent=p.userData.name}
+ else{info.n.textContent='Tap any part';info.d.innerHTML='Drag to turn the pump, pinch or scroll to zoom. Cut it open to watch seawater go in through the eye of the impeller and out the top at pressure. This is the duty pump from the <a href="https://clarkngo.github.io/maritime-labs/cooling.html">Maritime Labs cooling lab ↗</a>.'}}
+select(null);
+const tog=(id,fn)=>{const b=document.getElementById(id);b.onclick=()=>{const v=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',v);fn(v)}};
+tog('bp',v=>{bp=v;document.body.classList.toggle('bp',v);applyMats()});
+tog('cut',v=>{cut=v;applyMats()});
+tog('spin',v=>{run=v;document.getElementById('rpm').textContent=v?'1,750 rpm':'stopped'});
+document.getElementById('ex').oninput=e=>{ex=+e.target.value};
+addEventListener('keydown',e=>{if(e.key==='b'||e.key==='B')document.getElementById('bp').click();if(e.key==='Escape')select(null)});
+// tap to pick (ignore drags)
+const ray=new THREE.Raycaster(),m2=new THREE.Vector2();let down=null;
+cv.addEventListener('pointerdown',e=>{down=[e.clientX,e.clientY]});
+cv.addEventListener('pointerup',e=>{if(!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>6)return;m2.set(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1);ray.setFromCamera(m2,cam);
+ const hits=ray.intersectObjects(MESHES,false).filter(h=>!cut||!h.object.userData.cut||h.point.z<=0.001);const p=hits.length?partOf(hits[0].object):null;select(p===sel?null:p)});
+
+let baseD=11,shown=0;function resize(){const w=innerWidth,h=innerHeight;R.setSize(w,h,false);cam.aspect=w/h;baseD=w/h<.6?25:w/h<.8?19:w/h<1.2?13.5:11.2;const d=baseD*(1+.45*shown);cam.position.copy(new THREE.Vector3(-.42,.36,1).normalize().multiplyScalar(d).add(ctl.target));cam.updateProjectionMatrix()}
+addEventListener('resize',resize);resize();
+
+const clock=new THREE.Clock(),v3=new THREE.Vector3();
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function frame(){const dt=Math.min(clock.getDelta(),.05);
+ const prev=shown;shown+=(ex-shown)*Math.min(1,dt*8);if(Math.abs(shown-prev)>1e-4){const off=cam.position.clone().sub(ctl.target),k=(1+.45*shown)/(1+.45*prev);cam.position.copy(ctl.target).addScaledVector(off,k)}
+ PARTS.forEach(p=>p.position.copy(p.userData.base).addScaledVector(p.userData.ex,shown));
+ if(run&&!RM){impeller.rotation.x+=dt*9;rotor.rotation.x+=dt*9;PARTS.forEach(p=>{if([8,9,11,12,13,16,17,18].includes(p.userData.no))p.rotation.x+=dt*9})}
+ water.visible=run&&shown<.03;if(water.visible)flow(dt);
+ ctl.update();R.render(S,cam);
+ const W=innerWidth,H=innerHeight;
+ tags.forEach(({p,el})=>{v3.copy(p.userData.anchor).add(p.position).sub(p.userData.base).project(cam);el.style.left=(v3.x*.5+.5)*W+'px';el.style.top=(-v3.y*.5+.5)*H+'px'});
+ if(sel){v3.copy(sel.userData.anchor).add(sel.position).sub(sel.userData.base).project(cam);selEl.style.display='block';selEl.style.left=(v3.x*.5+.5)*W+'px';selEl.style.top=(-v3.y*.5+.5)*H+'px'}else selEl.style.display='none';
+ requestAnimationFrame(frame)}
+frame();
+window.PB={PARTS,MESHES,select,set ex(v){ex=v;document.getElementById('ex').value=v},get ex(){return ex},cam,ctl};
+</script>
+</body>
+</html>

@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Why a Jump Starts with Calcium · science schematic</title>
+<meta name="description" content="A live, sourced schematic of muscle contraction inside a volleyball hitter's quad: a nerve fires, calcium floods out, myosin heads grab actin and pull, the sarcomere shortens. Fire once, keep firing, or take the ATP away.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0c0f13;--fg:#d9dee5;--mut:#7d8794;--line:#2a313a;--ca:#c8f169;--atp:#ffa94d;--my:#7fb2ff;--ac:#ff8fb1}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font:13px/1.5 'JetBrains Mono',ui-monospace,monospace;overflow:hidden}
+.bar{position:fixed;top:0;left:0;right:0;height:calc(54px + env(safe-area-inset-top));display:flex;gap:10px;align-items:center;padding:env(safe-area-inset-top) 14px 0;border-bottom:1px solid var(--line);z-index:3;background:var(--bg)}
+.bar h1{margin:0;font-size:14px;font-weight:600;letter-spacing:.02em}
+.bar h1 small{color:var(--mut);font-weight:400;margin-left:8px}
+.btn{font:600 12px 'JetBrains Mono',monospace;color:var(--fg);background:#151a21;border:1px solid #3a434e;border-radius:6px;padding:8px 12px;min-height:38px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:6px}
+.btn:hover{border-color:var(--fg)}
+.btn[aria-pressed=true]{border-color:var(--ca);color:var(--ca)}
+.btn.warn[aria-pressed=false]{border-color:var(--atp);color:var(--atp)}
+.btn:focus-visible{outline:2px solid var(--ca);outline-offset:2px}
+.main{position:fixed;left:0;right:340px;top:calc(54px + env(safe-area-inset-top));bottom:0;overflow-x:auto;overflow-y:hidden}
+canvas{width:100%;height:100%;display:block}
+.side{position:fixed;right:0;width:340px;top:calc(54px + env(safe-area-inset-top));bottom:0;border-left:1px solid var(--line);padding:14px 16px calc(16px + env(safe-area-inset-bottom));overflow-y:auto}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.k{display:grid;grid-template-columns:1fr auto;gap:2px 10px;margin-bottom:14px;padding:10px;border:1px solid var(--line);border-radius:6px}
+.k span:nth-child(odd){color:var(--mut)}.k b{font-weight:600;text-align:right}
+.meter{grid-column:1/-1;height:6px;background:#1b2129;border-radius:3px;overflow:hidden}.meter i{display:block;height:100%;width:0;background:var(--ca)}
+ol{list-style:none;margin:0 0 14px;padding:0;counter-reset:s}
+ol li{counter-increment:s;padding:8px 10px 8px 34px;position:relative;border-left:2px solid var(--line);color:var(--mut);transition:color .3s,border-color .3s}
+ol li::before{content:counter(s);position:absolute;left:10px;top:8px;font-weight:600}
+ol li b{display:block;color:inherit}
+ol li.on{color:var(--fg);border-color:var(--ca)}
+ol li.on b{color:var(--ca)}
+sup{color:var(--ca);font-size:10px}
+.src{border-top:1px solid var(--line);padding-top:10px;color:var(--mut);font-size:11px}
+.src p{margin:0 0 6px}.src a{color:var(--fg)}
+@media (max-width:820px){.main{right:0;bottom:42%}canvas{min-width:860px}.side{width:auto;left:0;top:58%;border-left:0;border-top:1px solid var(--line)}.bar h1 small{display:none}}
+</style>
+</head>
+<body>
+<nav class="bar"><a class="btn" href="../" aria-label="Back to all styles">← Styles</a><h1>Why a jump starts with calcium<small>inside a hitter's quad · slowed ~30×</small></h1></nav>
+<div class="main"><canvas id="c" role="img" aria-label="Schematic of a muscle sarcomere contracting: nerve signal, calcium release, myosin heads pulling actin"></canvas></div>
+<aside class="side">
+  <div class="ctl"><button class="btn" id="fire" type="button">⚡ Fire once</button><button class="btn" id="keep" type="button" aria-pressed="false">Keep firing</button><button class="btn warn" id="atp" type="button" aria-pressed="true">ATP: on</button></div>
+  <div class="k"><span>sarcomere length</span><b id="len">2.40 µm</b><span>myosin heads attached</span><b id="att">0%</b><span>free Ca²⁺</span><b id="caN">0%</b><div class="meter"><i id="caM"></i></div><span>ATP spent</span><b id="atpN">0</b></div>
+  <ol id="steps">
+   <li><b>Nerve signal</b>The motor neuron fires. Acetylcholine crosses the gap and sets off an electrical wave along the fiber.<sup>1</sup></li>
+   <li><b>Calcium out</b>The wave runs down the T-tubules, and the sarcoplasmic reticulum lets its stored Ca²⁺ go.<sup>1</sup></li>
+   <li><b>Sites open</b>Ca²⁺ binds troponin, which drags tropomyosin off the myosin-binding sites on actin.<sup>1</sup></li>
+   <li><b>Cross-bridge cycle</b>Myosin heads grab actin and pull (the power stroke). A fresh ATP lets each head go; splitting it re-cocks the head.<sup>4</sup> Thin filaments slide past thick ones, so the sarcomere shortens.<sup>2,3</sup></li>
+   <li><b>Calcium back</b>Pumps pull Ca²⁺ back into the store, spending ATP too. The sites close and the fiber relaxes.<sup>1</sup></li>
+  </ol>
+  <div class="src"><p>Take the ATP away while it's contracting: heads that are bound can't let go, the way muscles lock in rigor mortis.<sup>1,4</sup></p>
+   <p>1 · OpenStax, <a href="https://openstax.org/books/anatomy-and-physiology-2e/pages/10-introduction">Anatomy and Physiology 2e</a>, ch. 10 Muscle Tissue.</p>
+   <p>2 · A. F. Huxley &amp; R. Niedergerke, Nature 173, 971–973 (1954).</p>
+   <p>3 · H. E. Huxley &amp; J. Hanson, Nature 173, 973–976 (1954).</p>
+   <p>4 · R. W. Lymn &amp; E. W. Taylor, Biochemistry 10, 4617–4624 (1971).</p>
+   <p>Schematic, not to scale. Filament counts and timings are simplified.</p></div>
+</aside>
+<script>
+'use strict';
+const cv=document.getElementById('c'),g=cv.getContext('2d');
+const W=1200,H=600,CX=600,S=360; // S: logical units per micrometre
+let k=1,ox=0,oy=0,dpr=1;
+function resize(){dpr=Math.min(devicePixelRatio||1,2);const r=cv.getBoundingClientRect();cv.width=r.width*dpr;cv.height=r.height*dpr;k=Math.min(r.width/W,r.height/H)*dpr;ox=(cv.width-W*k)/2;oy=(cv.height-H*k)/2}
+addEventListener('resize',resize);resize();{const m=document.querySelector('.main');m.scrollLeft=(m.scrollWidth-m.clientWidth)/2}
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const C={fg:css('--fg'),mut:css('--mut'),line:css('--line'),ca:css('--ca'),atp:css('--atp'),my:css('--my'),ac:css('--ac')};
+/* ---------- state ---------- */
+let L=2.4,t=0,ap=-1,caHold=0,keep=false,atpOn=true,atpSpent=0,open=0,lastFire=-9;
+const ZY0=252,ZY1=448;
+const THICK=[300,350,400],THIN=[275,325,375,425];
+const heads=[];THICK.forEach((y,ri)=>[-1,1].forEach(side=>{for(let d=52;d<=290;d+=34)[-1,1].forEach(up=>heads.push({x:CX+side*d,y,side,up,c:.6,st:'cocked',tm:Math.random()*.4,ph:Math.random()}))}));
+const ca=Array.from({length:110},(_,i)=>{const top=i%2===0;return{top,x:90+Math.random()*1020,y:top?222+Math.random()*16:462+Math.random()*16,vx:0,vy:0,free:false,hx:0,hy:0}});
+ca.forEach(p=>{p.hx=p.x;p.hy=p.y});
+function fire(){if(ap<0||ap>1.2){ap=0;lastFire=t}}
+/* ---------- simulation ---------- */
+function step(dt){t+=dt;
+ if(keep&&t-lastFire>.9)fire();
+ if(ap>=0){ap+=dt;if(ap>=1.0&&ap-dt<1.0){ca.forEach(p=>{if(!p.free){p.free=true;p.vx=(Math.random()-.5)*60;p.vy=(p.top?1:-1)*(80+Math.random()*90)}});caHold=1.7}if(ap>2.5)ap=-1}
+ if(caHold>0)caHold-=dt;
+ let free=0;ca.forEach(p=>{if(p.free){if(caHold>0){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx+=(Math.random()-.5)*400*dt;p.vy+=(Math.random()-.5)*400*dt;p.vx*=.96;p.vy*=.96;if(p.y<ZY0+6){p.y=ZY0+6;p.vy=Math.abs(p.vy)}if(p.y>ZY1-6){p.y=ZY1-6;p.vy=-Math.abs(p.vy)}p.x=Math.max(80,Math.min(1120,p.x));free++}
+   else if(atpOn){const dx=p.hx-p.x,dy=p.hy-p.y,d=Math.hypot(dx,dy);if(d<4){p.free=false;p.x=p.hx;p.y=p.hy;atpSpent+=.5}else{const v=Math.min(d,260*dt*(.6+Math.random()));p.x+=dx/d*v;p.y+=dy/d*v;free++}}else free++}});
+ const caF=free/ca.length;open+=(caF-open)*Math.min(1,dt*6);
+ const xL=CX-L/2*S,xR=CX+L/2*S,thinEnd=1.0*S;
+ let att=0,stroking=0;
+ heads.forEach(h=>{h.tm-=dt;const tipX=h.x+h.side*0+(h.side*-1)*0;const over=h.side<0?h.x-14<xL+thinEnd:h.x+14>xR-thinEnd;
+  switch(h.st){
+   case'cocked':if(h.tm<=0&&over&&open>.25&&Math.random()<dt*7*open){h.st='bound';h.tm=.12}break;
+   case'bound':att++;if(h.tm<=0){h.st='stroke';h.tm=.28}break;
+   case'stroke':att++;stroking++;h.c=-.25+.85*Math.max(0,h.tm/.28);if(h.tm<=0){h.c=-.25;h.st='rigor';h.tm=.05}break;
+   case'rigor':att++;if(h.tm<=0&&atpOn){h.st='release';h.tm=.1;atpSpent+=1}break;
+   case'release':if(h.tm<=0){h.st='recock';h.tm=.3}break;
+   case'recock':h.c=.6-.85*Math.max(0,h.tm/.3);if(h.tm<=0){h.c=.6;h.st='cocked';h.tm=.05+Math.random()*.2}break}});
+ const frac=att/heads.length;
+ if(stroking)L-=stroking/heads.length*dt*.75;
+ else if(att/heads.length<.02)L+=(2.4-L)*Math.min(1,dt*1.6);
+ L=Math.max(2.0,Math.min(2.4,L));
+ return{att:frac,caF}}
+/* ---------- drawing ---------- */
+const X=v=>ox+v*k,Y=v=>oy+v*k;
+function line(x1,y1,x2,y2,c,w=1,dash){g.strokeStyle=c;g.lineWidth=w*k;g.setLineDash(dash?dash.map(d=>d*k):[]);g.beginPath();g.moveTo(X(x1),Y(y1));g.lineTo(X(x2),Y(y2));g.stroke()}
+function text(s,x,y,c=C.mut,size=13,align='left'){g.fillStyle=c;g.font=`${size*k}px JetBrains Mono, monospace`;g.textAlign=align;g.fillText(s,X(x),Y(y))}
+function rrect(x,y,w,h,r,c,fill){g.beginPath();g.roundRect(X(x),Y(y),w*k,h*k,r*k);if(fill){g.fillStyle=fill;g.fill()}g.strokeStyle=c;g.lineWidth=k;g.setLineDash([]);g.stroke()}
+function label(s,x,y,tx,ty,sup){line(x,y+4,tx,ty,'#4a5562',1);text(s,x,y,C.fg,12);if(sup){const w=g.measureText(s).width/k;text(sup,x+w+3,y-6,C.ca,10)}}
+function draw(st){g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,cv.width,cv.height);
+ // grid
+ g.strokeStyle='#ffffff08';g.lineWidth=1;for(let x=0;x<=W;x+=40){g.beginPath();g.moveTo(X(x),Y(0));g.lineTo(X(x),Y(H));g.stroke()}for(let y=0;y<=H;y+=40){g.beginPath();g.moveTo(X(0),Y(y));g.lineTo(X(W),Y(y));g.stroke()}
+ text('FIG. 1  ONE SARCOMERE, QUADRICEPS FIBER',40,40,C.mut,12);text(`t = ${(t).toFixed(1)} s (×1/30)`,1160,40,C.mut,12,'right');
+ // neuron
+ g.strokeStyle='#5c6672';g.lineWidth=3*k;g.setLineDash([]);g.beginPath();g.moveTo(X(40),Y(80));g.bezierCurveTo(X(140),Y(80),X(180),Y(150),X(250),Y(168));g.stroke();
+ g.beginPath();g.ellipse(X(262),Y(176),18*k,9*k,.25,0,7);g.strokeStyle='#8a96a3';g.lineWidth=1.5*k;g.stroke();
+ label('motor neuron',60,66,90,80,'1');
+ // sarcolemma, T-tubules, SR
+ line(40,196,1160,196,'#4c5865',2);text('sarcolemma',1160,190,C.mut,11,'right');
+ const tt=[CX-L/2*S+.5*S*0+150,CX+L/2*S-150];[CX-300,CX+300].forEach(x=>line(x,196,x,480,'#4c5865',1.5,[3,4]));text('T-tubule',CX+306,500,C.mut,11);
+ rrect(80,214,1040,30,14,'#3b4652','#ffffff05');rrect(80,456,1040,30,14,'#3b4652','#ffffff05');text('sarcoplasmic reticulum (Ca²⁺ store)',90,508,C.mut,11);
+ // action potential
+ if(ap>=0){const glow=(x,y)=>{const r=g.createRadialGradient(X(x),Y(y),0,X(x),Y(y),18*k);r.addColorStop(0,'#ffffffdd');r.addColorStop(1,'#ffffff00');g.fillStyle=r;g.beginPath();g.arc(X(x),Y(y),18*k,0,7);g.fill()};
+  if(ap<.45){const u=ap/.45,x=40+u*210,y=80+Math.pow(u,1.4)*92;glow(x,y)}
+  if(ap>.4&&ap<.55){for(let i=0;i<10;i++){const u=(ap-.4)/.15;g.fillStyle=C.atp;g.beginPath();g.arc(X(262+(i-5)*3),Y(186+u*8),2*k,0,7);g.fill()}text('ACh',290,182,C.atp,11)}
+  if(ap>=.55&&ap<.85){const u=(ap-.55)/.3;glow(262-u*260,196);glow(262+u*640,196)}
+  if(ap>=.8&&ap<1.05){const u=(ap-.8)/.25;glow(CX-300,196+u*260);glow(CX+300,196+u*260)}}
+ // sarcomere
+ const xL=CX-L/2*S,xR=CX+L/2*S;
+ [xL,xR].forEach(x=>{g.strokeStyle=C.fg;g.lineWidth=2*k;g.beginPath();for(let y=ZY0;y<=ZY1;y+=12)g[y===ZY0?'moveTo':'lineTo'](X(x+((y/12)%2?5:-5)),Y(y));g.stroke()});
+ line(CX,ZY0+6,CX,ZY1-6,'#4c5865',1,[4,4]);
+ // thin filaments (actin), tropomyosin, binding sites
+ THIN.forEach(y=>{[[xL,1],[xR,-1]].forEach(([z,dir])=>{const x1=z,x2=z+dir*1.0*S;line(x1,y,x2,y,C.ac,3);
+   g.strokeStyle=open>.3?'#7a5c6b':'#c9a3b5';g.lineWidth=1.3*k;g.setLineDash([]);g.beginPath();for(let s=0;s<=1;s+=.01){const x=x1+(x2-x1)*s;const yy=y+Math.sin(s*40)*2.2+(1-open)*0-open*4.5;s?g.lineTo(X(x),Y(yy)):g.moveTo(X(x),Y(yy))}g.stroke();
+   for(let s=.04;s<1;s+=.075){const x=x1+(x2-x1)*s;g.fillStyle=open>.3?C.ca:'#3b4652';g.globalAlpha=.35+open*.65;g.beginPath();g.arc(X(x),Y(y+(dir>0?0:0)),2.4*k,0,7);g.fill();g.globalAlpha=1}})});
+ // thick filaments (myosin) and heads
+ THICK.forEach(y=>line(CX-1.6/2*S,y,CX+1.6/2*S,y,C.my,6));
+ heads.forEach(h=>{const len=23,c=Math.max(-.95,Math.min(.95,h.c)),tx=h.x-h.side*c*len,ty=h.y+h.up*Math.sqrt(1-c*c)*len;const on=['bound','stroke','rigor'].includes(h.st);
+  g.strokeStyle=on?'#cfe2ff':C.my;g.lineWidth=1.6*k;g.setLineDash([]);g.beginPath();g.moveTo(X(h.x),Y(h.y));g.lineTo(X(tx),Y(ty));g.stroke();
+  g.fillStyle=on?(h.st==='rigor'&&!atpOn?C.atp:'#e8f1ff'):'#4f79b8';g.beginPath();g.ellipse(X(tx),Y(ty),4.2*k,3*k,0,0,7);g.fill()});
+ // calcium
+ ca.forEach(p=>{g.fillStyle=C.ca;g.globalAlpha=p.free?.95:.45;g.beginPath();g.arc(X(p.x),Y(p.y),2.6*k,0,7);g.fill()});g.globalAlpha=1;
+ // callouts
+ label('Z-disc',xL-80,ZY0-30,xL,ZY0,'');label('actin + tropomyosin',xL+30,560,xL+150,412,'1');label('myosin heads',CX+150,560,CX+200,394,'4');label('Ca²⁺',1020,560,1040,470,'1');
+ label('M-line',CX+10,ZY0-30,CX,ZY0,'');
+ // length scale bar
+ const yb=528;line(xL,yb,xR,yb,C.fg,1);line(xL,yb-5,xL,yb+5,C.fg,1);line(xR,yb-5,xR,yb+5,C.fg,1);text(`${L.toFixed(2)} µm`,CX,yb+16,C.fg,12,'center');
+ if(!atpOn)text('NO ATP: bound heads can\'t let go (rigor)',CX,150,C.atp,14,'center')}
+/* ---------- UI ---------- */
+const $=id=>document.getElementById(id),steps=[...document.querySelectorAll('#steps li')];
+$('fire').onclick=fire;
+$('keep').onclick=e=>{keep=!keep;e.currentTarget.setAttribute('aria-pressed',keep);if(keep)fire()};
+$('atp').onclick=e=>{atpOn=!atpOn;e.currentTarget.setAttribute('aria-pressed',atpOn);e.currentTarget.textContent='ATP: '+(atpOn?'on':'off')};
+addEventListener('keydown',e=>{if(e.key===' '||e.key==='f'){e.preventDefault();fire()}});
+let last=performance.now(),cur=-1;
+function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;const st=step(dt);draw(st);
+ $('len').textContent=L.toFixed(2)+' µm';$('att').textContent=Math.round(st.att*100)+'%';$('caN').textContent=Math.round(st.caF*100)+'%';$('caM').style.width=st.caF*100+'%';$('atpN').textContent=Math.floor(atpSpent);
+ const s=ap>=0&&ap<.85?0:ap>=.85&&ap<1.25?1:st.att>.04?3:open>.25&&caHold>0?2:(st.caF>.02&&caHold<=0)?4:-1;if(s!==cur){cur=s;steps.forEach((li,i)=>li.classList.toggle('on',i===s))}
+ requestAnimationFrame(frame)}
+requestAnimationFrame(frame);setTimeout(fire,900);
+window.CJ={fire,get L(){return L},get atp(){return atpSpent},set keep(v){keep=v},set atpOn(v){atpOn=v}};
+</script>
+</body>
+</html>

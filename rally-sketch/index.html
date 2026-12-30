@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>One Rally, Five Ways · hand-drawn diagrams</title>
+<meta name="description" content="One made-up volleyball rally drawn five ways as sketchy hand-drawn diagrams: where it happened, when, in what order, who touched it, and how fast. Play the rally and every view follows the ball. Export any view as SVG.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Architects+Daughter&family=Caveat:wght@600;700&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#2b2b2b;--paper:#fffdf7}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--paper);color:var(--ink);font:17px/1.35 'Architects Daughter',cursive;overflow:hidden}
+body{background-image:radial-gradient(#00000014 1px,transparent 1.2px);background-size:22px 22px}
+.bar{position:fixed;top:0;left:0;right:0;display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:calc(10px + env(safe-area-inset-top)) 12px 6px;z-index:3}
+.chip{font:17px/1 'Architects Daughter',cursive;color:var(--ink);background:#fff;border:2px solid var(--ink);border-radius:255px 15px 225px 15px/15px 225px 15px 255px;padding:8px 14px;min-height:40px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;box-shadow:2px 3px 0 #2b2b2b22}
+.chip[aria-pressed=true]{background:#ffd36e}
+.chip:focus-visible{outline:2px dashed var(--ink);outline-offset:3px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap}
+.sp{margin-left:auto}
+.wrap{position:fixed;left:0;right:0;top:calc(64px + env(safe-area-inset-top));bottom:calc(78px + env(safe-area-inset-bottom));overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch}
+svg{display:block;height:100%;width:100%;min-width:720px}
+.foot{position:fixed;left:0;right:0;bottom:calc(8px + env(safe-area-inset-bottom));display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap;padding:0 12px}
+.cap{font:700 21px/1.2 Caveat,cursive;text-align:center;max-width:640px;margin-right:8px}
+@media (max-width:760px){.bar{padding-bottom:4px}.wrap{top:calc(108px + env(safe-area-inset-top));bottom:calc(112px + env(safe-area-inset-bottom))}.cap{width:100%;margin:0}.chip{font-size:15px;padding:6px 10px}}
+</style>
+</head>
+<body>
+<nav class="bar">
+  <a class="chip" href="../" aria-label="Back to all styles">← Styles</a>
+  <div class="tabs" role="group" aria-label="Diagram type" id="tabs"></div>
+</nav>
+<div class="wrap" id="wrap"><svg id="v" viewBox="0 0 1000 620" role="img" aria-label="A hand-drawn diagram of one volleyball rally"></svg></div>
+<div class="foot"><div class="cap" id="cap"></div><button class="chip" id="play" type="button">▶ Play the rally</button><button class="chip" id="redo" type="button">Redraw</button><button class="chip" id="dl" type="button">Download SVG</button></div>
+<script>
+'use strict';
+const NS='http://www.w3.org/2000/svg',svg=document.getElementById('v');
+const A='#f08f7c',B='#5fbfb1',BALL='#ffd36e',INK='#2b2b2b';
+/* the rally: made up, but timed like a real one */
+const R=[
+ {t:'A',who:'Mika',what:'Serve',s:0.0,kmh:68,note:'jump float'},
+ {t:'B',who:'Teo',what:'Pass',s:1.15,kmh:34},
+ {t:'B',who:'Kai',what:'Set',s:2.25,kmh:22},
+ {t:'B',who:'Noa',what:'Attack',s:3.05,kmh:96},
+ {t:'A',who:'Jun',what:'Block touch',s:3.25,kmh:58,note:'only a graze'},
+ {t:'A',who:'Rae',what:'Dig',s:3.9,kmh:41},
+ {t:'A',who:'Sol',what:'Set',s:4.85,kmh:21},
+ {t:'A',who:'Ivy',what:'Attack',s:5.6,kmh:104,note:'the kill'}];
+const LAND=6.0;
+let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647,J=a=>(rnd()-.5)*2*a,f=n=>n.toFixed(1);
+/* ---------- rough primitives ---------- */
+function lineD(x1,y1,x2,y2,r=1.6){let d='';for(let k=0;k<2;k++){const L=Math.hypot(x2-x1,y2-y1),b=Math.min(r*1.6,L*.03+.5);const mx=(x1+x2)/2+J(b),my=(y1+y2)/2+J(b);d+=`M${f(x1+J(r))} ${f(y1+J(r))}Q${f(mx)} ${f(my)} ${f(x2+J(r))} ${f(y2+J(r))}`}return d}
+const polyD=(p,closed=true,r)=>p.map((q,i)=>i<p.length-1||closed?lineD(q[0],q[1],p[(i+1)%p.length][0],p[(i+1)%p.length][1],r):'').join('');
+const rectD=(x,y,w,h,r)=>polyD([[x,y],[x+w,y],[x+w,y+h],[x,y+h]],true,r);
+function ellD(cx,cy,rx,ry){let d='';for(let k=0;k<2;k++){const a0=rnd()*6.28,n=30,o=.25+rnd()*.35;for(let i=0;i<=n;i++){const a=a0+i/n*(6.283+o),s=1+J(.035);d+=(i?'L':'M')+f(cx+Math.cos(a)*rx*s)+' '+f(cy+Math.sin(a)*ry*s)}}return d}
+function arrowD(x1,y1,x2,y2,bend=.18,h=13){const dx=x2-x1,dy=y2-y1,cx=(x1+x2)/2-dy*bend,cy=(y1+y2)/2+dx*bend;const a=Math.atan2(y2-cy,x2-cx);
+ return `M${f(x1+J(1))} ${f(y1+J(1))}Q${f(cx+J(3))} ${f(cy+J(3))} ${f(x2)} ${f(y2)}`+lineD(x2,y2,x2-h*Math.cos(a-.45),y2-h*Math.sin(a-.45),.8)+lineD(x2,y2,x2-h*Math.cos(a+.45),y2-h*Math.sin(a+.45),.8)}
+const midQ=(x1,y1,x2,y2,bend=.18)=>{const dx=x2-x1,dy=y2-y1,cx=(x1+x2)/2-dy*bend,cy=(y1+y2)/2+dx*bend;return[.25*x1+.5*cx+.25*x2,.25*y1+.5*cy+.25*y2]};
+/* ---------- drawing into the svg, queued so it draws itself ---------- */
+let layer,Q=[],clipN=0;
+function el(tag,at,parent=layer){const e=document.createElementNS(NS,tag);for(const k in at)e.setAttribute(k,at[k]);parent.append(e);return e}
+function P(d,{c=INK,w=2,op=1,g}={}){const p=el('path',{d,fill:'none',stroke:c,'stroke-width':w,'stroke-linecap':'round','stroke-linejoin':'round',opacity:op,pathLength:1,'stroke-dasharray':1},g||layer);Q.push(p);return p}
+function T(s,x,y,{size=19,anchor='middle',c=INK,font='a',rot=0,weight}={}){const t=el('text',{x,y,'font-size':size,'text-anchor':anchor,fill:c,'font-family':font==='c'?'Caveat, cursive':'Architects Daughter, cursive',transform:rot?`rotate(${rot} ${x} ${y})`:''});if(weight)t.setAttribute('font-weight',weight);t.textContent=s;Q.push(t);return t}
+function hach(shape,c,gap=7,ang=-.72){const id='h'+(++clipN),cp=el('clipPath',{id});const s=document.createElementNS(NS,shape.tag);for(const k in shape.at)s.setAttribute(k,shape.at[k]);cp.append(s);
+ const bb=shape.bb,g=el('g',{'clip-path':`url(#${id})`});const cx=bb[0]+bb[2]/2,cy=bb[1]+bb[3]/2,Rr=Math.hypot(bb[2],bb[3])/2+4,ca=Math.cos(ang),sa=Math.sin(ang);let d='';
+ for(let o=-Rr;o<=Rr;o+=gap){const ox=cx-sa*o,oy=cy+ca*o;d+=`M${f(ox-ca*Rr+J(2))} ${f(oy-sa*Rr+J(2))}L${f(ox+ca*Rr+J(2))} ${f(oy+sa*Rr+J(2))}`}P(d,{c,w:1.7,op:.85,g});return g}
+const hRect=(x,y,w,h,c,gap)=>hach({tag:'rect',at:{x,y,width:w,height:h},bb:[x,y,w,h]},c,gap);
+const hEll=(cx,cy,rx,ry,c,gap)=>hach({tag:'ellipse',at:{cx,cy,rx,ry},bb:[cx-rx,cy-ry,rx*2,ry*2]},c,gap);
+function badge(n,x,y,c='#fff'){el('circle',{cx:x,cy:y,r:13,fill:c});P(ellD(x,y,13,13),{w:1.6});T(n,x,y+6,{size:16})}
+function note(s,x,y,tx,ty,anchor='start'){T(s,x,y,{font:'c',size:25,anchor,c:'#6b4fb3'});P(arrowD(x+(anchor==='start'?-6:6),y-8,tx,ty,.3,10),{c:'#6b4fb3',w:1.6})}
+
+/* ---------- five views of the same rally ---------- */
+const ANCH={};
+const V={
+ space:{name:'Space',cap:'<b>Space.</b> Where every touch happened, seen from above.',draw(){
+  T('Where the ball went',60,70,{size:30,anchor:'start'});
+  hRect(150,150,700,350,'#e9c98f',9);P(rectD(150,150,700,350,1.8),{w:2.4});
+  P(lineD(383,150,383,500),{w:1.6});P(lineD(617,150,617,500),{w:1.6});
+  P(lineD(500,128,500,522,1.2),{w:4.5});P(ellD(500,124,7,7),{w:2});P(ellD(500,526,7,7),{w:2});T('net',500,112,{font:'c',size:24});
+  const pos={Mika:[118,440],Jun:[478,378],Rae:[255,320],Sol:[410,262],Ivy:[440,468],Lee:[462,190],Teo:[770,330],Kai:[548,205],Noa:[548,430],Ari:[655,300],Zed:[820,175],Bo:[760,455]};const BEND=[-.2,.12,-.18,.12,.2,.14,-.16,-.1];
+  Object.entries(pos).forEach(([n,[x,y]])=>{const t=['Mika','Jun','Rae','Sol','Ivy','Lee'].includes(n)?A:B;hEll(x,y,20,20,t,5);P(ellD(x,y,20,20),{w:1.8});T(n,x,y+42,{size:15})});
+  const pts=R.map(r=>pos[r.who]);pts.push([728,240]);
+  for(let i=0;i<pts.length-1;i++){const[a,b]=[pts[i],pts[i+1]],L=Math.hypot(b[0]-a[0],b[1]-a[1]),ux=(b[0]-a[0])/L,uy=(b[1]-a[1])/L;
+   P(arrowD(a[0]+ux*24,a[1]+uy*24,b[0]-ux*(i===pts.length-2?6:26),b[1]-uy*(i===pts.length-2?6:26),BEND[i]),{w:2.2});const m=midQ(a[0],a[1],b[0],b[1],BEND[i]);badge(i+1,m[0],m[1])}
+  P(lineD(716,228,740,252)+lineD(740,228,716,252),{c:'#d23b3b',w:3.2});T('in!',748,262,{font:'c',size:28,anchor:'start',c:'#d23b3b'});
+  note('jump float',70,560,108,465);note('only a graze',560,565,494,402);note('the kill',890,565,738,262,'end');
+  R.forEach((r,i)=>ANCH['space'+i]=pos[r.who]);ANCH.space8=[728,240];V.space.pts=pts;
+  T('Team A',60,250,{size:22,c:A,anchor:'start'});T('Team B',940,250,{size:22,c:B,anchor:'end'})}},
+ time:{name:'Time',cap:'<b>Time.</b> Six seconds, eight touches, three trips over the net.',draw(){
+  T('When it happened',60,70,{size:30,anchor:'start'});
+  const X=s=>110+s/6.5*800,Y=340;P(arrowD(90,Y,930,Y,0,14),{w:2.4});
+  for(let s=0;s<=6;s++){P(lineD(X(s),Y-8,X(s),Y+8,.6));T(s+'s',X(s),Y+34,{size:17})}
+  [[0,.62,A],[.62,3.15,B],[3.15,5.75,A],[5.75,6,B]].forEach(([a,b,c])=>{hRect(X(a),Y+56,X(b)-X(a),26,c,6);P(rectD(X(a),Y+56,X(b)-X(a),26,1.2),{w:1.5})});
+  T('ball on B\'s side',X(1.9),Y+108,{size:15,c:'#2f7f74'});T('back on A\'s side',X(4.45),Y+108,{size:15,c:'#a2523f'});
+  [.62,3.15,5.75].forEach(s=>{P(lineD(X(s),Y+48,X(s),Y+90,.8),{w:3});T('net',X(s),Y+46,{font:'c',size:19,c:'#777'})});T('↑ each colour change = the ball going over the net',X(3.25),Y+232,{font:'c',size:23,c:'#6b4fb3'});
+  R.forEach((r,i)=>{const x=X(r.s),up=i%2===0,ly=up?Y-80:Y+165;hEll(x,Y,9,9,r.t==='A'?A:B,4);P(ellD(x,Y,9,9),{w:1.6});P(lineD(x,Y+(up?-12:12),x,ly+(up?8:-22),1),{w:1.2});
+   T(`${i+1} ${r.what}`,x,ly,{size:17});T(r.who,x,ly+(up?-22:20),{size:14,c:'#666'});ANCH['time'+i]=[x,Y]});
+  P(lineD(X(LAND)-9,Y-9,X(LAND)+9,Y+9)+lineD(X(LAND)+9,Y-9,X(LAND)-9,Y+9),{c:'#d23b3b',w:3});T('lands, 6.0s',X(LAND)+14,Y-80,{font:'c',size:24,c:'#d23b3b'});ANCH.time8=[X(LAND),Y]}},
+ order:{name:'Order',cap:'<b>Order.</b> The same touches as a swimlane: whose turn it was, step by step.',draw(){
+  T('Who had it, in order',60,70,{size:30,anchor:'start'});
+  [[A,'Team A',150],[B,'Team B',330]].forEach(([c,n,y])=>{P(rectD(70,y,880,160,1.4),{w:1.8});hRect(70,y,40,160,c,6);T(n,95,y+80,{size:19,rot:-90})});
+  const cx=i=>165+i*92,cy=r=>r.t==='A'?230:410;
+  R.forEach((r,i)=>{const x=cx(i),y=cy(r);el('rect',{x:x-40,y:y-30,width:80,height:60,fill:'#fff'});P(rectD(x-40,y-30,80,60,1.3),{w:2});T(r.what.replace(' touch',''),x,y-2,{size:r.what.length>8?14:17});T(r.who,x,y+19,{size:13,c:'#666'});ANCH['order'+i]=[x,y];
+   if(i){const p=R[i-1],px=cx(i-1),py=cy(p);if(py===y)P(arrowD(px+42,py,x-43,y,.0,10),{w:1.8});else P(arrowD(px+20,py+(y>py?32:-32),x-20,y+(y>py?-33:33),.1,10),{w:1.8})}});
+  const ex=cx(8)+6;P(arrowD(cx(7)+42,230,ex-30,230,0,10),{w:1.8});hEll(ex,230,28,28,BALL,5);P(ellD(ex,230,28,28),{w:2});T('point',ex,236,{size:15});ANCH.order8=[ex,230];
+  note('crossing lanes = the ball crossing the net',560,560,515,445)}},
+ who:{name:'Who',cap:'<b>Who.</b> A passing map: each arrow is one touch handing the ball on.',draw(){
+  T('Who passed it to whom',60,70,{size:30,anchor:'start'});
+  const nodes={Mika:[150,190],Jun:[330,150],Rae:[200,400],Sol:[360,320],Ivy:[300,500],Teo:[720,180],Kai:[640,360],Noa:[840,330],floor:[820,520]};
+  P(ellD(265,345,215,215),{w:1.4,c:A});T('Team A',60,140,{size:22,c:A,anchor:'start'});P(ellD(745,300,190,200),{w:1.4,c:B});T('Team B',940,120,{size:22,c:B,anchor:'end'});
+  const chain=R.map(r=>r.who).concat('floor');
+  for(let i=0;i<chain.length-1;i++){const a=nodes[chain[i]],b=nodes[chain[i+1]],L=Math.hypot(b[0]-a[0],b[1]-a[1]),ux=(b[0]-a[0])/L,uy=(b[1]-a[1])/L;P(arrowD(a[0]+ux*36,a[1]+uy*36,b[0]-ux*38,b[1]-uy*38,.16),{w:2});const m=midQ(a[0],a[1],b[0],b[1],.16);badge(i+1,m[0],m[1])}
+  Object.entries(nodes).forEach(([n,[x,y]])=>{const isF=n==='floor';el('ellipse',{cx:x,cy:y,rx:34,ry:34,fill:'#fff'});hEll(x,y,34,34,isF?'#e0e0e0':(['Teo','Kai','Noa'].includes(n)?B:A),6);P(ellD(x,y,34,34),{w:2});T(isF?'floor ✕':n,x,y+6,{size:isF?15:18})});
+  R.forEach((r,i)=>ANCH['who'+i]=nodes[r.who]);ANCH.who8=nodes.floor;
+  note('Jun touched it once, by accident',470,585,350,185)}},
+ compare:{name:'Compare',cap:'<b>Compare.</b> How hard each touch hit the ball (made-up speeds, real-ish sizes).',draw(){
+  T('How fast the ball left each touch',60,70,{size:30,anchor:'start'});
+  const base=500,sc=3.1,X=i=>150+i*97;P(lineD(100,base,930,base),{w:2.4});P(arrowD(110,base+6,110,130,0,12),{w:2});T('km/h',120,140,{size:16,anchor:'start'});
+  [25,50,75,100].forEach(v=>{P(lineD(102,base-v*sc,118,base-v*sc,.5),{w:1.4});T(v,92,base-v*sc+6,{size:14,anchor:'end',c:'#666'});P(lineD(125,base-v*sc,925,base-v*sc,.6),{w:.8,c:'#bbb'})});
+  R.forEach((r,i)=>{const h=r.kmh*sc,x=X(i);hRect(x-30,base-h,60,h,r.t==='A'?A:B,7);P(rectD(x-30,base-h,60,h,1.4),{w:2});T(r.kmh,x,base-h-12,{size:18});T(`${i+1} ${r.what.replace(' touch','')}`,x,base+28,{size:15});T(r.who,x,base+48,{size:13,c:'#666'});ANCH['compare'+i]=[x,base-h]});
+  ANCH.compare8=[X(7),base-R[7].kmh*sc];note('attacks are 4-5× a set',640,110,X(7)-34,base-R[7].kmh*sc+12)}}
+};
+/* ---------- view switching, draw-in, playback ---------- */
+let view='space',hl=null,ball=null;
+const tabs=document.getElementById('tabs');
+Object.entries(V).forEach(([k,v])=>{const b=document.createElement('button');b.className='chip';b.type='button';b.textContent=v.name;b.dataset.v=k;b.onclick=()=>show(k);tabs.append(b)});
+function show(k,keepSeed){view=k;if(!keepSeed)seed=7+Object.keys(V).indexOf(k)*13;tabs.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===k));
+ svg.innerHTML='';clipN=0;Q=[];layer=el('g',{},svg);V[k].draw();hl=el('g',{},svg);document.getElementById('cap').innerHTML=V[k].cap;
+ const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;const step=Math.min(45,2200/Q.length);
+ Q.forEach((e,i)=>{if(RM)return;if(e.tagName==='path')e.animate([{strokeDashoffset:1},{strokeDashoffset:0}],{duration:420,delay:i*step,fill:'backwards',easing:'ease-out'});else e.animate([{opacity:0},{opacity:1}],{duration:300,delay:i*step,fill:'backwards'})})}
+let playing=0;
+async function play(){const me=++playing,btn=document.getElementById('play');btn.textContent='■ Stop';const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+ try{for(let i=0;i<=8;i++){if(me!==playing)return;hl.innerHTML='';const a=ANCH[view+i];if(!a)continue;const s=seed;seed=99+i;
+  const ring=document.createElementNS(NS,'path');ring.setAttribute('d',ellD(a[0],a[1],34,30));Object.entries({fill:'none',stroke:'#f2b200','stroke-width':4,'stroke-linecap':'round',opacity:.9}).forEach(([k,v])=>ring.setAttribute(k,v));hl.append(ring);
+  const lab=document.createElementNS(NS,'text');Object.entries({x:a[0],y:a[1]-44,'text-anchor':'middle','font-size':24,'font-family':'Caveat, cursive','font-weight':700,fill:'#b07d00'}).forEach(([k,v])=>lab.setAttribute(k,v));lab.textContent=i<8?`${i+1}. ${R[i].who}: ${R[i].what.toLowerCase()}`:'point to Team A!';hl.append(lab);seed=s;
+  if(view==='space'&&i<8){const p=V.space.pts,b0=p[i],b1=p[i+1];const c=document.createElementNS(NS,'circle');c.setAttribute('r',9);c.setAttribute('fill',BALL);c.setAttribute('stroke',INK);c.setAttribute('stroke-width',2);hl.append(c);
+   const dur=Math.max(450,((i<7?R[i+1].s:LAND)-R[i].s)*520);c.animate([{transform:`translate(${b0[0]}px,${b0[1]}px)`},{transform:`translate(${b1[0]}px,${b1[1]}px)`}],{duration:dur,fill:'forwards',easing:'ease-in-out'});await sleep(dur+250)}
+  else await sleep(i<8?Math.max(650,((i<7?R[i+1].s:LAND)-R[i].s)*520+300):1600)}}
+ finally{if(me===playing){hl.innerHTML='';btn.textContent='▶ Play the rally';playing=0}}}
+document.getElementById('play').onclick=()=>{if(playing){playing++;hl.innerHTML='';document.getElementById('play').textContent='▶ Play the rally';playing=0}else play()};
+document.getElementById('redo').onclick=()=>{seed=Math.floor(Math.random()*1e6)+1;show(view,true)};
+document.getElementById('dl').onclick=()=>{const c=svg.cloneNode(true);c.setAttribute('xmlns',NS);c.setAttribute('width',1000);c.setAttribute('height',620);const bg=document.createElementNS(NS,'rect');bg.setAttribute('width',1000);bg.setAttribute('height',620);bg.setAttribute('fill','#fffdf7');c.prepend(bg);
+ const blob=new Blob(['<?xml version="1.0" encoding="UTF-8"?>\n'+new XMLSerializer().serializeToString(c)],{type:'image/svg+xml'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`rally-${view}.svg`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)};
+addEventListener('keydown',e=>{const ks=Object.keys(V),i=ks.indexOf(view);if(e.key==='ArrowRight')show(ks[(i+1)%ks.length]);if(e.key==='ArrowLeft')show(ks[(i+ks.length-1)%ks.length])});
+(document.fonts?document.fonts.ready:Promise.resolve()).then(()=>{show('space');const w=document.getElementById('wrap');w.scrollLeft=(w.scrollWidth-w.clientWidth)/2});
+window.RS={show,V,ANCH,get view(){return view}};
+</script>
+</body>
+</html>

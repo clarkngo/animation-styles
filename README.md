@@ -1,6 +1,6 @@
 # Animation styles
 
-Thirty-two browser prototypes, each built in a different illustration and animation style. All but nine are tied to an existing project. Every page is a single static HTML file drawn live with SVG, canvas or Three.js. There is no build step.
+Thirty-eight browser prototypes, each built in a different illustration and animation style. All but twelve are tied to an existing project. Every page is a single static HTML file drawn live with SVG, canvas or Three.js. There is no build step.
 
 **Live:** https://clarkngo.github.io/animation-styles/
 
@@ -37,6 +37,12 @@ Thirty-two browser prototypes, each built in a different illustration and animat
 | [Alarm Fatigue](kinetic-type/) | Kinetic typography | Alarm fatigue from scripted-ot Module 10, with Three Mile Island's alarm flood from Module 02: The Joint Commission's Sentinel Event Alert #50 figures (98 events, 80 deaths; 566 deaths in FDA's MAUDE), ending in a 20-second shift you play before and after alarm rationalization. Sound is synthesized in the page |
 | [Why Risk Clusters](manim-garch/) | Manim-style math explainer | garch-market-risk's GARCH(1,1) and GJR-GARCH-t fits (ω, α, γ, β, persistence, half-life) and real daily returns from Dec 2019 to Jun 2020, with each model's 1% VaR from the project's own code. Feb–Apr 2020 breaches drop from 6 to 2. SVG only, KaTeX fonts |
 | [Line Call](cel-spike/) | Cel-shaded 3D | A Three.js toon-shaded spike on volleyball-cv's 18 × 9 m court, called by a port of its `ball_in_out` rule (margin to the nearest line, verdict, confidence) plus the 21 cm footprint check the rule still lists as a TODO |
+| [Edge Town](iso-cdn/) | Isometric infographic | A content delivery network from [how-systems-work](https://clarkngo.github.io/how-systems-work/)'s CDN walkthrough as a pastel isometric town: DNS steering, edge hits and misses, an origin shield, request collapsing in a 40-user rush, and a purge |
+| [Troll Sketchbook](pencil-troll/) | Pencil sketch | The [Little Landmarks Fremont Troll](https://clarkngo.github.io/little-landmarks/fremont-troll/) story as a spiral sketchbook that draws itself in graphite: construction lines, contours, hatching, smudges, eraser highlights and margin notes |
+| [One Line](one-line/) | Single-line art | An original continuous line, never lifted, that draws a face, a cup, a cat, a sprout and a lighthouse and slides from one into the next; draw your own line and it melts into the next figure |
+| [Seawater Pump P-101A](pump-blueprint/) | 3D machine and blueprint | The duty seawater pump from the [maritime-labs](https://clarkngo.github.io/maritime-labs/cooling.html) cooling lab built from 195 Three.js parts: cut it open to watch the flow, explode it along the shaft, or flip it to a blueprint with callouts and a title block |
+| [One Rally, Five Ways](rally-sketch/) | Hand-drawn diagrams | An original, made-up volleyball rally drawn as a court map, a timeline, a swimlane, a passing map and a speed chart in a sketchy whiteboard hand, with playback across views and SVG export |
+| [Why a Jump Starts with Calcium](calcium-jump/) | Science schematic | An original dark lab-notebook schematic of muscle contraction with numbered sources: nerve signal, calcium release, cross-bridge cycling, a twitch versus a held contraction, and rigor when the ATP runs out |
 | [OWS-1 oily water separator](bilge-separator/) | Process mimic | A ship's bilge system in the flat engine-room cutaway style of the [maritime-labs](https://clarkngo.github.io/maritime-labs/) simulators: oily water through a two-stage separator, a 15 ppm bilge alarm, an automatic stopping valve and the Oil Record Book entry. Four scenarios, including a fresh-water-flushed sample line that makes the screen read clean while the sea gets oil |
 
 ## Run locally
