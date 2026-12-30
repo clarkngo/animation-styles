@@ -1,6 +1,6 @@
 # Animation styles
 
-Twenty-seven browser prototypes, each built in a different illustration and animation style. All but seven are tied to an existing project. Every page is a single static HTML file drawn live with SVG, canvas or Three.js. There is no build step.
+Twenty-eight browser prototypes, each built in a different illustration and animation style. All but eight are tied to an existing project. Every page is a single static HTML file drawn live with SVG, canvas or Three.js. There is no build step.
 
 **Live:** https://clarkngo.github.io/animation-styles/
 
@@ -32,6 +32,7 @@ Twenty-seven browser prototypes, each built in a different illustration and anim
 | [Wick & the Long Night](pixel-popup/) | Pixel pop-up book | An original pop-up book, not from a project: 90° spreads whose die-cut pixel cut-outs fold flat as the book closes and spring up with overshoot as it opens, a pull-tab sun-and-moon volvelle, a ferry sliding between wave layers, a lift-the-flap log, Wick the lamplighter walking each page with grid pathfinding, lamp light, bloom, and an original CC0 music-box loop with an original synthesized fallback, and paper sounds synthesized live |
 | [Pell's Paper Post](pixel-postbook/) | Pixel pop-up book | A second original pop-up book, not from a project, built on Wick's book: four seasons with two letters each, a rain cloud on a paper strut that pops the flowers up as it passes, a drawbridge cut-out that folds flat across the river, leaf-pile flaps printed on both sides with the lost letter under one, an observatory dome that splits open while the telescope tilts up, a paper plane that becomes a star, and a CC0 music-box polka with an original synthesized fallback |
 | [Noe's Poke Shop](pixel-poke/) | Pixel pop-up book | A third original pop-up book, not from a project, about running a Hawaiian poke shop for one working day: buy ʻahi, tako, limu and sweet onions at the dawn pier as a pull-tab brings the boat in; cube, cook and mix at three kitchen stations, then toss the big bowl; spin a two-sided CLOSED/OPEN sign and serve a queue of pop-up customers by their order bubbles, with tips for speed; share leftovers at the beach as the sun sets. A till carries across the pages and the last page shows the day's books. With a CC0 ukulele track and an original synthesized strum as fallback |
+| [Overtime](pixel-overtime/) | Pixel diorama boss fight | An original turn-based boss fight, not from a project, staged as a pixel diorama inside a 1-hour video call. Combine up to three elemental genes (Ember, Rime, Volt, Gale, Stone, Mute) to change into a dragon: one gene makes a whelp, two a drake, three an elder, mixed genes make hybrids with combined traits, three different genes make a chimera, and three Mute genes make a form you can't control. Each form drains AP every turn. When THE CHAIR falls, the meeting runs over and the fight moves to mech frames: queue Jab, Cross and Drive up to your AP, spend fuel, and Charge for combo levels that unlock finishers. Attendees react in the chat and leave once it runs over. With a CC0 boss track and a synthesized chiptune fallback |
 | [OWS-1 oily water separator](bilge-separator/) | Process mimic | A ship's bilge system in the flat engine-room cutaway style of the [maritime-labs](https://clarkngo.github.io/maritime-labs/) simulators: oily water through a two-stage separator, a 15 ppm bilge alarm, an automatic stopping valve and the Oil Record Book entry. Four scenarios, including a fresh-water-flushed sample line that makes the screen read clean while the sea gets oil |
 
 ## Run locally
@@ -53,6 +54,7 @@ The recorded music is CC0 from [OpenGameArt](https://opengameart.org), with each
 | Wick & the Long Night | [musicbox2_cute_tune](https://opengameart.org/content/4-music-box-tracks) | Aureolus_Omicron |
 | Pell's Paper Post | [musicbox4_happy_polka](https://opengameart.org/content/4-music-box-tracks) | Aureolus_Omicron |
 | Noe's Poke Shop | [Happy Ukelele Island Surfing Theme](https://opengameart.org/content/happy-ukelele-island-surfing-theme) | Tarush Singhal |
+| Overtime | [Epic Boss Battle [Seamlessly Looping]](https://opengameart.org/content/boss-battle-music) | Juhani Junkala |
 | Tidelight Vigil, battle | [Chiptune Battle Music](https://opengameart.org/content/chiptune-battle-music) | pmiller |
 | Tidelight Vigil, boss | [JRPG Epic Rock Battle Theme #1](https://opengameart.org/content/jrpg-epic-rock-battle-theme-1) | HydroGene |
 | Pixel Quest | [Boss Fight (Chiptune Adventures)](https://opengameart.org/node/74001) | Juhani Junkala |
@@ -80,7 +82,7 @@ The recorded music is CC0 from [OpenGameArt](https://opengameart.org), with each
 
 They were converted to MP3 so older Safari can play them. Where a track ends in silence or a fade, the silence is trimmed and the end is crossfaded into the start so it loops smoothly. Each `SOURCE.md` lists exactly what was changed, and the music is otherwise unchanged.
 
-Pages without a music player of their own get a "♪ Music" button beside their "← Styles" link, from [`lib/bgm.js`](lib/bgm.js) (just ♪ on a phone). Music is off until you turn it on, and that choice is shared across the prototypes. If a track can't load, Wick, Pell's Paper Post, Noe's Poke Shop, Tidelight Vigil, both Lithoi openings and Mo and Harney fall back to music synthesized in code. If a track can't load, Arclight Station plays a slow ambience generated in code. All sound effects are synthesized live with the Web Audio API.
+Pages without a music player of their own get a "♪ Music" button beside their "← Styles" link, from [`lib/bgm.js`](lib/bgm.js) (just ♪ on a phone). Music is off until you turn it on, and that choice is shared across the prototypes. If a track can't load, Wick, Pell's Paper Post, Noe's Poke Shop, Overtime, Tidelight Vigil, both Lithoi openings and Mo and Harney fall back to music synthesized in code. If a track can't load, Arclight Station plays a slow ambience generated in code. All sound effects are synthesized live with the Web Audio API.
 
 ## Art rights
 
