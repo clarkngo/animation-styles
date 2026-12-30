@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Edge Town · an isometric CDN</title>
+<meta name="description" content="How a content delivery network works, as an isometric town: houses ask a nearby edge PoP, misses go to a regional shield, and only shield misses reach the origin. Send one request, rush forty users at once, or purge every cache from the control plane. From how-systems-work's cdn.json.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;800;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#f3eef9;--ink:#2d2a3e;--mut:#6f6a85;--card:#fff;--line:#e3dcef;--routing:#fbbf24;--request:#38bdf8;--control:#a78bfa;--resp:#fb7185;--hit:#22c55e}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:var(--bg);color:var(--ink);font:15px/1.45 Nunito,system-ui,sans-serif}
+.bar{display:flex;gap:10px;align-items:center;padding:calc(10px + env(safe-area-inset-top)) 14px 6px}
+.bar a{font:800 13px/1 Nunito,sans-serif;color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:999px;padding:9px 14px;text-decoration:none;box-shadow:0 2px 0 var(--line)}
+.bar h1{margin:0;font-size:19px;font-weight:900;letter-spacing:-.01em}
+.bar span{color:var(--mut);font-size:13px}
+.wrap{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:14px;padding:4px 14px calc(14px + env(safe-area-inset-bottom));max-width:1500px;margin:0 auto}
+.stage{position:relative;background:radial-gradient(ellipse at 50% 40%,#fff 0,#f3eef9 70%);border-radius:22px;min-height:0}
+svg{display:block;width:100%;height:auto;max-height:calc(100dvh - 90px)}
+.panel{display:flex;flex-direction:column;gap:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px 16px;box-shadow:0 3px 0 var(--line)}
+.card h2{margin:0 0 6px;font-size:15px;font-weight:900}
+.card p{margin:0;color:var(--mut);font-size:13.5px}
+.btns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.btns button{font:800 13.5px/1.1 Nunito,sans-serif;border:0;border-radius:12px;padding:11px 10px;cursor:pointer;min-height:44px;color:#fff;box-shadow:0 3px 0 rgba(0,0,0,.15)}
+.btns button:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(0,0,0,.15)}
+.btns button:disabled{opacity:.45;cursor:default}
+.btns button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+#bWalk{background:#6d5bd0;grid-column:span 2}#bOne{background:#0ea5e9}#bRush{background:#f97316}#bPurge{background:#8b5cf6;grid-column:span 2}
+.steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}
+.steps li{display:flex;gap:9px;align-items:flex-start;padding:6px 8px;border-radius:10px;font-size:13px;color:var(--mut);transition:background .25s,color .25s}
+.steps li b{flex:none;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:#efeaf8;color:var(--ink);font-size:12px}
+.steps li.on{background:#efeaf8;color:var(--ink)}
+.steps li.on b{background:var(--ink);color:#fff}
+.steps li .tx{display:none;margin-top:3px;font-size:12.5px;line-height:1.4}
+.steps li.on .tx{display:block}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;text-align:center}
+.stats div{background:#f7f4fc;border-radius:10px;padding:7px 2px}
+.stats b{display:block;font-size:20px;font-weight:900}
+.stats span{font-size:11px;color:var(--mut)}
+.ratio{margin-top:8px;height:8px;border-radius:99px;background:#efeaf8;overflow:hidden}.ratio i{display:block;height:100%;width:0;background:var(--hit);transition:width .3s}
+.ratio-l{font-size:12px;color:var(--mut);margin-top:4px}
+.legend{display:flex;flex-wrap:wrap;gap:10px;font-size:12px;color:var(--mut)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.src{font-size:12px;color:var(--mut)}.src a{color:#6d5bd0}
+@media (max-width:980px){.wrap{grid-template-columns:1fr}.bar span{display:none}svg{max-height:none}}
+</style>
+</head>
+<body>
+<nav class="bar"><a href="../" aria-label="Back to all styles">← Styles</a><h1>Edge Town</h1><span>A content delivery network, drawn isometric</span></nav>
+<div class="wrap">
+  <div class="stage"><svg id="v" role="img" aria-label="Isometric town with houses, edge caches, a shield, an origin server, a DNS antenna and a control tower"></svg></div>
+  <div class="panel">
+    <div class="card"><h2 id="ttl">Content Delivery Network</h2><p id="sum"></p></div>
+    <div class="card btns">
+      <button id="bWalk" type="button">▶ Play the walkthrough</button>
+      <button id="bOne" type="button">One request</button>
+      <button id="bRush" type="button">Rush: 40 users</button>
+      <button id="bPurge" type="button">Purge every cache</button>
+    </div>
+    <div class="card"><ol class="steps" id="steps"></ol></div>
+    <div class="card">
+      <div class="stats"><div><b id="sReq">0</b><span>requests</span></div><div><b id="sEdge">0</b><span>served at edge</span></div><div><b id="sShield">0</b><span>shield hits</span></div><div><b id="sOrig">0</b><span>origin fetches</span></div></div>
+      <div class="ratio"><i id="rat"></i></div><div class="ratio-l" id="ratL">Edge hit ratio: no requests yet</div>
+    </div>
+    <div class="card legend"><span><i style="background:var(--routing)"></i>Request routing</span><span><i style="background:var(--request)"></i>Content request</span><span><i style="background:var(--resp)"></i>Response, carrying hero.webp</span><span><i style="background:var(--control)"></i>Config and purge</span></div>
+    <p class="src">From <a href="https://github.com/clarkngo/how-systems-work">how-systems-work</a>: the nodes, flows and walkthrough of <code>public/systems/cdn.json</code>.</p>
+  </div>
+</div>
+<script>
+'use strict';
+/* From how-systems-work/public/systems/cdn.json */
+const SYS={title:'Content Delivery Network',
+ summary:'A CDN puts copies of your content in hundreds of data centres close to users, so most requests never travel to your servers. DNS or anycast steers each user to a nearby edge. The edge serves from cache when it can, and on a miss it asks a regional shield tier, so the origin sees one request instead of thousands.',
+ walkthrough:[
+  ['Find the nearest edge','The browser resolves cdn.example.com. Anycast (one IP announced from every location) or a geo-aware DNS answer sends the user to a nearby point of presence (PoP).'],
+  ['Terminate TLS at the edge','The edge completes the TLS handshake a few milliseconds away instead of across an ocean, then builds a cache key from host, path, and selected headers or query params.'],
+  ['Cache miss goes to the shield','If the edge does not have the object, it asks a regional shield PoP instead of the origin. Many edges share one shield, which raises the hit ratio.'],
+  ['Shield fetches from origin','Only on a shield miss does the request reach the origin. Concurrent misses for the same object are coalesced into one origin fetch.'],
+  ['Push config and purges','Customers change rules or purge content through the control plane. Changes reach every PoP worldwide in seconds.'],
+  ['Serve and cache the response','The edge stores the object for its TTL (from Cache-Control) and returns it. With stale-while-revalidate, users get the old copy instantly while the edge refreshes it in the background.']],
+ labels:{user:'User / Browser',dns:'DNS / Anycast Routing',control:'Control Plane',edge:'Edge PoP Cache',shield:'Origin Shield',origin:'Origin Server'},
+ flows:{routing:'#fbbf24',request:'#38bdf8',control:'#a78bfa',response:'#fb7185'}};
+document.getElementById('sum').textContent=SYS.summary;
+const stepsEl=document.getElementById('steps');SYS.walkthrough.forEach(([t,x],i)=>{const li=document.createElement('li');li.innerHTML=`<b>${i+1}</b><div><div>${t}</div><div class="tx">${x}</div></div>`;stepsEl.append(li)});
+function step(n){[...stepsEl.children].forEach((li,i)=>li.classList.toggle('on',i===n-1))}
+
+/* ---------- isometric drawing ---------- */
+const NS='http://www.w3.org/2000/svg',svg=document.getElementById('v');
+const U=34,C=Math.cos(Math.PI/6),S=.5;
+const P=(x,y,z=0)=>[(x-y)*C*U,(x+y)*S*U-z*U];
+function el(t,a,p){const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);(p||svg).append(e);return e}
+const pts=a=>a.map(q=>P(...q).map(v=>v.toFixed(1)).join(',')).join(' ');
+function shade(hex,f){const n=parseInt(hex.slice(1),16);let r=n>>16,g=n>>8&255,b=n&255;const m=f>0?255:0,k=Math.abs(f);r=Math.round(r+(m-r)*k);g=Math.round(g+(m-g)*k);b=Math.round(b+(m-b)*k);return `rgb(${r},${g},${b})`}
+function box(p,x,y,z,w,d,h,col,{top,stroke=true}={}){const g=el('g',{},p);const sk=stroke?{stroke:shade(col,-.45),'stroke-width':1,'stroke-linejoin':'round'}:{};
+ el('polygon',Object.assign({points:pts([[x,y+d,z],[x+w,y+d,z],[x+w,y+d,z+h],[x,y+d,z+h]]),fill:shade(col,-.08)},sk),g);
+ el('polygon',Object.assign({points:pts([[x+w,y,z],[x+w,y+d,z],[x+w,y+d,z+h],[x+w,y,z+h]]),fill:shade(col,-.24)},sk),g);
+ el('polygon',Object.assign({points:pts([[x,y,z+h],[x+w,y,z+h],[x+w,y+d,z+h],[x,y+d,z+h]]),fill:top||shade(col,.18)},sk),g);return g}
+// windows on the two visible faces
+function windows(p,x,y,z,w,d,h,col,{rows=2,cols=2,lit=.0}={}){for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){const zz=z+h*(.2+r*.7/rows),hh=h*.42/rows;
+ const u0=x+w*(.12+c*.8/cols),u1=u0+w*.5/cols;el('polygon',{points:pts([[u0,y+d,zz],[u1,y+d,zz],[u1,y+d,zz+hh],[u0,y+d,zz+hh]]),fill:Math.random()<lit?'#fde68a':col},p);
+ const v0=y+d*(.12+c*.8/cols),v1=v0+d*.5/cols;el('polygon',{points:pts([[x+w,v0,zz],[x+w,v1,zz],[x+w,v1,zz+hh],[x+w,v0,zz+hh]]),fill:Math.random()<lit?'#fcd34d':shade(col,-.15)},p)}}
+function cyl(p,cx,cy,z,r,h,col){const g=el('g',{},p);const[bx,by]=P(cx,cy,z),[tx,ty]=P(cx,cy,z+h),rx=r*Math.SQRT2*C*U,ry=r*Math.SQRT2*S*U;
+ el('path',{d:`M${bx-rx} ${by} A${rx} ${ry} 0 0 0 ${bx+rx} ${by} L${tx+rx} ${ty} L${tx-rx} ${ty} Z`,fill:shade(col,-.12),stroke:shade(col,-.45),'stroke-width':1},g);
+ el('ellipse',{cx:tx,cy:ty,rx,ry,fill:shade(col,.2),stroke:shade(col,-.45),'stroke-width':1},g);return g}
+function roofHouse(p,x,y,w,d,h,wall,roof){box(p,x,y,0,w,d,h,wall);const a=[x+w/2,y+d/2,h+.75],c=[[x,y,h],[x+w,y,h],[x+w,y+d,h],[x,y+d,h]];
+ el('polygon',{points:pts([c[3],c[2],a]),fill:shade(roof,-.05),stroke:shade(roof,-.45),'stroke-width':1},p);el('polygon',{points:pts([c[1],c[2],a]),fill:shade(roof,-.25),stroke:shade(roof,-.45),'stroke-width':1},p);
+ el('polygon',{points:pts([[x+w*.4,y+d,0],[x+w*.65,y+d,0],[x+w*.65,y+d,h*.62],[x+w*.4,y+d,h*.62]]),fill:shade(roof,-.3)},p);
+ el('polygon',{points:pts([[x+w,y+d*.3,h*.45],[x+w,y+d*.62,h*.45],[x+w,y+d*.62,h*.78],[x+w,y+d*.3,h*.78]]),fill:'#fde68a'},p)}
+function tree(p,x,y,s=1){const[a,b]=P(x,y,0),[c,d]=P(x,y,1.5*s);el('ellipse',{cx:a+6,cy:b+2,rx:10*s,ry:5*s,fill:'rgba(80,60,120,.12)'},p);el('rect',{x:a-2,y:b-12*s,width:4,height:12*s,fill:'#9a7158'},p);el('circle',{cx:c,cy:d+12*s,r:13*s,fill:'#7cc68d',stroke:'#4e9a63','stroke-width':1},p);el('circle',{cx:c-4*s,cy:d+8*s,r:6*s,fill:'#a5dcae'},p)}
+function label(p,x,y,z,text,sub,col){const[a,b]=P(x,y,z);const g=el('g',{transform:`translate(${a.toFixed(1)},${b.toFixed(1)})`},p);
+ const t=el('text',{x:0,y:-8,'text-anchor':'middle','font-size':13,'font-weight':900,fill:'#2d2a3e','font-family':'Nunito,sans-serif'},g);t.textContent=text;
+ const w=Math.max(80,text.length*7.4)+16;el('rect',{x:-w/2,y:-26,width:w,height:sub?36:24,rx:9,fill:'#fff',stroke:col,'stroke-width':2},g).parentNode.insertBefore(g.lastChild,t);
+ let s=null;if(sub){s=el('text',{x:0,y:5,'text-anchor':'middle','font-size':11,'font-weight':700,fill:'#6f6a85','font-family':'Nunito,sans-serif'},g);s.textContent=sub}
+ el('path',{d:'M-6 '+(sub?10:-2)+' L0 '+(sub?17:5)+' L6 '+(sub?10:-2)+'Z',fill:'#fff',stroke:col,'stroke-width':2},g);return {g,s}}
+
+/* ---------- the town ---------- */
+const N={
+ origin:{x:1.6,y:1.6,w:2.2,d:2.2,col:'#4c5a92'},control:{x:13.6,y:1.2,w:2,d:2,col:'#8b6cf0'},shield:{x:7.4,y:5.8,w:3,d:2.4,col:'#b7a6f0'},dns:{x:5.2,y:6.6,w:.7,d:.7,col:'#fbbf24'},
+ edges:[{x:1.8,y:10,w:2,d:2,col:'#5ec2b7',name:'Edge PoP A'},{x:8.6,y:12.4,w:2,d:2,col:'#5ec2b7',name:'Edge PoP B'},{x:15.2,y:7.6,w:2,d:2,col:'#5ec2b7',name:'Edge PoP C'}]};
+const ctr=b=>[b.x+b.w/2,b.y+b.d/2];
+const HOUSES=[[0,13.8,0],[2.6,14.6,0],[4.9,13.2,0],[6.9,15.6,1],[10.3,15.9,1],[12.3,14.7,1],[17.4,11.4,2],[15.4,11.7,2],[18.2,9.2,2]].map(([x,y,e],i)=>({x,y,w:1,d:1,edge:e,i,dns:false,roof:['#f59e8b','#f2b04c','#e98aa8','#7aa7e8'][i%4],wall:['#fff6ec','#fdf2f8','#f0f9ff'][i%3]}));
+let layer;
+function draw(){svg.innerHTML='';
+ // board
+ const b0=[-1,-1],b1=[20,18];const base=el('g',{});
+ el('polygon',{points:pts([[b0[0],b1[1],0],[b1[0],b1[1],0],[b1[0],b1[1],-.9],[b0[0],b1[1],-.9]]),fill:'#d8cbe9'},base);
+ el('polygon',{points:pts([[b1[0],b0[1],0],[b1[0],b1[1],0],[b1[0],b1[1],-.9],[b1[0],b0[1],-.9]]),fill:'#c6b6dd'},base);
+ el('polygon',{points:pts([[b0[0],b0[1],0],[b1[0],b0[1],0],[b1[0],b1[1],0],[b0[0],b1[1],0]]),fill:'#eef7ea'},base);
+ for(const[x,y,w,d]of[[-1,8.6,21,.0],[0,0,0,0]])void 0;
+ // districts
+ el('polygon',{points:pts([[-.6,9.2,0],[6.6,9.2,0],[6.6,17.6,0],[-.6,17.6,0]]),fill:'#e4f2df'},base);el('polygon',{points:pts([[6.2,11.6,0],[13.8,11.6,0],[13.8,17.6,0],[6.2,17.6,0]]),fill:'#e9f5e4'},base);el('polygon',{points:pts([[13.9,6.8,0],[19.6,6.8,0],[19.6,13.4,0],[13.9,13.4,0]]),fill:'#e4f2df'},base);
+ // roads (as flat strips)
+ const road=(a,b)=>{const p=[a,[b[0],a[1]],b];el('polyline',{points:pts(p.map(q=>[q[0],q[1],0])),fill:'none',stroke:'#ddd6e8','stroke-width':16,'stroke-linejoin':'round','stroke-linecap':'round'},base);el('polyline',{points:pts(p.map(q=>[q[0],q[1],0])),fill:'none',stroke:'#fff','stroke-width':1.5,'stroke-dasharray':'5 7'},base)};
+ for(const e of N.edges)road(ctr(e),ctr(N.shield));road(ctr(N.shield),ctr(N.origin));for(const h of HOUSES)road(ctr(h),ctr(N.edges[h.edge]));
+ // things, back to front
+ const things=[];
+ things.push({k:(N.origin.x+N.origin.y),f:g=>{const o=N.origin;box(g,o.x,o.y,0,o.w,o.d,4.2,o.col);windows(g,o.x,o.y,0,o.w,o.d,4.2,'#8fa3e8',{rows:4,cols:2,lit:.35});cyl(g,o.x+o.w+1.2,o.y+.8,0,.6,.9,'#f59e0b')}});
+ things.push({k:N.control.x+N.control.y,f:g=>{const o=N.control;box(g,o.x,o.y,0,o.w,o.d,1.6,o.col);windows(g,o.x,o.y,0,o.w,o.d,1.6,'#d9cdfd',{rows:1,cols:2});const[a,b]=P(o.x+1,o.y+1,2.2);el('path',{d:`M${a-14} ${b-4} Q${a} ${b+14} ${a+14} ${b-4}`,fill:'#ede9fe',stroke:'#6d4fd8','stroke-width':2},g);el('path',{d:`M${a} ${b+5} V${b+20}`,stroke:'#6d4fd8','stroke-width':3},g)}});
+ things.push({k:N.shield.x+N.shield.y,f:g=>{const o=N.shield;box(g,o.x,o.y,0,o.w,o.d,1.8,o.col);windows(g,o.x,o.y,0,o.w,o.d,1.8,'#efeafe',{rows:1,cols:3});cyl(g,o.x+.7,o.y+.6,1.8,.4,.5,'#ddd6fe');cyl(g,o.x+1.7,o.y+.6,1.8,.4,.5,'#ddd6fe')}});
+ things.push({k:N.dns.x+N.dns.y,f:g=>{const o=N.dns;box(g,o.x,o.y,0,o.w,o.d,.4,'#cbd5e1');const[a,b]=P(o.x+.35,o.y+.35,.4),[c,d]=P(o.x+.35,o.y+.35,3.2);el('path',{d:`M${a-7} ${b} L${c} ${d} L${a+7} ${b}`,fill:'none',stroke:'#b45309','stroke-width':2.5},g);el('circle',{cx:c,cy:d,r:5,fill:o.col,stroke:'#b45309','stroke-width':2},g);N.dns.tip=[c,d]}});
+ N.edges.forEach((o,i)=>things.push({k:o.x+o.y,f:g=>{box(g,o.x,o.y,0,o.w,o.d,1.25,'#ffffff');el('polygon',{points:pts([[o.x,o.y+o.d,.85],[o.x+o.w,o.y+o.d,.85],[o.x+o.w,o.y+o.d,1.05],[o.x,o.y+o.d,1.05]]),fill:o.col},g);el('polygon',{points:pts([[o.x+o.w,o.y,.85],[o.x+o.w,o.y+o.d,.85],[o.x+o.w,o.y+o.d,1.05],[o.x+o.w,o.y,1.05]]),fill:shade(o.col,-.2)},g);windows(g,o.x,o.y,0,o.w,o.d,.8,'#cbeee9',{rows:1,cols:2})}}));
+ HOUSES.forEach(h=>things.push({k:h.x+h.y,f:g=>roofHouse(g,h.x,h.y,h.w,h.d,.75,h.wall,h.roof)}));
+ for(const[x,y,s]of[[6.4,2,1],[6.9,3.4,.8],[11.8,2.4,.9],[17.8,4.2,1],[18.6,5.6,.8],[0.2,6.4,.9],[1.2,7.4,.7],[11.6,8.6,.8],[5.4,10.6,.8],[13.6,16.6,.8],[18.8,15.4,1],[3.8,7.2,.8]])things.push({k:x+y,f:g=>tree(g,x,y,s)});
+ things.sort((a,b)=>a.k-b.k);const world=el('g',{});for(const t of things)t.f(el('g',{},world));
+ // cached file tiles on the roofs, hidden until cached
+ const tile=(o,z)=>{const g=el('g',{opacity:0});box(g,o.x+o.w/2-.3,o.y+o.d/2-.3,z,.6,.6,.18,'#fb7185');const[a,b]=P(o.x+o.w/2,o.y+o.d/2,z+.18);el('path',{d:`M${a-7} ${b+2} l5 -5 l3 3 l3 -4 l5 6z`,fill:'#fff'},g);return g};
+ N.edges.forEach(o=>o.tile=tile(o,1.25));N.shield.tile=tile({x:N.shield.x+1.1,y:N.shield.y+1.2,w:.6,d:.6},1.8);
+ // control plane links in the air
+ for(const o of[...N.edges,N.shield]){const a=ctr(N.control),b=ctr(o),q=[];for(let i=0;i<=20;i++){const t=i/20;q.push([a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,2+3.2*t*(1-t)*1.6])}el('polyline',{points:pts(q),fill:'none',stroke:'#a78bfa','stroke-width':1.5,'stroke-dasharray':'4 6',opacity:.55})}
+ // labels
+ const L=SYS.labels;N.origin.lab=label(svg,N.origin.x+1.1,N.origin.y+1.1,4.9,L.origin,'origin fetches: 0','#4c5a92');label(svg,N.control.x+1,N.control.y+1,3,L.control,'config + purges','#8b6cf0');
+ N.shield.lab=label(svg,N.shield.x+1.5,N.shield.y+1.2,3,L.shield,'empty','#8b7bd8');label(svg,N.dns.x+.35,N.dns.y+.35,4.1,L.dns,null,'#d99a06');
+ N.edges.forEach(o=>o.lab=label(svg,o.x+1,o.y+1,2.3,o.name,'empty','#3aa89c'));
+ label(svg,HOUSES[1].x+.5,HOUSES[1].y+.5,2.1,'Users (browsers)',null,'#e98a7a');
+ layer=el('g',{});
+ // fit the view to the board
+ const bb=svg.getBBox();svg.setAttribute('viewBox',`${bb.x-10} ${bb.y-10} ${bb.width+20} ${bb.height+20}`)}
+
+/* ---------- packets ---------- */
+let speed=1;const sleep=ms=>new Promise(r=>setTimeout(r,ms/speed));
+function cube(col){const g=el('g',{},layer);const s=.36;box(g,-s/2,-s/2,0,s,s,s,col);return g}
+function travel(path,flow,{air=0,dur}={}){// path: list of [x,y] ground points, moved along at constant speed
+ const g=cube(SYS.flows[flow]);const seg=[];let L=0;for(let i=1;i<path.length;i++){const l=Math.hypot(path[i][0]-path[i-1][0],path[i][1]-path[i-1][1]);seg.push(l);L+=l}
+ const T=(dur||L/9*1000)/speed;const t0=performance.now();
+ return new Promise(res=>{const f=now=>{let k=Math.min(1,(now-t0)/T),d=k*L,i=0;while(i<seg.length-1&&d>seg[i]){d-=seg[i];i++}const u=seg[i]?d/seg[i]:1;
+  const x=path[i][0]+(path[i+1][0]-path[i][0])*u,y=path[i][1]+(path[i+1][1]-path[i][1])*u,z=.15+air*4*k*(1-k);const[a,b]=P(x,y,z);g.setAttribute('transform',`translate(${a.toFixed(1)},${b.toFixed(1)})`);
+  if(k<1)requestAnimationFrame(f);else{g.remove();res()}};requestAnimationFrame(f)})}
+const route=(a,b)=>[a,[b[0],a[1]],b];const rev=p=>p.slice().reverse();
+function pop(o,text,col){const[a,b]=P(o.x+o.w/2,o.y+o.d/2,o.z||1.5);const t=el('text',{x:a,y:b,'text-anchor':'middle','font-size':15,'font-weight':900,fill:col,stroke:'#fff','stroke-width':4,'paint-order':'stroke','font-family':'Nunito,sans-serif'},layer);t.textContent=text;
+ t.animate([{transform:'translateY(0)',opacity:1},{transform:'translateY(-16px)',opacity:0}],{duration:1100/speed,easing:'ease-out'}).onfinish=()=>t.remove()}
+
+/* ---------- the CDN ---------- */
+const st={req:0,edge:0,shield:0,orig:0};
+function stats(){for(const[k,id]of[['req','sReq'],['edge','sEdge'],['shield','sShield'],['orig','sOrig']])document.getElementById(id).textContent=st[k];
+ const r=st.req?st.edge/st.req:0;document.getElementById('rat').style.width=(r*100)+'%';document.getElementById('ratL').textContent=st.req?`Served at the edge: ${(r*100).toFixed(0)}% never left the neighbourhood (hits, plus requests that waited on a fetch already under way)`:'Edge hit ratio: no requests yet';
+ N.origin.lab.s.textContent='origin fetches: '+st.orig}
+function setCache(o,on){o.cached=on;o.tile.style.transition='opacity .3s';o.tile.setAttribute('opacity',on?1:0);o.lab.s.textContent=on?'hero.webp cached':'empty'}
+async function request(h){const e=N.edges[h.edge],hc=ctr(h),ec=ctr(e),sc=ctr(N.shield),oc=ctr(N.origin);
+ if(!h.dns){step(1);const d=ctr(N.dns);await travel([hc,d],'routing',{air:1.4,dur:900});await travel([d,hc],'routing',{air:1.4,dur:700});h.dns=true}
+ step(2);await travel(route(hc,ec),'request');st.req++;stats();
+ if(e.cached){pop(e,'HIT','#16a34a');st.edge++;stats();step(6);await travel(rev(route(hc,ec)),'response');return}
+ if(e.pending){pop(e,'WAIT','#d97706');st.edge++;stats();await e.pending;step(6);await travel(rev(route(hc,ec)),'response');return}
+ pop(e,'MISS','#e11d48');
+ if(!e.pending)e.pending=(async()=>{step(3);await travel(route(ec,sc),'request');
+  if(N.shield.cached){pop(N.shield,'HIT','#16a34a');st.shield++;stats()}
+  else{pop(N.shield,'MISS','#e11d48');if(!N.shield.pending)N.shield.pending=(async()=>{step(4);await travel(route(sc,oc),'request');st.orig++;stats();pop({...N.origin,z:3.2},'FETCH','#4c5a92');await travel(rev(route(sc,oc)),'response');setCache(N.shield,true)})().finally(()=>N.shield.pending=null);await N.shield.pending}
+  await travel(rev(route(ec,sc)),'response');setCache(e,true)})().finally(()=>e.pending=null);
+ await e.pending;step(6);await travel(rev(route(hc,ec)),'response')}
+async function purge(){step(5);const c=ctr(N.control);await Promise.all([...N.edges,N.shield].map(o=>travel([c,ctr(o)],'control',{air:1.6,dur:1100}).then(()=>{setCache(o,false);pop(o,'PURGED','#7c3aed')})))}
+
+/* ---------- controls ---------- */
+const btns=[...document.querySelectorAll('.btns button')];let busy=false;
+async function run(fn){if(busy)return;busy=true;btns.forEach(b=>b.disabled=true);try{await fn()}finally{busy=false;btns.forEach(b=>b.disabled=false)}}
+const H=i=>HOUSES[i];
+document.getElementById('bOne').onclick=()=>run(async()=>{speed=1;await request(H(Math.floor(Math.random()*HOUSES.length)))});
+document.getElementById('bPurge').onclick=()=>run(async()=>{speed=1;await purge()});
+document.getElementById('bRush').onclick=()=>run(async()=>{speed=1.6;const all=[];for(let i=0;i<40;i++){all.push(request(H(i%HOUSES.length)));await sleep(170)}await Promise.all(all);speed=1});
+document.getElementById('bWalk').onclick=()=>run(async()=>{speed=.8;
+ for(const o of[...N.edges,N.shield])if(o.cached)setCache(o,false);
+ await request(H(0));await sleep(700);   // cold: DNS, edge miss, shield miss, origin
+ await request(H(1));await sleep(700);   // same neighbourhood: edge hit
+ await request(H(4));await sleep(700);   // another edge: miss, but the shield has it
+ await purge();await sleep(500);speed=1});
+addEventListener('resize',()=>{});
+draw();stats();step(1);
+window.CDN={request,purge,st,N,HOUSES,get busy(){return busy}};
+</script>
+</body>
+</html>

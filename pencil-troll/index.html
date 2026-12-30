@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Troll Sketchbook · a pencil sketch</title>
+<meta name="description" content="A night with the Fremont Troll, drawn page by page in pencil: construction lines, contours, hatching, smudges and eraser highlights, with handwritten margin notes. From the Little Landmarks Fremont Troll page.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--desk:#6b5747;--ink:#2a2826}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#5d4a3c radial-gradient(ellipse at 50% 30%,#7a6452,#4a3a2e 80%);font:15px/1.4 Georgia,serif;color:#f3ead9}
+.bar{position:fixed;top:0;left:0;right:0;display:flex;gap:8px;align-items:center;padding:calc(10px + env(safe-area-inset-top)) 12px 8px;z-index:5}
+.bar a,.bar button{font:700 22px/1 Caveat,cursive;color:var(--ink);background:#f3ecdd;border:1.5px solid #2a282655;border-radius:6px;padding:5px 12px;text-decoration:none;cursor:pointer;min-height:40px;display:inline-flex;align-items:center;box-shadow:0 2px 4px #0004}
+.bar a:focus-visible,.bar button:focus-visible{outline:2px solid #ffd27a;outline-offset:2px}
+.bar .sp{margin-left:auto}
+.bar h1{margin:0 6px;font:700 28px/1 Caveat,cursive;color:#f3ead9;text-shadow:0 2px 3px #0006}
+.book{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);perspective:1800px}
+.page,.turn{position:absolute;inset:0;border-radius:4px 4px 10px 10px;background:#f6f0e2}
+.page{box-shadow:0 18px 40px #0007,0 2px 0 #d8cdb6,0 4px 0 #cfc3aa,0 6px 0 #c4b79c}
+.page canvas{position:absolute;inset:0;width:100%;height:100%}
+.turn{transform-origin:50% 0;backface-visibility:hidden;z-index:3;pointer-events:none;overflow:hidden}
+.turn canvas{position:absolute;inset:0;width:100%;height:100%}
+.spiral{position:absolute;left:3%;right:3%;top:-14px;height:28px;z-index:4;pointer-events:none;background:repeating-linear-gradient(90deg,transparent 0 10px,#9a9a9a 10px 13px,#e6e6e6 13px 15px,#7d7d7d 15px 17px,transparent 17px 30px);-webkit-mask:linear-gradient(#000,#000);border-radius:8px}
+.pencil{position:absolute;z-index:4;width:150px;height:16px;transform-origin:0 50%;pointer-events:none;transition:opacity .4s;filter:drop-shadow(3px 6px 4px #0005)}
+.cap{position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));transform:translateX(-50%);max-width:min(760px,94vw);text-align:center;font:600 21px/1.25 Caveat,cursive;color:#f3ead9;text-shadow:0 2px 3px #0008;z-index:5}
+.cap b{color:#ffd27a;font-weight:700}
+.dots{display:flex;gap:6px;justify-content:center;margin-top:6px}.dots i{width:8px;height:8px;border-radius:50%;background:#f3ead955}.dots i.on{background:#ffd27a}
+@media (max-width:620px){.bar h1{display:none}.cap{font-size:18px}}
+</style>
+</head>
+<body>
+<nav class="bar">
+  <a href="../" aria-label="Back to all styles">← Styles</a>
+  <h1>Troll Sketchbook</h1>
+  <span class="sp"></span>
+  <button id="prev" type="button" aria-label="Previous page">◀</button>
+  <button id="redo" type="button">Redraw</button>
+  <button id="next" type="button" aria-label="Next page">▶</button>
+</nav>
+<div class="book" id="book">
+  <div class="spiral"></div>
+  <div class="page"><canvas id="paper" aria-hidden="true"></canvas><canvas id="draw" role="img" aria-label="A pencil sketch of the Fremont Troll"></canvas></div>
+  <div class="turn" id="turn"><canvas id="turnc"></canvas></div>
+  <svg class="pencil" id="pencil" viewBox="0 0 150 16" aria-hidden="true"><path d="M0 8 L14 3 L14 13Z" fill="#e9c9a0"/><path d="M0 8 L5 6.3 L5 9.7Z" fill="#333"/><rect x="14" y="3" width="110" height="10" fill="#f2b632"/><rect x="14" y="3" width="110" height="3.3" fill="#f7cd62"/><rect x="14" y="9.7" width="110" height="3.3" fill="#d69a1d"/><rect x="124" y="2.5" width="12" height="11" fill="#b9b9b9"/><rect x="136" y="2.5" width="12" height="11" rx="3" fill="#e88a95"/></svg>
+</div>
+<div class="cap" id="cap"></div>
+<script>
+'use strict';
+const PW=1000,PH=700;
+const book=document.getElementById('book'),paper=document.getElementById('paper'),draw=document.getElementById('draw'),pg=paper.getContext('2d'),g=draw.getContext('2d'),pencil=document.getElementById('pencil');
+let K=1,dpr=1;
+function rng(s){return()=>(s=(s*1664525+1013904223)>>>0)/4294967296}
+let R=rng(7);const J=(a)=>(R()-.5)*2*a;
+
+/* ---------- graphite: a grainy pattern to stroke with ---------- */
+const grain=(()=>{const c=document.createElement('canvas');c.width=c.height=96;const x=c.getContext('2d'),d=x.createImageData(96,96),r=rng(11);
+ for(let i=0;i<d.data.length;i+=4){const v=r();d.data[i]=d.data[i+1]=d.data[i+2]=38+r()*20;d.data[i+3]=v<.18?0:Math.round(120+v*135)}x.putImageData(d,0,0);return c})();
+let GP;
+function makePaper(){const w=paper.width,h=paper.height;pg.fillStyle='#f6f0e2';pg.fillRect(0,0,w,h);const id=pg.getImageData(0,0,w,h),d=id.data,r=rng(3);
+ for(let i=0;i<d.length;i+=4){const n=(r()-.5)*14;d[i]+=n;d[i+1]+=n;d[i+2]+=n-2}pg.putImageData(id,0,0);
+ const v=pg.createRadialGradient(w/2,h/2,h*.3,w/2,h/2,h*.9);v.addColorStop(0,'rgba(0,0,0,0)');v.addColorStop(1,'rgba(90,70,40,.18)');pg.fillStyle=v;pg.fillRect(0,0,w,h);
+ pg.strokeStyle='rgba(120,150,190,.12)';pg.lineWidth=1;for(let y=60;y<h;y+=Math.round(28*K*dpr))void 0}
+
+/* ---------- shapes ---------- */
+const circ=(cx,cy,rx,ry=rx,a0=0,a1=Math.PI*2,n=40)=>Array.from({length:n+1},(_,i)=>{const a=a0+(a1-a0)*i/n;return[cx+Math.cos(a)*rx,cy+Math.sin(a)*ry]});
+function smooth(p,steps=8){if(p.length<3)return p;const o=[];for(let i=0;i<p.length-1;i++){const p0=p[i-1]||p[i],p1=p[i],p2=p[i+1],p3=p[i+2]||p2;for(let s=0;s<steps;s++){const t=s/steps,t2=t*t,t3=t2*t;o.push([.5*(2*p1[0]+(-p0[0]+p2[0])*t+(2*p0[0]-5*p1[0]+4*p2[0]-p3[0])*t2+(-p0[0]+3*p1[0]-3*p2[0]+p3[0])*t3),.5*(2*p1[1]+(-p0[1]+p2[1])*t+(2*p0[1]-5*p1[1]+4*p2[1]-p3[1])*t2+(-p0[1]+3*p1[1]-3*p2[1]+p3[1])*t3)])}}o.push(p[p.length-1]);return o}
+const tr=(p,ox,oy,s)=>p.map(([x,y])=>[ox+x*s,oy+y*s]);
+// stroke kinds
+const Cn=p=>({k:'c',p});                                 // construction line, light
+const Ln=(p,w=1.6,a=.85,sm=true)=>({k:'l',p:sm?smooth(p):p,w,a});   // contour
+const Hz=(poly,ang=-.9,gap=9,a=.45,len)=>({k:'h',poly,ang,gap,a});  // hatching inside poly
+const Sm=(poly,a=.18)=>({k:'s',poly,a});                 // smudge with a finger
+const Er=(p,w=10)=>({k:'e',p:smooth(p),w});              // eraser highlight
+const Tx=(t,x,y,size=30,rot=-.03)=>({k:'t',t,x,y,size,rot}); // handwriting
+
+/* ---------- the troll, reused at different sizes ---------- */
+function troll(ox,oy,s,{beetle=true,hairSeed=5}={}){const out=[],T=p=>tr(p,ox,oy,s);
+ const head=[[-190,150],[-180,40],[-140,-60],[-60,-120],[40,-125],[130,-80],[180,10],[190,90],[185,150]];
+ out.push(Cn(T([[-200,150],[200,150]])),Cn(T(circ(0,10,190,140,Math.PI,Math.PI*2,12))));
+ out.push(Ln(T(head),2.2,.9));
+ // shaggy hair falling over the left side of the face
+ const r=rng(hairSeed);for(let i=0;i<34;i++){const a=Math.PI*1.05+i/34*Math.PI*.9,x0=Math.cos(a)*185,y0=Math.sin(a)*130+10,len=60+r()*120,bend=-40-r()*50;
+  out.push(Ln(T([[x0,y0],[x0+bend*.4-10,y0+len*.5],[x0+bend-20+r()*10,y0+len]]),1.3+r()*.6,.75))}
+ // hubcap eye
+ out.push(Ln(T(circ(70,10,34,32)),2,.95,false),Ln(T(circ(70,10,20,19)),1.5,.9,false),Ln(T(circ(70,10,7,7)),3,1,false));
+ out.push(Ln(T([[30,-30],[60,-38],[100,-30]]),2.4,.9));
+ // nose and mouth
+ out.push(Ln(T([[-10,-10],[-40,50],[-28,80],[10,86],[40,72],[30,20]]),2,.9));
+ out.push(Ln(T([[-80,120],[-20,112],[60,118],[120,110]]),1.8,.8));
+ // the arm and hand coming over a Beetle
+ if(beetle){out.push(Ln(T([[185,120],[250,90],[300,60]]),2.2,.9),Ln(T([[190,150],[280,150],[330,120]]),2.2,.9));
+  const car=[[262,140],[268,108],[296,72],[350,50],[410,54],[446,88],[462,140]];out.push(Ln(T(car),2.2,.95));
+  out.push(Ln(T([[258,140],[466,140]]),2.4,.9,false),Ln(T(circ(300,140,24,24,Math.PI,Math.PI*2,16)),2,.95,false),Ln(T(circ(424,140,24,24,Math.PI,Math.PI*2,16)),2,.95,false));
+  out.push(Ln(T(circ(300,140,12,12,Math.PI,Math.PI*2,10)),1.6,.9,false),Ln(T(circ(424,140,12,12,Math.PI,Math.PI*2,10)),1.6,.9,false));
+  out.push(Ln(T([[310,84],[346,64],[396,64],[426,90],[310,90],[310,84]]),1.5,.85,false),Ln(T([[366,64],[366,90]]),1.4,.85,false),Ln(T(circ(272,112,7)),1.4,.85,false));
+  for(let f=0;f<4;f++)out.push(Ln(T([[290+f*10,70-f*4],[320+f*22,40-f*2],[360+f*22,60+f*2],[365+f*22,85]]),2.2,.9));
+  out.push(Hz(T([[270,150],[275,110],[300,70],[350,50],[410,55],[445,90],[455,150]]),-1.1,8,.35))}
+ // shading: hatch the shadow side and under the hair
+ out.push(Hz(T([[-190,150],[-180,40],[-140,-60],[-60,-120],[-40,40],[-60,150]]),-.9,7,.5),Hz(T([[-60,150],[-40,60],[40,90],[185,150]]),-.6,9,.35));
+ out.push(Er(T([[60,0],[66,-4]]),6),Er(T([[80,16],[84,13]]),4));
+ return out}
+
+/* ---------- the pages, from the Little Landmarks Fremont Troll story ---------- */
+const PAGES=[
+ {title:'Under the bridge',cap:'Out of the dark, a giant troll climbs from the ground, one shiny eye glaring down the street. Its left hand is crushing a <b>real car</b>.',
+  make:()=>[Cn([[0,130],[1000,40]]),Cn([[0,220],[1000,150]]),Cn([[0,600],[1000,520]]),
+   Ln([[0,110],[1000,25]],2.4,.9,false),Ln([[0,200],[1000,128]],2.2,.9,false),Hz([[0,110],[1000,25],[1000,128],[0,200]],-.2,6,.55),Hz([[0,110],[1000,25],[1000,128],[0,200]],.9,9,.35),
+   Ln([[90,196],[96,600]],2,.85,false),Ln([[170,190],[174,596]],2,.85,false),Hz([[90,196],[170,190],[174,596],[96,600]],-1.2,6,.45),
+   Ln([[0,605],[1000,528]],1.8,.75,false),...troll(470,430,1,{}),Hz([[0,605],[1000,528],[1000,700],[0,700]],-.15,12,.25),Sm([[200,200],[1000,140],[1000,330],[200,330]],.12),
+   Tx('Fremont Troll · 1990',40,280,34),Tx('18 ft: rebar, wire + concrete',40,320,26),Tx('hubcap eye (a VW Beetle\'s!)',640,300,26,-.06),Tx('a real Beetle →',820,660,26,-.02)]},
+ {title:'Photo time',cap:'Visitors are allowed to climb the troll, so up they go. One sits on its hand, one leans on its hair, and the <b>flash</b> lights up the hubcap eye.',
+  make:()=>{const s=[...troll(430,400,.82,{hairSeed:9})];
+   const fig=(x,y,sc,sit)=>[Ln(tr(circ(0,0,9,10),x,y-58*sc,sc),1.6,.9,false),Ln(tr([[0,-48],[2,-10]],x,y,sc),1.8),Ln(tr(sit?[[2,-12],[24,-8],[26,10]]:[[2,-12],[-6,14],[-8,30]],x,y,sc),1.6),Ln(tr(sit?[[2,-12],[18,-4],[18,14]]:[[2,-12],[10,12],[12,30]],x,y,sc),1.6),Ln(tr([[0,-40],[-16,-22],[-22,-34]],x,y,sc),1.4),Ln(tr([[0,-40],[18,-30],[28,-46]],x,y,sc),1.4)];
+   s.push(...fig(700,330,1.1,true),...fig(320,320,1.1,false));
+   s.push(Ln([[80,600],[230,600],[230,690],[80,690],[80,600]],2,.85,false),Ln(circ(155,645,32),2,.9,false),Ln(circ(155,645,18),1.6,.9,false),Ln([[95,600],[110,585],[150,585],[160,600]],1.6,.85,false),Hz([[80,600],[230,600],[230,690],[80,690]],-.5,6,.5));
+   for(let i=0;i<12;i++){const a=i/12*Math.PI*2;s.push(Ln([[487+Math.cos(a)*44,408+Math.sin(a)*44],[487+Math.cos(a)*(i%2?70:95),408+Math.sin(a)*(i%2?70:95)]],2.6,1,false))}
+   s.push(Tx('click!',250,560,34,-.08),Tx('climbing allowed',740,220,28,.04),Tx('flash on the hubcap!',600,600,28,-.04));return s}},
+ {title:'The Center of the Universe',cap:'A few blocks down, Fremont calls itself the <b>Center of the Universe</b>, and a signpost says so. Across the street, a rocket stands on a building corner.',
+  make:()=>{const s=[Cn([[0,620],[1000,620]]),Cn([[420,620],[480,90]])];
+   s.push(Ln([[440,640],[452,150]],3,.9,false),Ln([[464,640],[474,150]],3,.9,false),Hz([[440,640],[452,150],[474,150],[464,640]],-1.3,5,.5));
+   const sign=(x,y,w,ang,dir,txt)=>{const c=Math.cos(ang),sn=Math.sin(ang),P=(u,v)=>[x+u*c-v*sn,y+u*sn+v*c];const tip=dir*w;
+    s.push(Ln([P(0,-22),P(tip-dir*24,-22),P(tip,0),P(tip-dir*24,22),P(0,22),P(0,-22)],2,.9,false));s.push({k:'t',t:txt,x:P(dir>0?14:tip+30,8)[0],y:P(dir>0?14:tip+30,8)[1],size:26,rot:ang,align:'left'})};
+   sign(462,190,300,-.04,1,'CENTER OF THE UNIVERSE');sign(462,280,220,.12,-1,'THE TROLL');sign(462,360,210,-.15,1,'ROCKET');sign(462,440,230,.2,-1,'THE MOON');
+   s.push(Ln(circ(130,110,55),2,.85,false),Hz(circ(150,110,52,52,-1.2,1.2,12).concat([[150,110]]),-.7,6,.4));
+   s.push(Ln([[760,640],[760,250],[1000,190]],2,.85,false),Ln([[760,250],[600,200]],1.8,.8,false),Ln([[600,200],[600,640]],1.6,.7,false),Hz([[600,200],[760,250],[760,640],[600,640]],-1.0,10,.3));
+   s.push(Ln([[745,330],[745,120],[760,60],[775,120],[775,330]],2.2,.95),Ln([[745,300],[715,340],[745,330]],2,.9,false),Ln([[775,300],[805,340],[775,330]],2,.9,false),Ln([[745,160],[775,160]],1.6,.85,false),Ln(circ(760,200,9),1.6,.9,false),Hz([[760,60],[775,120],[775,330],[760,330]],-1.2,5,.45));
+   s.push(Tx('it really says so',60,560,30,-.05),Tx('rocket on the corner',770,420,26,.03));return s}},
+ {title:'Lights on the canal',cap:'The walk ends by the ship canal. Queen Anne Hill twinkles, the <b>Space Needle</b> glows in the distance, and headlights stream across the Aurora Bridge.',
+  make:()=>{const s=[Cn([[0,430],[1000,430]])];
+   s.push(Ln([[0,430],[120,380],[260,330],[420,318],[560,350],[700,400],[820,430]],2,.8));
+   const r=rng(21);for(let i=0;i<40;i++){const x=40+r()*760,y=360+r()*60;if(y>440-(x<400?0:0))continue;s.push(Ln(circ(x,y,3,3,0,Math.PI*2,8),.9,.8,false))}
+   s.push(Ln([[780,430],[786,300],[792,430]],1.6,.9,false),Ln(circ(786,296,20,6),1.8,.9,false),Ln([[786,290],[786,250]],1.4,.9,false),Er([[770,296],[802,296]],3));
+   s.push(Ln([[0,140],[1000,70]],2.6,.95,false),Ln([[0,175],[1000,104]],2.4,.9,false));
+   for(let i=0;i<14;i++){const x=i*72;s.push(Ln([[x,172-x*.071],[x+36,250-(x+36)*.05],[x+72,168-(x+72)*.071]],1.4,.75,false))}
+   s.push(Ln([[0,175],[260,250],[520,262],[780,232],[1000,175]],2.2,.85));
+   for(let i=0;i<9;i++)s.push(Er([[80+i*110,150-i*7.5],[100+i*110,148.5-i*7.5]],4));
+   s.push(Hz([[0,430],[1000,430],[1000,700],[0,700]],0,10,.32));for(let i=0;i<12;i++){const x=60+i*70;s.push(Er([[x,450],[x+4,520],[x-2,600]],5))}
+   s.push(Ln([[100,650],[106,628],[140,622],[168,630],[172,650]],1.8,.85),Ln(circ(182,612,20,18),1.8,.9,false),Ln([[198,616],[214,622],[212,632],[198,630]],1.6,.85),Ln([[170,598],[160,620],[170,628]],1.8,.9),
+   Ln([[112,650],[110,676]],1.8,.85,false),Ln([[124,652],[124,678]],1.8,.85,false),Ln([[158,650],[156,676]],1.8,.85,false),Ln([[168,648],[170,676]],1.8,.85,false),Ln([[102,636],[82,612],[78,600]],1.8,.85),Ln(circ(190,608,2.5),2.6,1,false),Ln(circ(212,624,2),2.6,1,false));
+   s.push(Tx('Bonsai, along in spirit',220,660,28,-.04),Tx('Aurora Bridge · 1932',640,40,28,.02),Tx('deck: 167 ft above the water',40,300,26,.01),Tx('Space Needle',810,262,24,.0));return s}}
+];
+
+/* ---------- the pencil at work ---------- */
+let page=0,strokes=[],si=0,sp=0,running=0,done=false;
+function layout(){dpr=Math.min(devicePixelRatio||1,2);const maxW=innerWidth*.94,maxH=innerHeight-(innerWidth<620?190:175);let w=Math.min(maxW,maxH*PW/PH,1240);const h=w*PH/PW;
+ book.style.width=w+'px';book.style.height=h+'px';book.style.top=(64+h/2+Math.max(0,(innerHeight-64-(innerWidth<620?110:95)-h)/2))+'px';K=w/PW;for(const c of[paper,draw,document.getElementById('turnc')]){c.width=Math.round(w*dpr);c.height=Math.round(h*dpr)}
+ makePaper();GP=g.createPattern(grain,'repeat');pencil.style.width=150*Math.max(.6,K)+'px'}
+const X=v=>v*K*dpr;
+function seg(a,b,w,al){g.globalCompositeOperation='source-over';g.strokeStyle=GP;g.lineCap='round';
+ for(let k=0;k<2;k++){g.globalAlpha=al*(k?.45:1);g.lineWidth=X(w*(k?1.8:1))+.3;g.beginPath();g.moveTo(X(a[0]+J(.5)),X(a[1]+J(.5)));g.lineTo(X(b[0]+J(.5)),X(b[1]+J(.5)));g.stroke()}}
+function hatchLines(st){if(st.lines)return st.lines;const xs=st.poly.map(p=>p[0]),ys=st.poly.map(p=>p[1]),cx=(Math.min(...xs)+Math.max(...xs))/2,cy=(Math.min(...ys)+Math.max(...ys))/2,R0=Math.hypot(Math.max(...xs)-Math.min(...xs),Math.max(...ys)-Math.min(...ys))/2+10;
+ const c=Math.cos(st.ang),s=Math.sin(st.ang),L=[];for(let d=-R0;d<=R0;d+=st.gap){const ox=cx-s*d,oy=cy+c*d;L.push([[ox-c*R0,oy-s*R0],[ox+c*R0,oy+s*R0]])}return st.lines=L}
+function clipPoly(poly){g.beginPath();poly.forEach(([x,y],i)=>i?g.lineTo(X(x),X(y)):g.moveTo(X(x),X(y)));g.closePath();g.clip()}
+function lenOf(p){let l=0;for(let i=1;i<p.length;i++)l+=Math.hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1]);return l}
+function prep(st){if(st.k==='c'){st.p=smooth(st.p,1);st.L=lenOf(st.p);st.v=2600}else if(st.k==='l'){st.L=lenOf(st.p);st.v=950}else if(st.k==='e'){st.L=lenOf(st.p)+40;st.v=600}else if(st.k==='h'){st.L=hatchLines(st).length*40;st.v=1500}else if(st.k==='s'){st.L=300;st.v=500}else if(st.k==='t'){st.L=st.t.length*18;st.v=420}return st}
+let tip=null;
+function advance(st,from,to){// paint stroke st from progress `from` to `to` (0..1)
+ if(st.k==='c'||st.k==='l'||st.k==='e'){const p=st.p,n=p.length-1,i0=Math.floor(from*n),i1=Math.floor(to*n);
+  for(let i=i0;i<i1;i++){const u=i/n;const press=st.k==='c'?.18:Math.min(1,Math.min(u,1-u)*6+.35);
+   if(st.k==='e'){g.save();g.globalCompositeOperation='destination-out';g.globalAlpha=.5;g.lineCap='round';g.lineWidth=X(st.w);g.beginPath();g.moveTo(X(p[i][0]),X(p[i][1]));g.lineTo(X(p[i+1][0]),X(p[i+1][1]));g.stroke();g.restore()}
+   else seg(p[i],p[i+1],st.k==='c'?.7:st.w*press,st.k==='c'?.28:st.a*press)}
+  if(i1>0)tip=p[Math.min(i1,n)]}
+ else if(st.k==='h'){const L=hatchLines(st),i0=Math.floor(from*L.length),i1=Math.floor(to*L.length);if(i1>i0){g.save();clipPoly(st.poly);for(let i=i0;i<i1;i++){const[a,b]=L[i];const m=[(a[0]+b[0])/2+J(4),(a[1]+b[1])/2+J(4)];seg(a,m,.9,st.a*.9);seg(m,b,.9,st.a*.9);tip=m}g.restore()}}
+ else if(st.k==='s'){if(from===0){g.save();const xs=st.poly.map(p=>p[0]),ys=st.poly.map(p=>p[1]);const cx=(Math.min(...xs)+Math.max(...xs))/2,cy=(Math.min(...ys)+Math.max(...ys))/2,rr=Math.max(Math.max(...xs)-Math.min(...xs),Math.max(...ys)-Math.min(...ys))/1.6;
+  const gr=g.createRadialGradient(X(cx),X(cy),0,X(cx),X(cy),X(rr));gr.addColorStop(0,`rgba(60,55,50,${st.a})`);gr.addColorStop(1,'rgba(60,55,50,0)');g.globalAlpha=1;g.fillStyle=gr;g.fillRect(0,0,draw.width,draw.height);g.restore()}}
+ else if(st.k==='t'){const n=st.t.length,c1=Math.floor(to*n);g.save();g.globalCompositeOperation='source-over';g.translate(X(st.x),X(st.y));g.rotate(st.rot);g.font=`600 ${X(st.size)}px Caveat, cursive`;g.globalAlpha=1;g.fillStyle='rgba(44,42,40,.88)';
+  const c0=Math.floor(from*n);for(let c=c0;c<c1;c++){const pre=st.t.slice(0,c);g.fillText(st.t[c],g.measureText(pre).width,0)}
+  if(c1>c0){const w=g.measureText(st.t.slice(0,c1)).width/(K*dpr);tip=[st.x+w*Math.cos(st.rot),st.y+w*Math.sin(st.rot)]}g.restore()}}
+function setPencil(){if(!tip||done){pencil.style.opacity=0;return}pencil.style.opacity=1;pencil.style.left=(tip[0]*K)+'px';pencil.style.top=(tip[1]*K-8)+'px';pencil.style.transform=`rotate(${-35+Math.sin(performance.now()/180)*3}deg)`}
+function start(i){page=(i+PAGES.length)%PAGES.length;R=rng(31+page);g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,draw.width,draw.height);
+ // order: construction, contours, hatching, smudges, eraser, notes
+ const order={c:0,l:1,h:2,s:3,e:4,t:5};strokes=PAGES[page].make().map(prep).map((s,j)=>({s,j})).sort((a,b)=>order[a.s.k]-order[b.s.k]||a.j-b.j).map(o=>o.s);si=0;sp=0;done=false;tip=null;
+ document.getElementById('cap').innerHTML=`<b>${PAGES[page].title}.</b> ${PAGES[page].cap}<div class="dots">${PAGES.map((_,k)=>`<i class="${k===page?'on':''}"></i>`).join('')}</div>`;
+ const t=Tx(PAGES[page].title,40,70,48,-.02);prep(t);strokes.push(t)}
+let last=performance.now(),hold=0;
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function frame(now){let dt=Math.min(.05,(now-last)/1000);last=now;
+ if(!done){let budget=dt*(RM?6:1);while(budget>0&&si<strokes.length){const st=strokes[si];const need=(1-sp)*st.L/st.v;const use=Math.min(budget,need);const to=Math.min(1,sp+use*st.v/st.L);advance(st,sp,to);sp=to;budget-=use;if(sp>=1){si++;sp=0}}
+  if(si>=strokes.length){done=true;hold=now}}
+ else if(now-hold>4500)turnPage(page+1);
+ setPencil();requestAnimationFrame(frame)}
+let turning=false;
+function turnPage(n){if(turning)return;turning=true;const tc=document.getElementById('turnc'),tx=tc.getContext('2d');tx.clearRect(0,0,tc.width,tc.height);tx.drawImage(paper,0,0);tx.drawImage(draw,0,0);
+ const turn=document.getElementById('turn');turn.style.transition='none';turn.style.transform='rotateX(0deg)';turn.style.opacity=1;start(n);
+ requestAnimationFrame(()=>requestAnimationFrame(()=>{turn.style.transition='transform .9s cubic-bezier(.4,.1,.3,1),opacity .9s';turn.style.transform='rotateX(-110deg)';turn.style.opacity=.0;setTimeout(()=>{turning=false},900)}))}
+document.getElementById('next').onclick=()=>turnPage(page+1);document.getElementById('prev').onclick=()=>turnPage(page-1);document.getElementById('redo').onclick=()=>start(page);
+addEventListener('keydown',e=>{if(e.key==='ArrowRight')turnPage(page+1);if(e.key==='ArrowLeft')turnPage(page-1)});
+let rt;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{layout();start(page)},250)});
+document.getElementById('turn').style.opacity=0;
+(document.fonts?document.fonts.load('600 30px Caveat'):Promise.resolve()).catch(()=>{}).then(()=>{layout();start(0);requestAnimationFrame(frame)});
+window.SK={get page(){return page},get done(){return done},start,turnPage,finish(){while(si<strokes.length){advance(strokes[si],sp,1);si++;sp=0}done=true;hold=performance.now()+1e9}};
+</script>
+</body>
+</html>
