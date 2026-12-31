@@ -1,6 +1,6 @@
 # Animation styles
 
-Thirty-eight browser prototypes, each built in a different illustration and animation style. All but twelve are tied to an existing project. Every page is a single static HTML file drawn live with SVG, canvas or Three.js. There is no build step.
+Thirty-nine browser prototypes, each built in a different illustration and animation style. All but thirteen are tied to an existing project. Every page is a single static HTML file drawn live with SVG, canvas or Three.js. There is no build step.
 
 **Live:** https://clarkngo.github.io/animation-styles/
 
@@ -43,6 +43,7 @@ Thirty-eight browser prototypes, each built in a different illustration and anim
 | [Seawater Pump P-101A](pump-blueprint/) | 3D machine and blueprint | The duty seawater pump from the [maritime-labs](https://clarkngo.github.io/maritime-labs/cooling.html) cooling lab built from 195 Three.js parts: cut it open to watch the flow, explode it along the shaft, or flip it to a blueprint with callouts and a title block |
 | [One Rally, Five Ways](rally-sketch/) | Hand-drawn diagrams | An original, made-up volleyball rally drawn as a court map, a timeline, a swimlane, a passing map and a speed chart in a sketchy whiteboard hand, with playback across views and SVG export |
 | [Why a Jump Starts with Calcium](calcium-jump/) | Science schematic | An original dark lab-notebook schematic of muscle contraction with numbered sources: nerve signal, calcium release, cross-bridge cycling, a twitch versus a held contraction, and rigor when the ATP runs out |
+| [The 5-1, Rotation by Rotation](rotations-51/) | 3D tactics board | An original Three.js tactics board for all six rotations of a volleyball 5-1: serve-receive starts that pass the overlap rule (checked on the floor), the setter's run to the target, a back-row attack when the setter is front row, and a rotation-order grid |
 | [OWS-1 oily water separator](bilge-separator/) | Process mimic | A ship's bilge system in the flat engine-room cutaway style of the [maritime-labs](https://clarkngo.github.io/maritime-labs/) simulators: oily water through a two-stage separator, a 15 ppm bilge alarm, an automatic stopping valve and the Oil Record Book entry. Four scenarios, including a fresh-water-flushed sample line that makes the screen read clean while the sea gets oil |
 
 ## Run locally

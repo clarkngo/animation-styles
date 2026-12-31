@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The 5-1, Rotation by Rotation · 3D tactics board</title>
+<meta name="description" content="All six rotations of a volleyball 5-1 offense on a 3D tactics board: where each player starts in serve receive, the overlap rule checked on the floor, then the serve, the pass, the setter's run, the set and the kill.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{--red:#e0262b;--ink:#17181a;--bg:#e7e8ea}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font:500 14px/1.3 Oswald,'Arial Narrow',sans-serif}
+canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
+.top{position:fixed;left:0;right:0;top:calc(10px + env(safe-area-inset-top));text-align:center;pointer-events:none;z-index:2}
+.top .k{font-size:clamp(15px,2vw,22px);font-weight:700;letter-spacing:.04em;text-transform:uppercase}
+.top h1{margin:0;font-size:clamp(40px,7.2vw,92px);line-height:.95;font-weight:700;color:var(--red);text-transform:uppercase;letter-spacing:.01em;transition:opacity .25s}
+.top .s{font-size:clamp(14px,1.9vw,22px);font-weight:700;text-transform:uppercase;letter-spacing:.03em;min-height:1.3em;transition:opacity .25s}
+.back{position:fixed;left:12px;top:calc(12px + env(safe-area-inset-top));z-index:3;font:700 14px Oswald;color:var(--ink);background:#fff;border:2px solid var(--ink);border-radius:6px;padding:6px 12px;text-decoration:none;text-transform:uppercase;min-height:40px;display:inline-flex;align-items:center}
+.pill{position:fixed;z-index:1;transform:translate(-50%,0);pointer-events:none;font:700 12px/1 Oswald;padding:4px 7px;border-radius:999px;background:#3a3c40;color:#fff;border:2px solid #fff;white-space:nowrap;box-shadow:0 1px 3px #0003}
+.pill.back-row{background:#fff;color:var(--ink);border-color:var(--ink)}
+.pill.set{background:var(--red);border-color:#fff;width:24px;height:24px;padding:0;display:grid;place-items:center;border-radius:50%}
+.dock{position:fixed;left:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:3;display:flex;gap:14px;align-items:flex-end}
+.order{background:#ffffffd9;border:2px solid var(--ink);border-radius:8px;padding:6px 8px}
+.order b{display:block;font-size:12px;letter-spacing:.05em;text-align:center;margin-bottom:4px}
+.grid{display:grid;grid-template-columns:repeat(3,46px);gap:3px}
+.grid div{position:relative;height:26px;border:1.5px solid var(--ink);border-radius:4px;display:grid;place-items:center;font:700 12px Oswald;background:#fff;transition:background .3s,color .3s}
+.grid div i{position:absolute;left:3px;top:1px;font:500 9px Oswald;font-style:normal;opacity:.55}
+.grid div.f{background:#2d2f33;color:#fff}
+.grid div.sx{background:var(--red);color:#fff}
+.legend{display:grid;gap:4px;font:700 12px Oswald;text-transform:uppercase;background:#ffffffd9;border:2px solid var(--ink);border-radius:8px;padding:8px 10px}
+.legend span{display:flex;align-items:center;gap:6px}.legend i{width:12px;height:12px;border-radius:50%;border:1.5px solid var(--ink)}
+.ctl{position:fixed;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:3;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;max-width:calc(100vw - 24px)}
+.ctl button{font:700 15px Oswald;min-width:40px;min-height:40px;border:2px solid var(--ink);border-radius:6px;background:#fff;color:var(--ink);cursor:pointer;padding:0 10px}
+.ctl button[aria-pressed=true]{background:var(--ink);color:#fff}
+.ctl button.on{background:var(--red);border-color:var(--red);color:#fff}
+.ctl button:focus-visible,.back:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.note{position:fixed;right:12px;bottom:calc(64px + env(safe-area-inset-bottom));z-index:2;max-width:300px;text-align:right;font:500 13px/1.35 Oswald;color:#4a4d52}
+@media (max-width:700px){.top{top:calc(58px + env(safe-area-inset-top))}.dock{bottom:calc(112px + env(safe-area-inset-bottom));gap:8px}.legend{display:none}.ctl{left:12px;right:12px;justify-content:center}.note{display:none}.grid{grid-template-columns:repeat(3,42px)}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js"}}</script>
+</head>
+<body>
+<canvas id="c" aria-label="A 3D volleyball court showing six players moving through a 5-1 rotation"></canvas>
+<a class="back" href="../" aria-label="Back to all styles">← Styles</a>
+<div class="top" aria-live="polite"><div class="k" id="k">Rotation 1 of 6</div><h1 id="h">Setter in 1</h1><div class="s" id="s"></div></div>
+<div class="dock"><div class="order"><b>ROTATION ORDER</b><div class="grid" id="grid"></div></div>
+ <div class="legend"><span><i style="background:#e0262b"></i>Setter</span><span><i style="background:#2d2f33"></i>Front row</span><span><i style="background:#fff"></i>Back row</span></div></div>
+<div class="note" id="note">Before the serve is hit, nobody may overlap: each front-row player stays nearer the net than the player behind, and each row keeps its left-to-right order.</div>
+<nav class="ctl" id="ctl" aria-label="Rotations"></nav>
+<script type="module">
+import * as THREE from 'three';
+const cv=document.getElementById('c');
+const R=new THREE.WebGLRenderer({canvas:cv,antialias:true});R.setPixelRatio(Math.min(devicePixelRatio,2));R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;R.toneMapping=THREE.ACESFilmicToneMapping;
+const S=new THREE.Scene();S.background=new THREE.Color(0xe7e8ea);
+const cam=new THREE.PerspectiveCamera(30,1,.1,200);
+S.add(new THREE.HemisphereLight(0xffffff,0x9aa0a6,1.5));
+const sun=new THREE.DirectionalLight(0xffffff,2.2);sun.position.set(-6,16,10);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-12,right:12,top:14,bottom:-14});sun.shadow.radius=4;S.add(sun);
+
+/* ---------- court: x left/right as seen from behind our end line, z = metres from the net ---------- */
+const M=(c,r=.85)=>new THREE.MeshStandardMaterial({color:c,roughness:r});
+const floor=new THREE.Mesh(new THREE.PlaneGeometry(80,80),M(0xdedfe2));floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;S.add(floor);
+const gridT=(()=>{const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,256,256);x.strokeStyle='#00000012';x.lineWidth=2;for(let i=0;i<=256;i+=32){x.beginPath();x.moveTo(i,0);x.lineTo(i,256);x.stroke();x.beginPath();x.moveTo(0,i);x.lineTo(256,i);x.stroke()}const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(40,40);return t})();
+floor.material.map=gridT;
+const court=new THREE.Mesh(new THREE.PlaneGeometry(9,18),M(0xc5c8cd));court.rotation.x=-Math.PI/2;court.position.y=.002;court.receiveShadow=true;S.add(court);
+const front=new THREE.Mesh(new THREE.PlaneGeometry(9,3),M(0xb7bbc1));front.rotation.x=-Math.PI/2;front.position.set(0,.003,1.5);front.receiveShadow=true;S.add(front);
+const lineM=new THREE.MeshBasicMaterial({color:0x17181a});
+const ln=(x1,z1,x2,z2,w=.06)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(Math.hypot(x2-x1,z2-z1)+w,w),lineM);m.rotation.x=-Math.PI/2;m.rotation.z=-Math.atan2(z2-z1,x2-x1);m.position.set((x1+x2)/2,.006,(z1+z2)/2);S.add(m)};
+ln(-4.5,-9,-4.5,9);ln(4.5,-9,4.5,9);ln(-4.5,9,4.5,9);ln(-4.5,-9,4.5,-9);ln(-4.5,0,4.5,0);ln(-4.5,3,4.5,3);ln(-4.5,-3,4.5,-3);
+for(let x=-7.5;x<-4.6;x+=.6){ln(x,3,x+.3,3,.05);ln(-x,3,-x-.3,3,.05)}
+// net
+const netT=(()=>{const c=document.createElement('canvas');c.width=512;c.height=64;const x=c.getContext('2d');x.strokeStyle='#17181a';x.lineWidth=2;for(let i=0;i<=512;i+=8){x.beginPath();x.moveTo(i,0);x.lineTo(i,64);x.stroke()}for(let j=0;j<=64;j+=8){x.beginPath();x.moveTo(0,j);x.lineTo(512,j);x.stroke()}return new THREE.CanvasTexture(c)})();
+const net=new THREE.Mesh(new THREE.PlaneGeometry(10,1),new THREE.MeshBasicMaterial({map:netT,transparent:true,opacity:.75,side:THREE.DoubleSide,depthWrite:false}));net.position.set(0,1.93,0);S.add(net);
+const band=new THREE.Mesh(new THREE.BoxGeometry(10,.07,.03),M(0xffffff,.5));band.position.set(0,2.43,0);S.add(band);
+[-5.1,5.1].forEach(x=>{const p=new THREE.Mesh(new THREE.CylinderGeometry(.05,.05,2.6,12),M(0x2d2f33,.4));p.position.set(x,1.3,0);p.castShadow=true;S.add(p)});
+[-4.5,4.5].forEach(x=>{const a=new THREE.Mesh(new THREE.CylinderGeometry(.01,.01,.8,6),M(0xe0262b));a.position.set(x,2.83,0);S.add(a)});
+
+/* ---------- players: simple matte figures ---------- */
+const COL={set:0xe0262b,front:0x2d2f33,back:0xf4f5f6,opp:0x8d9299};
+function figure(col){const g=new THREE.Group(),mat=M(col,.75),skin=M(0xb9bcc1,.8);
+ const cap=(r,l,m)=>{const o=new THREE.Mesh(new THREE.CapsuleGeometry(r,l,6,12),m);o.castShadow=true;return o};
+ const torso=cap(.2,.5,mat);torso.position.y=1.17;torso.scale.z=.75;
+ const head=new THREE.Mesh(new THREE.SphereGeometry(.15,20,14),skin);head.position.y=1.66;head.castShadow=true;
+ const limb=(x,y,r,l,m)=>{const p=new THREE.Group();p.position.set(x,y,0);const c=cap(r,l,m);c.position.y=-l/2-r*.6;p.add(c);return p};
+ const legL=limb(-.11,.86,.085,.56,mat),legR=limb(.11,.86,.085,.56,mat),armL=limb(-.28,1.4,.065,.46,skin),armR=limb(.28,1.4,.065,.46,skin);
+ g.add(torso,head,legL,legR,armL,armR);g.userData={mat,legL,legR,armL,armR,torso,ph:Math.random()*6};return g}
+// lineup in rotation 1: zone -> player
+const L1={1:'S',2:'OH1',3:'MB1',4:'OPP',5:'OH2',6:'MB2'};
+const ROLES=['S','OH1','MB1','OPP','OH2','MB2'];
+const P={};ROLES.forEach(r=>{const f=figure(0xffffff);S.add(f);const pill=document.createElement('div');pill.className='pill';document.body.append(pill);P[r]={f,pill,segs:[],pos:new THREE.Vector3(),y:0}});
+const server=figure(COL.opp);server.position.set(2.6,0,-10.2);server.rotation.y=Math.PI;S.add(server);
+const ZB={4:[-3,2],3:[0,2],2:[3,2],5:[-3,6.4],6:[0,6.4],1:[3,6.4]};
+/* receive spots per rotation, keyed by what the player shows (L = the libero in for the back-row middle). Every set passes the overlap rule. */
+const RX=[
+ {OPP:[-3.3,1.0],MB1:[-.6,1.2],OH1:[2.4,5.2],OH2:[-2.6,5.4],L:[0,5.6],S:[3.8,6.4]},
+ {OH2:[-2.8,5.0],OPP:[.3,1.0],MB1:[2.6,1.0],L:[-.4,5.8],S:[.75,2.3],OH1:[2.4,5.6]},
+ {MB2:[-3.0,.9],OH2:[-1.6,4.8],OPP:[3.2,1.0],S:[-2.4,1.9],OH1:[.6,5.4],L:[2.6,5.6]},
+ {S:[-3.2,.8],MB2:[.2,1.0],OH2:[2.4,4.8],OH1:[-2.4,5.2],L:[.2,5.6],OPP:[3.8,6.4]},
+ {OH1:[-2.6,4.6],S:[.2,.9],MB2:[2.8,1.0],L:[-.4,5.4],OPP:[1.0,7.4],OH2:[2.4,5.4]},
+ {MB1:[-2.2,1.0],OH1:[-1.4,4.6],S:[3.4,.8],OPP:[-3.6,6.6],OH2:[.8,5.4],L:[2.6,5.6]}];
+const SZ=[1,6,5,4,3,2],PASSER=['L','OH2','OH1','L','OH1','OH2'];
+const START=['Start behind the outside','Start behind the opposite','Start behind the middle','Setter starts at the net','Setter starts at the net','Setter starts at the net'];
+const RUN=['3 front-row hitters','3 front-row hitters','3 front-row hitters','2 front-row hitters + a back-row attack','2 front-row hitters + a back-row attack','2 front-row hitters + a back-row attack'];
+const TARGET=[1.3,.7],ATK={OH:[-4.1,3.3],MB:[-.2,2.7],OPP:[4.1,3.3]},BACK={OH:[-.3,5.2],OPP:[3.3,5.4],L:[-2.6,6.2]};
+const zonesOf=r=>{const z={};for(let k=1;k<=6;k++)z[k]=L1[((k-1+r)%6)+1];return z};
+const isBack=k=>k===1||k===5||k===6;
+const show=(role,k)=>role.startsWith('MB')&&isBack(k)?'L':role;
+
+/* ---------- floor marks: the setter's red run, everyone else's dotted path, overlap checks ---------- */
+const marks=new THREE.Group();S.add(marks);
+const red=new THREE.MeshBasicMaterial({color:0xe0262b}),dotM=new THREE.MeshBasicMaterial({color:0x3a3c40}),okM=new THREE.MeshBasicMaterial({color:0x22a35a,transparent:true,opacity:.9});
+let runTube=null,dots=[],checks=[];
+function strip(x1,z1,x2,z2,w,mat){const m=new THREE.Mesh(new THREE.PlaneGeometry(Math.hypot(x2-x1,z2-z1),w),mat);m.rotation.x=-Math.PI/2;m.rotation.z=-Math.atan2(z2-z1,x2-x1);m.position.set((x1+x2)/2,.012,(z1+z2)/2);return m}
+
+/* ---------- ball ---------- */
+const ball=new THREE.Mesh(new THREE.SphereGeometry(.11,24,16),M(0xf2c230,.5));ball.castShadow=true;S.add(ball);
+const arc=(a,b,h,u)=>new THREE.Vector3(a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u+h*4*u*(1-u),a[2]+(b[2]-a[2])*u);
+
+/* ---------- one rotation, as a timeline ---------- */
+let rot=0,T=0,playing=true,auto=true,BP=[];const DUR=8.6;
+const ease=u=>u<.5?2*u*u:1-Math.pow(-2*u+2,2)/2;
+function seg(p,t0,t1,to){const from=p.segs.length?p.segs[p.segs.length-1].to:[p.pos.x,p.pos.z];p.segs.push({t0,t1,from,to})}
+function at(p,t){let x=p.pos.x,z=p.pos.z;for(const s of p.segs){if(t<s.t0)break;const u=Math.min(1,(t-s.t0)/(s.t1-s.t0));x=s.from[0]+(s.to[0]-s.from[0])*ease(u);z=s.from[1]+(s.to[1]-s.from[1])*ease(u)}return[x,z]}
+let ZN,hitter,setFrom;
+function setup(r,first){rot=r;T=first?1.3:0;ZN=zonesOf(r);marks.clear();dots=[];checks=[];
+ const zoneOf={};for(const k in ZN)zoneOf[ZN[k]]=+k;
+ ROLES.forEach(role=>{const p=P[role],k=zoneOf[role],lab=show(role,k),rx=RX[r][lab];p.segs=[];if(first){p.pos.set(ZB[k][0],0,ZB[k][1])}
+  p.k=k;p.lab=lab;p.back=isBack(k);
+  seg(p,0,1.3,ZB[k]);seg(p,1.4,2.8,rx);
+  let dest;if(role==='S')dest=TARGET;else if(!p.back)dest=ATK[role.replace(/\d/,'')];else dest=BACK[lab==='L'?'L':role.replace(/\d/,'')];
+  const go=role==='S'?3.75:4.85;seg(p,go,go+(role==='S'?1.15:.75),dest);p.dest=dest;p.rx=rx;
+  if(!p.back&&role.startsWith('OH')){hitter=p;seg(p,5.6,6.3,[-3.4,1.0])}
+  // floor paths
+  if(role==='S'){const curve=new THREE.QuadraticBezierCurve3(new THREE.Vector3(rx[0],.02,rx[1]),new THREE.Vector3((rx[0]+dest[0])/2+.6,.02,(rx[1]+dest[1])/2+.4),new THREE.Vector3(dest[0],.02,dest[1]));
+   const tg=new THREE.TubeGeometry(curve,60,.07,6);runTube=new THREE.Mesh(tg,red);runTube.scale.y=.25;marks.add(runTube);tg.setDrawRange(0,0)}
+  else{const n=Math.max(3,Math.floor(Math.hypot(dest[0]-rx[0],dest[1]-rx[1])/.35));for(let i=1;i<n;i++){const d=new THREE.Mesh(new THREE.CircleGeometry(.05,10),dotM);d.rotation.x=-Math.PI/2;d.position.set(rx[0]+(dest[0]-rx[0])*i/n,.013,rx[1]+(dest[1]-rx[1])*i/n);d.visible=false;marks.add(d);dots.push(d)}}});
+ // overlap checks between neighbours: columns (front ahead of back) and rows (left of right)
+ [[4,5],[3,6],[2,1],[4,3],[3,2],[5,6],[6,1]].forEach(([a,b])=>{const pa=P[ZN[a]].rx,pb=P[ZN[b]].rx;const m=strip(pa[0],pa[1],pb[0],pb[1],.05,okM);m.visible=false;marks.add(m);checks.push(m)});
+ // headings and the order grid
+ document.getElementById('k').textContent=`Rotation ${r+1} of 6`;document.getElementById('h').textContent=`Setter in ${SZ[r]}`;
+ document.getElementById('grid').innerHTML=[4,3,2,5,6,1].map(k=>{const role=ZN[k],lab=show(role,k);return `<div class="${role==='S'?'sx':isBack(k)?'':'f'}"><i>${k}</i>${lab}</div>`}).join('');
+ [...document.querySelectorAll('#ctl .n')].forEach((b,i)=>b.classList.toggle('on',i===r));
+ const passer=Object.values(P).find(p=>p.lab===PASSER[r]);
+ BP=[{t0:3.6,t1:4.7,a:[2.6,2.9,-10],b:[passer.rx[0],1.0,passer.rx[1]-.25],h:2.0},{t0:4.7,t1:5.5,a:[passer.rx[0],1.0,passer.rx[1]-.25],b:[TARGET[0],2.5,TARGET[1]],h:2.2},{t0:5.5,t1:6.42,a:[TARGET[0],2.5,TARGET[1]],b:[-3.45,3.05,1.05],h:1.7},{t0:6.42,t1:6.8,a:[-3.45,3.05,1.05],b:[.6,.11,-6.4],h:.15}];}
+let subNow='';
+function sub(s){if(s===subNow)return;subNow=s;const el=document.getElementById('s');el.style.opacity=0;setTimeout(()=>{el.textContent=s;el.style.opacity=1},180)}
+
+/* ---------- controls ---------- */
+const ctl=document.getElementById('ctl');
+const btn=(t,fn,cls,lab)=>{const b=document.createElement('button');b.type='button';b.textContent=t;if(cls)b.className=cls;if(lab)b.setAttribute('aria-label',lab);b.onclick=fn;ctl.append(b);return b};
+for(let i=0;i<6;i++)btn(String(i+1),()=>{setup(i);auto=false;pp.textContent='Ⅱ';playing=true},'n',`Rotation ${i+1}, setter in ${SZ[i]}`);
+const pp=btn('Ⅱ',()=>{playing=!playing;pp.textContent=playing?'Ⅱ':'▶'},'', 'Pause or play');
+const ab=btn('Auto',()=>{auto=!auto;ab.setAttribute('aria-pressed',auto)},'','Go on to the next rotation automatically');ab.setAttribute('aria-pressed','true');
+addEventListener('keydown',e=>{if(e.key==='ArrowRight'){setup((rot+1)%6);auto=false;ab.setAttribute('aria-pressed',false)}if(e.key==='ArrowLeft'){setup((rot+5)%6);auto=false;ab.setAttribute('aria-pressed',false)}if(e.key===' '){e.preventDefault();pp.click()}});
+
+/* ---------- layout ---------- */
+function resize(){const w=innerWidth,h=innerHeight,a=w/h;R.setSize(w,h,false);cam.aspect=a;
+ if(a<.75){cam.fov=38;cam.position.set(0,25,21);cam.lookAt(0,0,3.6)}else if(a<1.2){cam.fov=32;cam.position.set(0,20,20);cam.lookAt(0,0,3.4)}else{cam.fov=30;cam.position.set(0,16.5,19.5);cam.lookAt(0,0,3.3)}
+ cam.updateProjectionMatrix()}
+addEventListener('resize',resize);resize();
+
+/* ---------- loop ---------- */
+setup(0,true);
+const clock=new THREE.Clock(),v=new THREE.Vector3(),RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function frame(){const dt=Math.min(clock.getDelta(),.05);if(playing)T+=dt;
+ if(T>DUR){if(auto)setup((rot+1)%6);else setup(rot)}
+ // headings
+ sub(T<1.35?'':T<3.7?START[rot]:RUN[rot]);
+ // players
+ ROLES.forEach(role=>{const p=P[role],[x,z]=at(p,T),[x0,z0]=at(p,T-.05),vx=(x-x0)/.05,vz=(z-z0)/.05,sp=Math.hypot(vx,vz),f=p.f,u=f.userData;
+  f.position.set(x,0,z);const want=sp>.3?Math.atan2(-vx,-vz):0;let d=want-f.rotation.y;d=Math.atan2(Math.sin(d),Math.cos(d));f.rotation.y+=d*Math.min(1,dt*10);
+  u.ph+=dt*(4+sp*2.4);const run=Math.min(1,sp/2.5),sw=Math.sin(u.ph)*.9*run;
+  u.legL.rotation.x=sw;u.legR.rotation.x=-sw;u.armL.rotation.x=-sw*.8-(1-run)*.55;u.armR.rotation.x=sw*.8-(1-run)*.55;u.torso.rotation.x=-run*.25;
+  let y=0;if(p===hitter&&T>6.15&&T<6.85){y=Math.sin((T-6.15)/.7*Math.PI)*.85;u.armR.rotation.x=-2.6;u.armL.rotation.x=-2.2}
+  if(role==='S'&&T>5.35&&T<5.75){u.armL.rotation.x=u.armR.rotation.x=-2.9}
+  f.position.y=y;
+  const c=role==='S'?COL.set:p.back?COL.back:COL.front;u.mat.color.lerp(new THREE.Color(c),Math.min(1,dt*6));
+  v.set(x,0,z+.38).project(cam);const pl=p.pill;pl.style.left=(v.x*.5+.5)*innerWidth+'px';pl.style.top=(-v.y*.5+.5)*innerHeight+'px';
+  pl.textContent=role==='S'?'S':p.lab;pl.className='pill'+(role==='S'?' set':p.back?' back-row':'')});
+ // server swing
+ server.userData.armR.rotation.x=T>3.35&&T<3.75?-2.8+(T-3.35)*5:-.4;server.userData.armL.rotation.x=-.4;
+ // floor marks
+ if(runTube){const n=runTube.geometry.index.count,u=Math.max(0,Math.min(1,(T-3.75)/1.15));runTube.geometry.setDrawRange(0,Math.floor(n*u/6)*6);runTube.visible=T>3.75}
+ dots.forEach(d=>d.visible=T>4.85);
+ const ck=T>2.6&&T<3.75;checks.forEach(m=>m.visible=ck);okM.opacity=ck?Math.min(.9,(T-2.6)*3):0;
+ // ball
+ const b=BP.find(s=>T>=s.t0&&T<s.t1);if(b){ball.visible=true;ball.position.copy(arc(b.a,b.b,b.h,(T-b.t0)/(b.t1-b.t0)));ball.rotation.x+=dt*8}else if(T>=6.8&&T<7.6){ball.visible=true;ball.position.set(.6,.11,-6.4)}else ball.visible=false;
+ R.render(S,cam);requestAnimationFrame(frame)}
+frame();
+window.RO={setup,get T(){return T},set T(v){T=v},P,get rot(){return rot},set playing(v){playing=v}};
+</script>
+</body>
+</html>
