@@ -1,6 +1,6 @@
 # Animation styles
 
-Forty-six browser prototypes, each built in a different illustration and animation style. All but twenty are tied to an existing project. Every page is a single static HTML file drawn live with SVG, canvas or Three.js. There is no build step.
+Fifty-one browser prototypes, each built in a different illustration and animation style. All but twenty-five are tied to an existing project. Every page is a single static HTML file drawn live with SVG, canvas or Three.js. There is no build step.
 
 **Live:** https://clarkngo.github.io/animation-styles/ · [recently added](https://clarkngo.github.io/animation-styles/#recent) · [by style](https://clarkngo.github.io/animation-styles/#style)
 
@@ -51,6 +51,11 @@ Forty-six browser prototypes, each built in a different illustration and animati
 | [Lake Crossing](lake-crossing/) | Anime-style 3D, six keywords | A light rail train over a floating bridge at golden hour. Cel shading, painted textures, cloth simulation, planar reflections, god rays and a parallax sky switch on one at a time. |
 | [Quad Bloom](quad-bloom/) | Realistic 3D, thirteen keywords | A college quad in cherry-blossom season with Collegiate Gothic halls. Thirteen realism keywords (procedural modeling, hydraulic erosion, instanced foliage, PBR, imperfections, golden hour, GI, AO, subsurface scattering, Fresnel, volumetric light, wind, aerial perspective) switch on one at a time. |
 | [Roll to Rise](pixel-con-save/) | Pixel tavern dice game | An original New Year's morning in a pixel-art tavern: roll d20 Constitution saves (DC 12) to wake a sleeping party before noon check-out, with advantage from friends already up, nat 1s and nat 20s. Drawn in code; lute loop, snoring and dice synthesized. |
+| [Dockside '97](dock-fighter/) | 90s low-poly fighting game | Two original fighters on a container dock at dusk, rendered like a 90s 3D console: 320×240 render target, vertex snapping, affine texture wobble, Gouraud lighting, near fog and 15-bit dithering. Best of three against a CPU, with a Kokoro TTS announcer and a synthesized soundtrack. |
+| [Deck Hand](deck-hand/) | 8-bit console platformer | A container ship in a storm, built inside 8-bit console limits: 256×240, 8×8 tiles, 4+4 palettes of three colours, 16×16 attribute blocks, a split-scroll status bar and eight sprites per scanline (toggle it to see the flicker go away). Chiptune on pulse, triangle and noise voices. |
+| [Grid Watch](grid-watch/) | Arcade vector game | Glowing vector lines with phosphor persistence and a stroke font. Fly a wireframe drone over a city power grid and stop malicious packets on the transmission lines before they reach the substation. |
+| [Rainbound](rainbound/) | Green LCD handheld RPG | A tiny creature RPG on an original handheld shell: 160×144 in four greens, dot-matrix grid, ghosting and pixel shadows. Walk a rainy town, rustle the ferns, battle one of three original creatures and befriend it with a snack. |
+| [Bay Drive](bay-drive/) | Realistic 3D, six keywords | A grey metallic subcompact sedan on Roxas Boulevard beside Manila Bay at sunset, ending at a big globe landmark by the seaside. Flat blockout first, then procedural instancing, PBR materials, planar reflections, emissive bloom, volumetric light and color grading, one at a time. |
 | [OWS-1 oily water separator](bilge-separator/) | Process mimic | A ship's bilge system in the flat engine-room cutaway style of the [maritime-labs](https://clarkngo.github.io/maritime-labs/) simulators: oily water through a two-stage separator, a 15 ppm bilge alarm, an automatic stopping valve and the Oil Record Book entry. Four scenarios, including a fresh-water-flushed sample line that makes the screen read clean while the sea gets oil |
 
 ## Run locally

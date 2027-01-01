@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bay Drive · Roxas Boulevard at sunset, six keywords</title>
+<meta name="description" content="A grey metallic subcompact sedan drives south on Roxas Boulevard beside Manila Bay at sunset, past the palm-lined baywalk and jeepneys, to a big globe landmark by the seaside. It starts as a flat blockout, then six rendering keywords switch on one at a time: procedural instancing, PBR materials, planar reflections, emissive bloom, volumetric light and color grading. Three.js, drawn live.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#1c1424;color:#fff;font-family:Outfit,system-ui,sans-serif;overflow:hidden}
+canvas{display:block;width:100vw;height:100vh;height:100dvh}
+.tl{position:fixed;left:12px;top:calc(12px + env(safe-area-inset-top));display:flex;gap:8px;z-index:5}
+.chip,.kw{font:inherit;font-weight:700;font-size:14px;color:#fff;background:#1c1424b0;border:1px solid #ffffff40;border-radius:999px;padding:8px 14px;min-height:40px;display:inline-flex;align-items:center;gap:6px;text-decoration:none;cursor:pointer;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+a:focus-visible,button:focus-visible{outline:3px solid #ffc36a;outline-offset:2px}
+#head{position:fixed;right:16px;top:calc(14px + env(safe-area-inset-top));text-align:right;z-index:4;text-shadow:0 2px 12px #0009;pointer-events:none}
+#head h1{margin:0;font-weight:800;font-size:clamp(22px,3vw,36px)}
+#head p{margin:2px 0 0;font-size:clamp(11px,1.2vw,14px);opacity:.88}
+#spd{position:fixed;left:18px;bottom:calc(150px + env(safe-area-inset-bottom));z-index:4;text-shadow:0 2px 10px #000a;pointer-events:none}
+#spd b{font-size:clamp(34px,4.6vw,56px);font-weight:800;font-variant-numeric:tabular-nums}#spd i{font-style:normal;font-size:15px;opacity:.85;margin-left:4px}
+#spd div{font-size:13px;letter-spacing:.08em;opacity:.9;margin-top:2px}
+#cap{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(560px,92vw);background:#1c1424c8;border:1px solid #ffffff30;border-radius:16px;padding:11px 18px;z-index:4;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+#cap b{display:block;font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:#ffc36a;margin-bottom:2px}
+#cap span{font-size:15px;line-height:1.45}
+#bar{position:fixed;left:0;right:0;bottom:calc(14px + env(safe-area-inset-bottom));display:flex;flex-wrap:wrap;justify-content:center;gap:8px;padding:0 10px;z-index:5}
+.kw[aria-pressed=true]{background:#ffc36a;color:#1c1424;border-color:#ffc36a}
+.kw .n{opacity:.6;font-size:12px}
+#tour{background:#ff6f59;border-color:#ff6f59}
+@media (max-width:760px){#head{top:calc(64px + env(safe-area-inset-top))}#bar{flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;scrollbar-width:none}#bar::-webkit-scrollbar{display:none}.kw{flex:0 0 auto;font-size:13px;padding:7px 11px}#cap{bottom:calc(68px + env(safe-area-inset-bottom))}#cap span{font-size:14px}#spd{bottom:auto;top:calc(150px + env(safe-area-inset-top));left:14px}#spd b{font-size:34px}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"}}</script>
+</head>
+<body>
+<canvas id="c" aria-label="A grey sedan driving along Manila Bay at sunset"></canvas>
+<div class="tl"><a class="chip" href="../" aria-label="Back to all styles">← Styles</a><button class="chip" id="snd" type="button" aria-pressed="true" title="Sound (M)">♪ On</button></div>
+<div id="head"><h1>Bay Drive</h1><p>Roxas Boulevard to the seaside globe · six keywords, one at a time</p></div>
+<div id="spd" aria-hidden="true"><b id="kmh">0</b><i>km/h</i><div id="dist">SEASIDE GLOBE · 1.1 km</div></div>
+<div id="cap" aria-live="polite"><b id="capK">Plain 3D</b><span id="capT">No keywords yet.</span></div>
+<div id="bar" role="group" aria-label="Rendering keywords"></div>
+<script type="module">
+import * as THREE from 'three';
+import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
+import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
+import {ShaderPass} from 'three/addons/postprocessing/ShaderPass.js';
+import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
+import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
+import {Reflector} from 'three/addons/objects/Reflector.js';
+import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+const $=id=>document.getElementById(id);
+let sd=11;const rnd=()=>(sd=(sd*16807)%2147483647)/2147483647,rr=(a,b)=>a+rnd()*(b-a),clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
+const KW=[['inst','Procedural instancing','Coconut palms, baywalk lamps, towers and jeepneys, generated once and repeated down the whole boulevard.'],
+ ['pbr','PBR materials','Metal, glass, asphalt and paint respond to light. The grey metallic paint picks up the sunset.'],
+ ['refl','Planar reflections','Manila Bay mirrors the sky and the low sun, and the car’s clear coat reflects the street.'],
+ ['bloom','Emissive bloom','Street lamps, tail lights, jeepney trim and the globe start to glow as the sun goes down.'],
+ ['rays','Volumetric light','Sun shafts cross the bay and a warm haze settles over the boulevard.'],
+ ['grade','Color grading','A golden-hour grade: warm highlights, teal shadows and a soft vignette.']];
+const ON={inst:false,pbr:false,refl:false,bloom:false,rays:false,grade:false};
+
+/* ---------- renderer ---------- */
+const canvas=$('c'),renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1;
+const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(50,1,.2,6000);
+const SUN=new THREE.Vector3(.5,.065,-.86).normalize(),FOGC=new THREE.Color(0xe8a07a);
+scene.fog=new THREE.FogExp2(FOGC,.0011);
+const hemi=new THREE.HemisphereLight(0xffd2b0,0x4a3a5a,1.1);scene.add(hemi);
+const sunL=new THREE.DirectionalLight(0xffb27a,2.4);sunL.position.copy(SUN).multiplyScalar(100);scene.add(sunL);
+
+/* ---------- sky ---------- */
+const skyU={sunDir:{value:SUN}};
+const skyMat=new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,uniforms:skyU,vertexShader:`varying vec3 vD;void main(){vD=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+ fragmentShader:`uniform vec3 sunDir;varying vec3 vD;void main(){vec3 d=normalize(vD);float h=d.y;
+  vec3 top=vec3(.2,.2,.5),mid=vec3(.85,.42,.42),hor=vec3(1.2,.62,.34);vec3 c=mix(hor,mid,smoothstep(0.,.12,h));c=mix(c,top,smoothstep(.1,.45,h));
+  float s=max(dot(d,sunDir),0.);c+=vec3(1.,.48,.2)*pow(s,6.)*.55+vec3(1.,.72,.4)*pow(s,90.)*.8;if(s>.99955)c=vec3(7.,4.6,2.6);
+  if(h<0.)c=mix(hor*.8,vec3(.35,.25,.35),clamp(-h*5.,0.,1.));gl_FragColor=vec4(c,1.);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+ }`});
+const sky=new THREE.Mesh(new THREE.SphereGeometry(5000,32,16),skyMat);scene.add(sky);
+// an environment for reflections: the same sky, prefiltered
+const pmrem=new THREE.PMREMGenerator(renderer);const envScene=new THREE.Scene();envScene.add(new THREE.Mesh(new THREE.SphereGeometry(100,32,16),skyMat.clone()));
+const envMap=pmrem.fromScene(envScene,.02).texture;
+
+/* ---------- material pairs: a flat blockout material and a physically based one ---------- */
+const MATS=[];
+function mat(color,o={}){const flat=new THREE.MeshLambertMaterial({color,side:o.side||THREE.FrontSide,emissive:o.emis||0,emissiveIntensity:o.ei||0});
+ const Ctor=o.phys?THREE.MeshPhysicalMaterial:THREE.MeshStandardMaterial;const std=new Ctor({color,roughness:o.rough??.8,metalness:o.metal??0,map:o.map||null,side:o.side||THREE.FrontSide,emissive:o.emis||0,emissiveMap:o.emap||null,emissiveIntensity:o.ei||0,envMapIntensity:o.env??.6,...(o.phys?{clearcoat:o.cc??1,clearcoatRoughness:.08}:{})});
+ const m={flat,std,meshes:[],o};MATS.push(m);return m}
+function mk(geo,m,parent=scene,Ctor=THREE.Mesh,count){const x=Ctor===THREE.InstancedMesh?new THREE.InstancedMesh(geo,m.flat,count):new THREE.Mesh(geo,m.flat);m.meshes.push(x);parent.add(x);return x}
+function canvasTex(w,h,draw,rep){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;if(rep)t.repeat.set(...rep);t.anisotropy=4;return t}
+
+/* ---------- the boulevard: road, median, baywalk, seawall ---------- */
+const LEN=1400,Z0=-LEN+60;
+const asphaltTex=canvasTex(256,256,(x,w,h)=>{x.fillStyle='#4a4650';x.fillRect(0,0,w,h);for(let i=0;i<5000;i++){const v=rr(50,110)|0;x.fillStyle=`rgba(${v},${v},${v+6},.35)`;x.fillRect(rr(0,w),rr(0,h),1.5,1.5)}},[4,120]);
+const road=mat(0x55515a,{map:asphaltTex,rough:.92});
+const roadM=mk(new THREE.PlaneGeometry(32,LEN),road);roadM.rotation.x=-Math.PI/2;roadM.position.set(-14,0,-LEN/2+60);
+const curb=mat(0xd8d2c8,{rough:.8}),median=mat(0x5d7a3e,{rough:1});
+const med=mk(new THREE.BoxGeometry(4,.25,LEN),median);med.position.set(-14,.12,-LEN/2+60);
+for(const x of [-16.1,-11.9]){const c=mk(new THREE.BoxGeometry(.2,.3,LEN),curb);c.position.set(x,.15,-LEN/2+60)}
+const walkTex=canvasTex(128,128,(x,w,h)=>{x.fillStyle='#c9b79f';x.fillRect(0,0,w,h);x.strokeStyle='#a8957c';x.lineWidth=2;for(let i=0;i<=w;i+=32){x.beginPath();x.moveTo(i,0);x.lineTo(i,h);x.stroke();x.beginPath();x.moveTo(0,i);x.lineTo(w,i);x.stroke()}},[4,500]);
+const walk=mat(0xc9b79f,{map:walkTex,rough:.85});
+const bw=mk(new THREE.BoxGeometry(6,.3,LEN),walk);bw.position.set(3,.15,-LEN/2+60);
+const sw=mk(new THREE.BoxGeometry(12,.3,LEN),walk);sw.position.set(-35,.15,-LEN/2+60);
+const seawall=mat(0x8a8276,{rough:.9});const wall=mk(new THREE.BoxGeometry(1.2,2.2,LEN),seawall);wall.position.set(6.6,-.8,-LEN/2+60);
+const railTex=canvasTex(64,64,(x,w,h)=>{x.clearRect(0,0,w,h);x.fillStyle='#f2efe8';x.fillRect(0,0,w,8);x.fillRect(0,h-6,w,6);for(let i=4;i<w;i+=16)x.fillRect(i,0,6,h)},[500,1]);
+const rail=mat(0xf2efe8,{map:railTex,rough:.5});rail.flat.map=railTex;rail.flat.transparent=rail.std.transparent=true;rail.flat.alphaTest=rail.std.alphaTest=.5;rail.o.side=THREE.DoubleSide;rail.flat.side=rail.std.side=THREE.DoubleSide;
+const railM=mk(new THREE.PlaneGeometry(LEN,.8),rail);railM.rotation.y=Math.PI/2;railM.position.set(5.95,.7,-LEN/2+60);
+// lane dashes, moved by the treadmill
+const dashM=mat(0xf4f0e6,{rough:.6});const DASH=new THREE.Group();scene.add(DASH);
+const dashes=mk(new THREE.PlaneGeometry(.16,3),dashM,DASH,THREE.InstancedMesh,4*180);{const d=new THREE.Object3D();let i=0;for(const x of [-8,-4,-24,-20])for(let k=0;k<180;k++){d.position.set(x,.02,-k*8+20);d.rotation.x=-Math.PI/2;d.updateMatrix();dashes.setMatrixAt(i++,d.matrix)}}
+
+/* ---------- Manila Bay: a reflector and a plain twin ---------- */
+const waterShader={uniforms:{color:{value:new THREE.Color(.13,.16,.26)},tDiffuse:{value:null},textureMatrix:{value:null},time:{value:0},sunDir:{value:SUN},fogCol:{value:FOGC},refl:{value:1}},
+ vertexShader:`uniform mat4 textureMatrix;varying vec4 vUv;varying vec3 vW;void main(){vUv=textureMatrix*vec4(position,1.);vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`,
+ fragmentShader:`uniform vec3 color,sunDir,fogCol;uniform sampler2D tDiffuse;uniform float time,refl;varying vec4 vUv;varying vec3 vW;
+ void main(){vec2 p=vW.xz;vec2 d=vec2(sin(p.x*.08+time*.9)+sin(p.y*.21-time*1.2)*.7+sin((p.x+p.y)*.13+time*.6)*.5,cos(p.y*.1+time*.8)+sin(p.x*.19+time*1.1)*.6);
+  vec3 toC=normalize(cameraPosition-vW);float fres=.2+.8*pow(1.-max(toC.y,0.),5.);vec3 sk=mix(vec3(1.1,.6,.38),vec3(.5,.36,.6),clamp(toC.y*5.,0.,1.));
+  vec3 r;if(refl>.5){vec4 u=vUv;float k=.014/(1.+length(cameraPosition-vW)*.003);u.xy+=d*k*u.w;r=texture2DProj(tDiffuse,u).rgb;}else r=sk*.55;
+  vec3 col=mix(color,r,clamp(fres*1.05,0.,1.)*.92);vec3 n=normalize(vec3(d.x*.06,1.,d.y*.06));vec3 hv=normalize(toC+sunDir);col+=vec3(1.,.66,.35)*pow(max(dot(n,hv),0.),refl>.5?300.:60.)*(refl>.5?3.2:.6);
+  float dist=length(cameraPosition-vW);col=mix(col,fogCol,1.-exp(-dist*.00055));gl_FragColor=vec4(col,1.);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+ }`};
+const WG=new THREE.PlaneGeometry(6000,6000);
+const mirror=new Reflector(WG,{clipBias:.003,textureWidth:1024,textureHeight:1024,shader:waterShader});mirror.rotation.x=-Math.PI/2;mirror.position.set(3006.8,-.6,-1500);scene.add(mirror);
+const WU=mirror.material.uniforms;WU.color.value.setRGB(.13,.16,.26);
+const plain=new THREE.Mesh(WG,new THREE.ShaderMaterial({uniforms:THREE.UniformsUtils.clone(WU),vertexShader:waterShader.vertexShader,fragmentShader:waterShader.fragmentShader}));plain.rotation.x=-Math.PI/2;plain.position.copy(mirror.position);scene.add(plain);
+const PWU=plain.material.uniforms;PWU.refl.value=0;PWU.textureMatrix.value=new THREE.Matrix4();
+// across the bay: low mountains on the horizon, ships at anchor
+const mtn=new THREE.MeshBasicMaterial({color:0x6a4a72,fog:false});
+{const s=new THREE.Shape();s.moveTo(-2600,0);let x=-2600;while(x<2600){x+=rr(120,300);s.lineTo(x,rr(40,150)*(1-Math.abs(x)/3200))}s.lineTo(2600,0);const m=new THREE.Mesh(new THREE.ShapeGeometry(s),mtn);m.position.set(3900,-1,-1900);m.rotation.y=-Math.PI/2+.62;scene.add(m)}
+const hull=mat(0x3a3440,{rough:.7,metal:.2}),deck=mat(0xb8452e,{rough:.7});
+for(let i=0;i<6;i++){const g=new THREE.Group();scene.add(g);const L=rr(60,110);const h=mk(new THREE.BoxGeometry(14,7,L),hull,g);h.position.y=2;const c=mk(new THREE.BoxGeometry(12,6,L*.55),i%2?deck:hull,g);c.position.set(0,8,-L*.1);const br=mk(new THREE.BoxGeometry(12,10,8),hull,g);br.position.set(0,10,L*.38);g.position.set(rr(380,1500),0,rr(-300,-1700));g.rotation.y=rr(-.6,.6)}
+
+/* ---------- instanced things: palms, lamps, towers ---------- */
+const TREAD=[];// groups that slide with the car, wrapped by their period
+function tread(period){const g=new THREE.Group();scene.add(g);TREAD.push({g,period});return g}
+// coconut palms: a bent trunk and a crown of drooping fronds, merged
+const trunkG=(()=>{const g=new THREE.CylinderGeometry(.16,.28,10,7,8);const p=g.attributes.position;for(let i=0;i<p.count;i++){const y=p.getY(i)+5;p.setX(i,p.getX(i)+Math.pow(y/10,2)*1.2);p.setY(i,y)}g.computeVertexNormals();return g})();
+const crownG=(()=>{const parts=[];for(let i=0;i<8;i++){const f=new THREE.PlaneGeometry(.9,4.4,1,8);const p=f.attributes.position;for(let j=0;j<p.count;j++){const y=p.getY(j)+2.2;p.setY(j,y);p.setZ(j,-Math.pow(y/4.4,2)*1.8);p.setX(j,p.getX(j)*(1-y/5))}f.rotateX(-Math.PI/2+.5);f.rotateY(i/8*Math.PI*2);parts.push(f)}const g=mergeGeometries(parts);g.translate(1.2,10,0);g.computeVertexNormals();return g})();
+const bark=mat(0x8a7058,{rough:.95}),frond=mat(0x3f7a32,{rough:.8,side:THREE.DoubleSide});frond.flat.side=frond.std.side=THREE.DoubleSide;
+const PALMS=tread(14),NP=2*44;const trunks=mk(trunkG,bark,PALMS,THREE.InstancedMesh,NP),crowns=mk(crownG,frond,PALMS,THREE.InstancedMesh,NP);
+{const d=new THREE.Object3D();let i=0;for(let k=0;k<44;k++)for(const x of [-14,2.6]){d.position.set(x+rr(-.3,.3),.2,-k*14+20);d.rotation.set(0,rr(0,6.28),0);d.scale.setScalar(rr(.85,1.15));d.updateMatrix();trunks.setMatrixAt(i,d.matrix);crowns.setMatrixAt(i,d.matrix);i++}}
+// baywalk lamps: a pole and two glowing globes
+const pole=mat(0x2e3036,{rough:.5,metal:.7}),glow=mat(0xfff1c8,{emis:0xffd79a,ei:.4,rough:.3});
+const LAMPS=tread(28),NL=50;const poles=mk(new THREE.CylinderGeometry(.08,.12,5.2,6),pole,LAMPS,THREE.InstancedMesh,NL),globes=mk(new THREE.SphereGeometry(.32,10,8),glow,LAMPS,THREE.InstancedMesh,NL*2);
+{const d=new THREE.Object3D();for(let k=0;k<NL;k++){d.position.set(5.4,2.6,-k*28+6);d.rotation.set(0,0,0);d.scale.setScalar(1);d.updateMatrix();poles.setMatrixAt(k,d.matrix);for(const s of [0,1]){d.position.set(5.4+(s?.55:-.55),5.1,-k*28+6);d.updateMatrix();globes.setMatrixAt(k*2+s,d.matrix)}}}
+// towers along the city side: hotels, condos, offices
+const winTex=canvasTex(64,128,(x,w,h)=>{x.fillStyle='#d8d0c6';x.fillRect(0,0,w,h);for(let j=4;j<h;j+=8)for(let i=4;i<w;i+=8){x.fillStyle='#3a4a5c';x.fillRect(i,j,5,5)}});
+const winEmis=canvasTex(64,128,(x,w,h)=>{x.fillStyle='#000';x.fillRect(0,0,w,h);for(let j=4;j<h;j+=8)for(let i=4;i<w;i+=8)if(Math.random()<.32){x.fillStyle=Math.random()<.5?'#ffb86a':'#fff0c8';x.fillRect(i,j,5,5)}});
+const tower=mat(0xffffff,{map:winTex,emap:winEmis,emis:0xffffff,ei:.0,rough:.55,metal:.2});
+const TOW=tread(640),NT=2*36;const towers=mk(new THREE.BoxGeometry(1,1,1),tower,TOW,THREE.InstancedMesh,NT);
+{const d=new THREE.Object3D(),c=new THREE.Color();let i=0;const pal=[0xe8dccb,0xc9d4dc,0xf0e4d0,0xb9c2cc,0xd8c4b0,0xa8b8c8];for(const off of [0,-640])for(let k=0;k<36;k++){const w=rr(14,30),dd=rr(14,28),h=rr(18,95)*(k%5===0?1.5:1);d.position.set(-44-rr(0,30)-w/2,h/2,off-k*17.8+rr(-3,3));d.scale.set(w,h,dd);d.rotation.set(0,0,0);d.updateMatrix();towers.setMatrixAt(i,d.matrix);towers.setColorAt(i,c.setHex(pal[i%6]));i++}}
+towers.instanceColor.needsUpdate=true;
+
+/* ---------- the car: a grey metallic subcompact sedan with no badges ---------- */
+function sideShape(pts){const s=new THREE.Shape();s.moveTo(pts[0][0],pts[0][1]);for(let i=1;i<pts.length;i++)s.lineTo(pts[i][0],pts[i][1]);return s}
+function extrude(pts,width,bevel=.06){const g=new THREE.ExtrudeGeometry(sideShape(pts),{depth:width,bevelEnabled:true,bevelSize:bevel,bevelThickness:bevel*1.3,bevelSegments:3,curveSegments:4});g.translate(0,0,-width/2);g.rotateY(-Math.PI/2);return g}
+const paint=mat(0x7c8087,{phys:true,metal:.85,rough:.32,env:1,cc:1}),glass=mat(0x1a2026,{rough:.05,metal:.6,env:1.3}),dark=mat(0x1c1d21,{rough:.8}),chrome=mat(0xc8ccd2,{rough:.2,metal:1}),tire=mat(0x17171a,{rough:.95}),rim=mat(0xa9adb4,{rough:.3,metal:.9});
+const tail=mat(0xb0141a,{emis:0xff1e1e,ei:.5,rough:.3}),head=mat(0xf4f6ff,{emis:0xfff6e0,ei:.3,rough:.2}),plate=mat(0xf2f2ee,{rough:.6});
+const CAR=new THREE.Group();scene.add(CAR);
+mk(extrude([[-2.2,.3],[-2.24,.62],[-2.08,.8],[-.88,.94],[1.5,1.0],[2.16,.98],[2.22,.62],[2.2,.32]],1.62),paint,CAR);
+mk(extrude([[-.86,.95],[-.24,1.36],[.76,1.36],[1.46,1.0]],1.44,.05),glass,CAR);
+const roof=mk(extrude([[-.2,1.36],[.74,1.36],[.7,1.42],[-.14,1.42]],1.36,.05),paint,CAR);
+mk(new THREE.BoxGeometry(1.5,.18,.12),dark,CAR).position.set(0,.42,2.3);
+for(const s of [-1,1]){const t=mk(new RoundedBoxGeometry(.5,.14,.1,2,.03),tail,CAR);t.position.set(s*.58,.9,2.24);const h=mk(new RoundedBoxGeometry(.46,.12,.1,2,.03),head,CAR);h.position.set(s*.56,.7,-2.28);
+ const m=mk(new THREE.BoxGeometry(.1,.12,.22),paint,CAR);m.position.set(s*.9,1.02,-.78)}
+mk(new THREE.BoxGeometry(.52,.14,.04),plate,CAR).position.set(0,.62,2.33);
+mk(new THREE.BoxGeometry(.5,.05,.04),tail,CAR).position.set(0,1.37,1.43);
+const WHEELS=[];for(const [x,z] of [[-.8,-1.35],[.8,-1.35],[-.8,1.35],[.8,1.35]]){const w=new THREE.Group();w.position.set(x,.33,z);CAR.add(w);const t=mk(new THREE.CylinderGeometry(.33,.33,.22,18),tire,w);t.rotation.z=Math.PI/2;const r=mk(new THREE.CylinderGeometry(.22,.22,.235,10),rim,w);r.rotation.z=Math.PI/2;WHEELS.push(w)}
+const shadowMat=new THREE.MeshBasicMaterial({color:0,transparent:true,opacity:.35,depthWrite:false});const csh=new THREE.Mesh(new THREE.PlaneGeometry(2,4.8),shadowMat);csh.rotation.x=-Math.PI/2;csh.position.y=.03;CAR.add(csh);
+CAR.position.set(-2,0,0);
+
+/* ---------- traffic: jeepneys and cars ---------- */
+const JCOL=[0xe23b3b,0x2f6fd6,0xf2b630,0x2fa86a,0xd9489a,0x7a4ad6];
+const silver=mat(0xcfd3d8,{metal:.9,rough:.25,env:1});const jstripes=JCOL.map(c=>mat(c,{rough:.5,emis:c,ei:.0}));jstripes.forEach(j=>j.neon=true);
+const carCols=[0xf0f0f0,0x1d2a44,0x8a1d22,0x2b2b2e,0xb8bcc2].map(c=>mat(c,{metal:.6,rough:.35,env:.9}));
+const TRAFFIC=[];
+function jeepney(i){const g=new THREE.Group();scene.add(g);mk(new RoundedBoxGeometry(2.1,1.6,5.6,2,.08),silver,g).position.y=1.35;mk(new THREE.BoxGeometry(2.2,.14,5.7),jstripes[i%6],g).position.y=2.2;
+ mk(new THREE.BoxGeometry(2.15,.22,5.62),jstripes[(i+2)%6],g).position.y=.9;mk(new THREE.BoxGeometry(2.16,.5,4),glass,g).position.set(0,1.75,.5);mk(new THREE.BoxGeometry(1.8,1,1.3),silver,g).position.set(0,.95,-3.2);
+ mk(new THREE.BoxGeometry(1.9,.12,1.5),jstripes[(i+4)%6],g).position.set(0,2.33,-1.6);for(const s of [-1,1]){mk(new THREE.BoxGeometry(.3,.2,.08),tail,g).position.set(s*.75,1,2.83);mk(new THREE.BoxGeometry(.3,.2,.08),head,g).position.set(s*.6,1.05,-3.86)}
+ for(const [x,z] of [[-.9,-2.6],[.9,-2.6],[-.9,1.8],[.9,1.8]]){const t=mk(new THREE.CylinderGeometry(.42,.42,.3,12),tire,g);t.rotation.z=Math.PI/2;t.position.set(x,.42,z)}return g}
+function sedan(i){const g=new THREE.Group();scene.add(g);const m=carCols[i%5];mk(new RoundedBoxGeometry(1.8,.7,4.5,2,.12),m,g).position.y=.6;mk(new RoundedBoxGeometry(1.5,.55,2.3,2,.12),glass,g).position.set(0,1.18,.15);
+ for(const s of [-1,1]){mk(new THREE.BoxGeometry(.4,.14,.08),tail,g).position.set(s*.6,.75,2.26);mk(new THREE.BoxGeometry(.4,.14,.08),head,g).position.set(s*.6,.7,-2.26)}return g}
+[[ -10,-60,14,'j'],[-6,-130,17,'c'],[-10,-210,19,'c'],[-6,-300,13,'j'],[-10,-380,16,'j'],[-6,-40,18,'c'],[-24,-50,16,'j'],[-20,-160,18,'c'],[-24,-260,15,'c'],[-20,-330,17,'j'],[-28,-110,14,'j'],[-28,-400,16,'c'],[-20,-420,15,'j'],[-24,-20,17,'c']].forEach(([x,z,v,k],i)=>{const g=k==='j'?jeepney(i):sedan(i);const north=x<-16;g.rotation.y=north?Math.PI:0;TRAFFIC.push({g,x,z,v,north,base:k==='j'?0:0})});
+
+/* ---------- the seaside globe at the end of the drive ---------- */
+const END=1100;const GLOBE=new THREE.Group();scene.add(GLOBE);
+const plazaM=mat(0xd6c9b4,{rough:.85});mk(new THREE.BoxGeometry(60,.4,70),plazaM,GLOBE).position.set(30,.1,0);
+const ped=mat(0x9aa2ac,{metal:.6,rough:.4});mk(new THREE.CylinderGeometry(5,6,4,24),ped,GLOBE).position.set(30,2,0);
+const gcore=mat(0x2a5ab0,{metal:.2,rough:.5,emis:0x2a6ad8,ei:.2,env:.35});const gs=mk(new THREE.SphereGeometry(8.6,32,20),gcore,GLOBE);gs.position.set(30,13,0);
+const gline=mat(0xdfe8f4,{emis:0xcfe6ff,ei:.3,metal:.6,rough:.35,env:.5});
+for(let i=-3;i<=3;i++){const r=Math.cos(i/4*Math.PI/2)*9,tor=mk(new THREE.TorusGeometry(r,.12,6,48),gline,GLOBE);tor.rotation.x=Math.PI/2;tor.position.set(30,13+Math.sin(i/4*Math.PI/2)*9,0)}
+for(let i=0;i<6;i++){const tor=mk(new THREE.TorusGeometry(9,.12,6,48),gline,GLOBE);tor.position.set(30,13,0);tor.rotation.y=i/6*Math.PI}
+const MERID=GLOBE.children.slice(-6);
+
+/* ---------- post: bloom, sun shafts, grade ---------- */
+const composer=new EffectComposer(renderer);composer.addPass(new RenderPass(scene,camera));
+const bloom=new UnrealBloomPass(new THREE.Vector2(512,512),.5,.45,.92);composer.addPass(bloom);
+const rays=new ShaderPass({uniforms:{tDiffuse:{value:null},sun:{value:new THREE.Vector2(.8,.5)},amt:{value:0},asp:{value:1}},
+ vertexShader:`varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+ fragmentShader:`uniform sampler2D tDiffuse;uniform vec2 sun;uniform float amt,asp;varying vec2 vUv;
+ void main(){vec3 base=texture2D(tDiffuse,vUv).rgb;if(amt<.001){gl_FragColor=vec4(base,1.);return;}
+  vec2 dl=(vUv-sun)*(1./60.)*.8;float j=fract(sin(dot(vUv,vec2(12.9898,78.233)))*43758.5);vec2 uv=vUv-dl*j;float ill=1.,acc=0.;
+  for(int i=0;i<60;i++){uv-=dl;if(uv.x<0.||uv.y<0.||uv.x>1.||uv.y>1.)break;vec3 s=texture2D(tDiffuse,uv).rgb;float l=dot(s,vec3(.3,.59,.11));vec2 q=(uv-sun)*vec2(asp,1.);acc+=clamp(l-.9,0.,1.5)*exp(-dot(q,q)*8.)*ill;ill*=.97;}
+  gl_FragColor=vec4(base+acc*amt*vec3(1.,.72,.45)*.03,1.);}`});
+composer.addPass(rays);composer.addPass(new OutputPass());
+const grade=new ShaderPass({uniforms:{tDiffuse:{value:null},asp:{value:1}},vertexShader:rays.material.vertexShader,
+ fragmentShader:`uniform sampler2D tDiffuse;uniform float asp;varying vec2 vUv;
+ void main(){vec3 c=texture2D(tDiffuse,vUv).rgb;float l=dot(c,vec3(.299,.587,.114));
+  c=mix(c,c*vec3(.86,1.02,1.08),smoothstep(.5,0.,l)*.6);c=mix(c,c*vec3(1.1,1.0,.86),smoothstep(.35,1.,l)*.7);
+  c=mix(vec3(l),c,1.14);c=pow(max(c,0.),vec3(.96));c=c*1.03-.01;
+  vec2 q=(vUv-.5)*vec2(asp,1.);c*=1.-smoothstep(.45,1.15,length(q))*.5;gl_FragColor=vec4(c,1.);}`});
+composer.addPass(grade);
+
+/* ---------- apply keyword state ---------- */
+const FULL=new Map([[trunks,NP],[crowns,NP],[poles,NL],[globes,NL*2],[towers,NT]]),SPARSE=new Map([[trunks,8],[crowns,8],[poles,5],[globes,10],[towers,12]]);
+function apply(){for(const m of MATS){const k=ON.pbr?m.std:m.flat;for(const x of m.meshes)x.material=k;
+  if(m.std.emissiveIntensity!==undefined){const base=m.o.ei||0;const e=ON.bloom?(m===glow?5:m===tail?3:m===head?2.2:m===gline?.5:m===gcore?.15:m===tower?1.1:m.neon?.5:base):base;m.std.emissiveIntensity=e;m.flat.emissiveIntensity=Math.min(e,.5)}}
+ for(const [mesh,n] of FULL)mesh.count=ON.inst?n:SPARSE.get(mesh);for(const t of TRAFFIC)t.g.visible=ON.inst||TRAFFIC.indexOf(t)<3;
+ scene.environment=ON.pbr?envMap:null;paint.std.envMapIntensity=ON.refl?1.5:.7;paint.std.clearcoat=ON.refl?1:.2;glass.std.envMapIntensity=ON.refl?1.8:.6;
+ mirror.visible=ON.refl;plain.visible=!ON.refl;bloom.enabled=ON.bloom;grade.enabled=ON.grade;
+ scene.fog.density=ON.rays?.0015:.0009;hemi.intensity=ON.pbr?.9:1.15;
+ [...$('bar').querySelectorAll('.kw[data-k]')].forEach(b=>b.setAttribute('aria-pressed',ON[b.dataset.k]))}
+KW.forEach(([k,n],i)=>{const b=document.createElement('button');b.type='button';b.className='kw';b.dataset.k=k;b.innerHTML=`<span class="n">${i+1}</span>${n}`;b.setAttribute('aria-pressed','false');
+ b.onclick=()=>{aInit();stopTour();ON[k]=!ON[k];apply();caption(i+1,ON[k])};$('bar').appendChild(b)});
+const tb=document.createElement('button');tb.type='button';tb.className='kw';tb.id='tour';tb.textContent='▶ One at a time';$('bar').prepend(tb);
+function caption(i,on=true){if(i===0){$('capK').textContent='Plain 3D';$('capT').textContent='No keywords yet: a flat blockout, a handful of palms, a painted-looking bay.'}else if(i===7){$('capK').textContent='Same road, six words';$('capT').textContent='All six together. Tap any keyword to switch it off and compare.'}else{const [,n,t]=KW[i-1];$('capK').textContent=`${i}/6 · ${n}${on?'':' (off)'}`;$('capT').textContent=on?t:'Switched off. Compare the drive without it.'}}
+let tour=null,clock=0;
+function startTour(){tour={t0:clock,k:-1};tb.textContent='■ Stop';for(const k in ON)ON[k]=false;apply()}
+function stopTour(){if(!tour)return;tour=null;tb.textContent='▶ One at a time'}
+tb.onclick=()=>{aInit();tour?stopTour():startTour()};
+addEventListener('keydown',e=>{const n=+e.key;if(n>=1&&n<=6)$('bar').querySelectorAll('.kw[data-k]')[n-1].click();else if(e.code==='KeyT')tb.click();else if(e.code==='KeyM')$('snd').click()});
+
+/* ---------- sound: engine, road, bay, horns and a sunset city-pop loop ---------- */
+const A={ctx:null,on:true};
+function aInit(){if(A.ctx){if(A.ctx.state!=='running')A.ctx.resume();return}try{A.ctx=new (window.AudioContext||window.webkitAudioContext)()}catch(e){return}const c=A.ctx;
+ const comp=c.createDynamicsCompressor();comp.threshold.value=-16;comp.connect(c.destination);A.m=c.createGain();A.m.gain.value=A.on?.8:0;A.m.connect(comp);
+ const nb=c.createBuffer(1,c.sampleRate*2,c.sampleRate),d=nb.getChannelData(0);let b=0;for(let i=0;i<d.length;i++){b=b*.97+(Math.random()*2-1)*.03;d[i]=b*5}A.nb=nb;
+ const road=c.createBufferSource();road.buffer=nb;road.loop=true;const rf=c.createBiquadFilter();rf.type='lowpass';rf.frequency.value=700;A.rg=c.createGain();A.rg.gain.value=.08;road.connect(rf);rf.connect(A.rg);A.rg.connect(A.m);road.start();A.rf=rf;
+ const eng=c.createOscillator();eng.type='sawtooth';eng.frequency.value=70;const ef=c.createBiquadFilter();ef.type='lowpass';ef.frequency.value=320;A.eg=c.createGain();A.eg.gain.value=.025;eng.connect(ef);ef.connect(A.eg);A.eg.connect(A.m);eng.start();A.eng=eng;
+ const bay=c.createBufferSource();bay.buffer=nb;bay.loop=true;bay.playbackRate.value=.5;const bf=c.createBiquadFilter();bf.type='bandpass';bf.frequency.value=380;A.bg=c.createGain();A.bg.gain.value=.03;bay.connect(bf);bf.connect(A.bg);A.bg.connect(A.m);bay.start();
+ A.mus=c.createGain();A.mus.gain.value=.5;A.mus.connect(A.m);
+ const ir=c.createBuffer(2,c.sampleRate*2.2,c.sampleRate);for(let ch=0;ch<2;ch++){const x=ir.getChannelData(ch);for(let i=0;i<x.length;i++)x[i]=(Math.random()*2-1)*Math.pow(1-i/x.length,3)}A.rev=c.createConvolver();A.rev.buffer=ir;const rg=c.createGain();rg.gain.value=.25;A.rev.connect(rg);rg.connect(A.m);
+ A.next=c.currentTime+.1;A.k=0;setInterval(seq,25)}
+const live=()=>A.ctx&&A.ctx.state==='running',mt=m=>440*Math.pow(2,(m-69)/12);
+// "Baywalk": Fmaj7 Em7 Dm7 Cmaj7 then Bbmaj7 Am7 Gm7 C7, 92 bpm, swung
+const CH=[[53,57,60,64],[52,55,59,62],[50,53,57,60],[48,52,55,59],[46,50,53,57],[45,48,52,55],[43,46,50,53],[48,52,55,58]];
+const MEL=[[0,76],[3,77],[6,79],[10,76],[16,74],[19,76],[22,72],[32,74],[35,72],[38,69],[42,72],[48,71],[52,67],[64,70],[67,72],[70,74],[74,70],[80,69],[84,72],[96,67],[99,69],[102,70],[106,74],[112,72],[116,70],[120,67]];
+function ep(f,t,d,v){const c=A.ctx,o=c.createOscillator(),o2=c.createOscillator(),g=c.createGain(),g2=c.createGain();o.frequency.value=f;o2.frequency.value=f*4;g2.gain.setValueAtTime(f*1.4,t);g2.gain.exponentialRampToValueAtTime(1,t+d*.6);o2.connect(g2);g2.connect(o.frequency);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.01);g.gain.exponentialRampToValueAtTime(.0005,t+d);o.connect(g);g.connect(A.mus);g.connect(A.rev);o.start(t);o2.start(t);o.stop(t+d+.05);o2.stop(t+d+.05)}
+function seq(){if(!live())return;const c=A.ctx;if(A.next<c.currentTime-.1)A.next=c.currentTime+.05;
+ while(A.next<c.currentTime+.15){const k=A.k%128,s=k&15,bar=k>>4,t=A.next+(s&1?.045:0),ch=CH[bar];
+  if(s===0||s===10)ch.forEach((m,i)=>ep(mt(m+12),t+i*.012,1.6,.028));if(s===6&&bar%2)ch.slice(1).forEach(m=>ep(mt(m+12),t,.5,.018));
+  if(s===0||s===7||s===10){const o=c.createOscillator(),g=c.createGain();o.type='triangle';o.frequency.value=mt(ch[0]-12+(s===7?7:0));g.gain.setValueAtTime(.16,t);g.gain.exponentialRampToValueAtTime(.001,t+.45);o.connect(g);g.connect(A.mus);o.start(t);o.stop(t+.5)}
+  for(const [at,n] of MEL)if(at===k&&A.k%256>=128)ep(mt(n),t,.9,.04);
+  if(s===0||s===8){const o=c.createOscillator(),g=c.createGain();o.frequency.setValueAtTime(110,t);o.frequency.exponentialRampToValueAtTime(45,t+.12);g.gain.setValueAtTime(.2,t);g.gain.exponentialRampToValueAtTime(.001,t+.2);o.connect(g);g.connect(A.mus);o.start(t);o.stop(t+.22)}
+  if(s%2===0||s===15){const sN=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain();sN.buffer=A.nb;f.type='highpass';f.frequency.value=7000;g.gain.setValueAtTime(s===4||s===12?.05:.02,t);g.gain.exponentialRampToValueAtTime(.001,t+(s===4||s===12?.18:.04));sN.playbackRate.value=3;sN.connect(f);f.connect(g);g.connect(A.mus);sN.start(t,Math.random());sN.stop(t+.2)}
+  A.next+=60/92/4;A.k++}}
+function horn(){if(!live())return;const t=A.ctx.currentTime,c=A.ctx;for(const [a,f] of [[0,420],[0,530],[.22,420],[.22,530]]){const o=c.createOscillator(),g=c.createGain(),fl=c.createBiquadFilter();o.type='square';o.frequency.value=f;fl.type='bandpass';fl.frequency.value=1200;g.gain.setValueAtTime(.025,t+a);g.gain.setValueAtTime(.025,t+a+.16);g.gain.linearRampToValueAtTime(0,t+a+.18);o.connect(fl);fl.connect(g);g.connect(A.m);o.start(t+a);o.stop(t+a+.2)}}
+$('snd').onclick=()=>{aInit();A.on=!A.on;if(A.ctx)A.m.gain.setTargetAtTime(A.on?.8:0,A.ctx.currentTime,.05);$('snd').textContent=A.on?'♪ On':'♪ Off';$('snd').setAttribute('aria-pressed',A.on)};
+addEventListener('pointerdown',aInit,{once:true});addEventListener('keydown',aInit,{once:true});
+document.addEventListener('visibilitychange',()=>{if(A.ctx)document.hidden?A.ctx.suspend():A.ctx.resume()});
+
+/* ---------- loop: a treadmill world, the car holds its lane ---------- */
+let dist=0,speed=19,arrive=0,last=performance.now(),nextHorn=6;const v3=new THREE.Vector3(),look=new THREE.Vector3();
+function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);composer.setSize(w,h);camera.aspect=w/h;camera.fov=w/h<.8?66:w/h<1.2?56:46;camera.updateProjectionMatrix();grade.uniforms.asp.value=w/h}
+addEventListener('resize',resize);resize();apply();caption(0);
+function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last)/1000);last=now;clock+=dt;const t=clock;
+ if(tour){const k=Math.min(7,Math.floor((t-tour.t0)/5.2));if(k!==tour.k){tour.k=k;if(k>0&&k<7){ON[KW[k-1][0]]=true;apply()}caption(k)}if(t-tour.t0>7*5.2+4)stopTour()}
+ // speed: cruise, then slow to a stop by the globe, pause, and start over
+ const left=END-dist;let target=19+Math.sin(t*.13)*3.5;if(left<160)target=Math.max(0,left/160*16);
+ if(left<=1){arrive+=dt;target=0;if(arrive>7){dist=0;arrive=0}}
+ speed+=(target-speed)*Math.min(1,dt*(left<160?1.2:.5));const mv=speed*dt;dist+=mv;
+ for(const {g,period} of TREAD)g.position.z=dist%period;
+ DASH.position.z=dist%8;asphaltTex.offset.y=-(dist/ (1400/120))%1;walkTex.offset.y=-(dist/(1400/500))%1;railTex.offset.x=(dist/(1400/500))%1;
+ GLOBE.position.z=-(END-dist)-24;MERID.forEach((m,i)=>m.rotation.y=i/6*Math.PI+t*.25);
+ for(const c of TRAFFIC){c.z+=(c.north?speed+c.v:speed-c.v)*dt;if(c.z>40)c.z-=500;if(c.z<-460)c.z+=500;c.g.position.set(c.x,0,c.z)}
+ WHEELS.forEach(w=>w.rotation.x-=mv/.33);CAR.position.y=Math.sin(t*9)*.006*speed/20;CAR.rotation.z=Math.sin(t*.7)*.004;CAR.position.x=-2+Math.sin(t*.23)*.12;
+ if(t>nextHorn){nextHorn=t+rr(7,14);if(ON.inst&&speed>5)horn()}
+ // chase camera, swinging round to face the globe on arrival
+ const narrow=camera.aspect<.8,sw=clamp(arrive/3);const back=narrow?10:7.5,up=narrow?4.2:3.4;
+ const cx=CAR.position.x+1.2+Math.sin(t*.2)*.3,chase=new THREE.Vector3(cx,up,back),side=new THREE.Vector3(44,6.5,-64);
+ camera.position.lerpVectors(chase,side,sw*sw*(3-2*sw));look.set(1.4+sw*12,1+sw*6,-14);camera.lookAt(look);
+ v3.copy(SUN).multiplyScalar(4000).add(camera.position).project(camera);rays.uniforms.sun.value.set(v3.x*.5+.5,v3.y*.5+.5);rays.uniforms.asp.value=camera.aspect;
+ rays.uniforms.amt.value=ON.rays&&v3.z<1?clamp(1.4-Math.hypot(v3.x,v3.y)*.45):0;
+ WU.time.value=PWU.time.value=t;
+ $('kmh').textContent=Math.round(speed*3.6);$('dist').textContent=left>1?`SEASIDE GLOBE · ${(left/1000).toFixed(1)} km`:'SEASIDE GLOBE · arrived';
+ if(A.ctx&&live()){A.eng.frequency.setTargetAtTime(48+speed*2.6,A.ctx.currentTime,.2);A.rg.gain.setTargetAtTime(.02+speed*.004,A.ctx.currentTime,.2);A.rf.frequency.setTargetAtTime(300+speed*30,A.ctx.currentTime,.2)}
+ composer.render()}
+requestAnimationFrame(frame);
+setTimeout(()=>{if(!tour&&Object.values(ON).every(v=>!v))startTour()},1500);
+window.BD={ON,apply,startTour,stopTour,set(k,v){ON[k]=v;apply()},all(v){stopTour();for(const k in ON)ON[k]=v;apply()},get dist(){return dist},set dist(v){dist=v},renderer};
+</script>
+</body>
+</html>

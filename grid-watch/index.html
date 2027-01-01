@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Grid Watch · an arcade vector game</title>
+<meta name="description" content="An arcade vector game: glowing lines on black, phosphor persistence, beam bloom and a stroke-drawn font. Fly a wireframe drone over a city's power grid and stop malicious packets racing along the transmission lines before they reach the substation. Everything is drawn as lines in Canvas 2D with a small 3D projector.">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#000;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:none;font-family:ui-monospace,Menlo,monospace}
+#c{position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;display:block}
+.tl{position:fixed;left:10px;top:calc(10px + env(safe-area-inset-top));display:flex;gap:8px;z-index:5}
+.chip{font:600 12px ui-monospace,Menlo,monospace;letter-spacing:.08em;color:#9ff;background:#000c;border:1px solid #2ad8ff88;padding:8px 11px;min-height:40px;display:inline-flex;align-items:center;text-decoration:none;cursor:pointer;text-shadow:0 0 6px #2ad8ff}
+a:focus-visible,button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+#pad{position:fixed;left:0;right:0;bottom:calc(14px + env(safe-area-inset-bottom));display:none;justify-content:space-between;padding:0 14px;z-index:5;pointer-events:none}
+body.touch #pad{display:flex}
+#pad div{display:flex;gap:10px;pointer-events:auto}
+#pad button{font:700 13px ui-monospace,Menlo,monospace;color:#9ff;background:#02121a99;border:2px solid #2ad8ffaa;width:66px;height:66px;border-radius:50%;touch-action:none;text-shadow:0 0 6px #2ad8ff;box-shadow:0 0 12px #2ad8ff55 inset}
+#pad button.on{background:#2ad8ff55;color:#fff}
+#pad .f{border-color:#ff3df0aa;color:#fbf;text-shadow:0 0 6px #ff3df0;box-shadow:0 0 12px #ff3df055 inset;width:76px;height:76px}
+</style>
+</head>
+<body>
+<canvas id="c" aria-label="Grid Watch, a glowing wireframe arcade game over a city power grid"></canvas>
+<div class="tl"><a class="chip" href="../" aria-label="Back to all styles">← STYLES</a><button class="chip" id="snd" type="button" aria-pressed="true">♪ ON</button></div>
+<div id="pad" aria-hidden="true"><div><button data-k="left">◀</button><button data-k="right">▶</button></div><div><button data-k="up">THR</button><button class="f" data-k="fire">FIRE</button></div></div>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const C=$('c'),X=C.getContext('2d');let DPR=1,SW=0,SH=0,F=0;
+function resize(){DPR=Math.min(2,devicePixelRatio||1);SW=innerWidth*DPR;SH=innerHeight*DPR;C.width=SW;C.height=SH;F=(SW/SH<1?SW*1.15:SH*.95);X.fillStyle='#000';X.fillRect(0,0,SW,SH)}
+addEventListener('resize',resize);resize();
+const rnd=Math.random,rr=(a,b)=>a+rnd()*(b-a),clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
+const COL={grid:[40,80,255],city:[40,220,255],wire:[255,214,74],pkt:[255,61,240],fast:[255,74,58],armor:[255,154,42],drone:[255,255,255],sub:[74,255,138],shot:[220,255,255],txt:[235,255,255],warn:[255,70,70]};
+
+/* ---------- a stroke font: every letter is a few beam moves, like the real vector games ---------- */
+const GL={A:[[0,6,0,2,2,0,4,2,4,6],[0,4,4,4]],B:[[0,6,0,0,3,0,4,1,4,2,3,3,0,3],[3,3,4,4,4,5,3,6,0,6]],C:[[4,0,0,0,0,6,4,6]],D:[[0,0,3,0,4,2,4,4,3,6,0,6,0,0]],E:[[4,0,0,0,0,6,4,6],[0,3,3,3]],F:[[4,0,0,0,0,6],[0,3,3,3]],G:[[4,1,4,0,0,0,0,6,4,6,4,3,2,3]],H:[[0,0,0,6],[4,0,4,6],[0,3,4,3]],I:[[0,0,4,0],[2,0,2,6],[0,6,4,6]],J:[[4,0,4,6,0,6,0,4]],K:[[0,0,0,6],[4,0,0,3,4,6]],L:[[0,0,0,6,4,6]],M:[[0,6,0,0,2,2,4,0,4,6]],N:[[0,6,0,0,4,6,4,0]],O:[[0,0,4,0,4,6,0,6,0,0]],P:[[0,6,0,0,4,0,4,3,0,3]],Q:[[0,0,4,0,4,4,2,6,0,6,0,0],[2,4,4,6]],R:[[0,6,0,0,4,0,4,3,0,3],[1,3,4,6]],S:[[4,0,0,0,0,3,4,3,4,6,0,6]],T:[[0,0,4,0],[2,0,2,6]],U:[[0,0,0,6,4,6,4,0]],V:[[0,0,2,6,4,0]],W:[[0,0,0,6,2,4,4,6,4,0]],X:[[0,0,4,6],[4,0,0,6]],Y:[[0,0,2,2,4,0],[2,2,2,6]],Z:[[0,0,4,0,0,6,4,6]],
+ 0:[[0,0,4,0,4,6,0,6,0,0],[4,0,0,6]],1:[[1,1,2,0,2,6],[1,6,3,6]],2:[[0,0,4,0,4,3,0,3,0,6,4,6]],3:[[0,0,4,0,4,6,0,6],[0,3,4,3]],4:[[0,0,0,3,4,3],[4,0,4,6]],5:[[4,0,0,0,0,3,3,3,4,4,4,6,0,6]],6:[[4,0,0,0,0,6,4,6,4,3,0,3]],7:[[0,0,4,0,4,6]],8:[[0,0,4,0,4,6,0,6,0,0],[0,3,4,3]],9:[[4,3,0,3,0,0,4,0,4,6,0,6]],
+ '-':[[1,3,3,3]],'.':[[2,5.4,2,6]],':':[[2,1.4,2,2],[2,4.4,2,5]],'!':[[2,0,2,4],[2,5.4,2,6]],'/':[[4,0,0,6]],"'":[[2,0,2,1.5]],'+':[[0,3,4,3],[2,1,2,5]],'?':[[0,1,0,0,4,0,4,3,2,3,2,4],[2,5.4,2,6]],'>':[[0,0,4,3,0,6]],'<':[[4,0,0,3,4,6]],'×':[[0,1,4,5],[4,1,0,5]]};
+
+/* ---------- the beam: segments are bucketed by colour and brightness, then drawn twice (bloom, then core) ---------- */
+const BK=new Map();
+function add2(x1,y1,x2,y2,col,a=1){const q=Math.min(4,Math.max(1,Math.round(a*4)));const k=col+'|'+q;let b=BK.get(k);if(!b){b={col:COL[col],a:q/4,s:[]};BK.set(k,b)}b.s.push(x1,y1,x2,y2)}
+function vtext(str,x,y,size,col='txt',align='left',a=1){const s=size*DPR/6,w=str.length*6*s-2*s;let ox=align==='center'?x-w/2:align==='right'?x-w:x;
+ for(const ch of str.toUpperCase()){const g=GL[ch];if(g)for(const p of g)for(let i=0;i<p.length-2;i+=2)add2(ox+p[i]*s,y+p[i+1]*s,ox+p[i+2]*s,y+p[i+3]*s,col,a);ox+=6*s}}
+let glitch=0;
+function flush(){X.globalCompositeOperation='lighter';X.lineCap='round';const jit=.35*DPR;
+ for(const b of BK.values()){const [r,g,bb]=b.col,s=b.s;if(!s.length)continue;const gx=glitch>0?(rnd()-.5)*glitch*60*DPR:0;
+  for(const pass of [0,1]){X.beginPath();for(let i=0;i<s.length;i+=4){X.moveTo(s[i]+gx+(rnd()-.5)*jit,s[i+1]+(rnd()-.5)*jit);X.lineTo(s[i+2]+gx+(rnd()-.5)*jit,s[i+3]+(rnd()-.5)*jit)}
+   X.strokeStyle=`rgba(${r},${g},${bb},${pass?b.a:b.a*.16})`;X.lineWidth=(pass?1.25:5.5)*DPR;X.stroke()}
+  s.length=0}
+ X.globalCompositeOperation='source-over'}
+
+/* ---------- a tiny 3D projector ---------- */
+const CAM={p:[0,200,-400],f:[0,0,1],r:[1,0,0],u:[0,1,0]};
+function look(p,t){const f=norm(sub(t,p)),r=norm(cross(f,[0,1,0])),u=cross(r,f);CAM.p=p;CAM.f=f;CAM.r=r;CAM.u=u}
+const sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],norm=a=>{const l=Math.hypot(...a)||1;return[a[0]/l,a[1]/l,a[2]/l]};
+const NEAR=8,FAR=1500;
+function vc(q){const d=sub(q,CAM.p);return[dot(d,CAM.r),dot(d,CAM.u),dot(d,CAM.f)]}
+function seg(a,b,col,bright=1){let A=vc(a),B=vc(b);if(A[2]<NEAR&&B[2]<NEAR)return;if(A[2]<NEAR){const t=(NEAR-A[2])/(B[2]-A[2]);A=[A[0]+(B[0]-A[0])*t,A[1]+(B[1]-A[1])*t,NEAR]}else if(B[2]<NEAR){const t=(NEAR-B[2])/(A[2]-B[2]);B=[B[0]+(A[0]-B[0])*t,B[1]+(A[1]-B[1])*t,NEAR]}
+ const z=Math.min(A[2],B[2]);if(z>FAR)return;const fade=bright*clamp(1-(z-350)/1050,.12,1);
+ add2(SW/2+A[0]*F/A[2],SH/2-A[1]*F/A[2],SW/2+B[0]*F/B[2],SH/2-B[1]*F/B[2],col,fade)}
+function poly(pts,col,b,closed){for(let i=0;i<pts.length-1;i++)seg(pts[i],pts[i+1],col,b);if(closed)seg(pts[pts.length-1],pts[0],col,b)}
+function boxW(x,z,w,d,h,col,b,y0=0){const P=[[x-w,y0,z-d],[x+w,y0,z-d],[x+w,y0,z+d],[x-w,y0,z+d]],T=P.map(p=>[p[0],y0+h,p[2]]);poly(P,col,b,1);poly(T,col,b,1);for(let i=0;i<4;i++)seg(P[i],T[i],col,b)}
+function ring(cx,cy,cz,r,n,col,b){const P=[];for(let i=0;i<n;i++){const a=i/n*Math.PI*2;P.push([cx+Math.cos(a)*r,cy,cz+Math.sin(a)*r])}poly(P,col,b,1);return P}
+
+/* ---------- the city and its grid ---------- */
+const R=900,RAYS=6,PYL=[190,370,550,730],WIRE_H=62;
+const rayA=k=>k/RAYS*Math.PI*2+Math.PI/6;
+const BLD=[];{let s=7;const h=()=>(s=(s*16807)%2147483647)/2147483647;
+ for(let gx=-14;gx<=14;gx++)for(let gz=-14;gz<=14;gz++){const x=gx*60,z=gz*60,r=Math.hypot(x,z);if(r<170||r>860)continue;const a=Math.atan2(z,x);let near=false;for(let k=0;k<RAYS;k++){const d=Math.abs(Math.sin(a-rayA(k)))*r;if(d<55&&Math.cos(a-rayA(k))>0)near=true}
+  if(near||h()<.35)continue;const w=rr(12,22),d=rr(12,22);BLD.push({x,z,w,d,h:20+Math.pow(h(),2)*170*(1-r/1200),lit:1})}}
+function wirePos(k,r){const a=rayA(k);let h=WIRE_H;for(let i=0;i<PYL.length;i++){const r0=i?PYL[i-1]:90,r1=PYL[i];if(r>=r0&&r<=r1){const u=(r-r0)/(r1-r0);h=WIRE_H-22*4*u*(1-u)*(i?1:.5)}}return[Math.cos(a)*r,h,Math.sin(a)*r]}
+function pylon(k,r,b){const a=rayA(k),c=Math.cos(a),s=Math.sin(a),x=c*r,z=s*r,px=-s,pz=c;const L=[],T=[];const H=WIRE_H+14;
+ for(const [u,v] of [[-1,-1],[1,-1],[1,1],[-1,1]]){L.push([x+px*u*11+c*v*11,0,z+pz*u*11+s*v*11]);T.push([x+px*u*3+c*v*3,H,z+pz*u*3+s*v*3])}
+ for(let i=0;i<4;i++)seg(L[i],T[i],'wire',b*.8);poly(T,'wire',b*.8,1);
+ const M=L.map((p,i)=>[(p[0]+T[i][0])/2,H/2,(p[2]+T[i][2])/2]);for(let i=0;i<4;i++){seg(L[i],M[(i+1)%4],'wire',b*.45);seg(M[i],T[(i+1)%4],'wire',b*.45)}
+ seg([x-px*26,WIRE_H+2,z-pz*26],[x+px*26,WIRE_H+2,z+pz*26],'wire',b)}
+
+/* ---------- state ---------- */
+const D={p:[0,WIRE_H,-260],v:[0,0,0],yaw:Math.PI/2,spin:0,cool:0,inv:0};
+let PK=[],SH_=[],SHARDS=[];
+const G={state:'title',t:0,wave:0,integrity:6,score:0,toSpawn:0,spawnT:0,msg:'',msgT:0,best:0,dark:0,breachT:0};
+const IN={left:0,right:0,up:0,fire:0};
+const KM={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',ArrowUp:'up',KeyW:'up',Space:'fire',KeyJ:'fire',KeyZ:'fire'};
+addEventListener('keydown',e=>{const k=KM[e.code];if(k){e.preventDefault();IN[k]=1}if(e.code==='Enter'||e.code==='Space')press();if(e.code==='KeyM')$('snd').click()});
+addEventListener('keyup',e=>{const k=KM[e.code];if(k)IN[k]=0});
+if(matchMedia('(pointer:coarse)').matches)document.body.classList.add('touch');
+document.querySelectorAll('#pad button').forEach(b=>{const k=b.dataset.k,on=e=>{e.preventDefault();aInit();press();IN[k]=1;b.classList.add('on')},off=e=>{e.preventDefault();IN[k]=0;b.classList.remove('on')};b.addEventListener('pointerdown',on);b.addEventListener('pointerup',off);b.addEventListener('pointercancel',off);b.addEventListener('pointerleave',off)});
+C.addEventListener('pointerdown',()=>{aInit();press()});
+function press(){if(G.state==='title'||(G.state==='over'&&G.t>2.5))newGame()}
+function newGame(){aInit();G.state='play';G.wave=0;G.integrity=6;G.score=0;G.dark=0;PK=[];SH_=[];SHARDS=[];D.p=[0,WIRE_H,-260];D.v=[0,0,0];D.yaw=Math.PI/2;BLD.forEach(b=>b.lit=1);nextWave()}
+function nextWave(){G.wave++;G.toSpawn=5+G.wave*3;G.spawnT=2.2;say('WAVE '+G.wave,2.2);SFX.wave()}
+function say(m,t=2){G.msg=m;G.msgT=t}
+function spawn(){const k=rnd()*RAYS|0,w=G.wave,r=rnd();const type=w>=3&&r<.22?'armor':w>=2&&r<.45?'fast':'pkt';
+ PK.push({k,r:PYL[3]+30,type,hp:type==='armor'?2:1,v:(type==='fast'?80:type==='armor'?34:48)+w*5,spin:rnd()*6,trail:[]});SFX.spawn()}
+
+/* ---------- sound ---------- */
+const A={ctx:null,on:true};
+function aInit(){if(A.ctx){if(A.ctx.state!=='running')A.ctx.resume();return}try{A.ctx=new (window.AudioContext||window.webkitAudioContext)()}catch(e){return}const c=A.ctx;
+ const comp=c.createDynamicsCompressor();comp.threshold.value=-14;comp.connect(c.destination);A.m=c.createGain();A.m.gain.value=A.on?.85:0;A.m.connect(comp);
+ A.fx=c.createGain();A.fx.connect(A.m);A.mus=c.createGain();A.mus.gain.value=.5;A.mus.connect(A.m);
+ const b=c.createBuffer(1,c.sampleRate,c.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=rnd()*2-1;A.nb=b;
+ // mains hum of the grid, and the drone's engine
+ const hum=c.createOscillator();hum.type='sawtooth';hum.frequency.value=60;const hf=c.createBiquadFilter();hf.type='lowpass';hf.frequency.value=260;A.hum=c.createGain();A.hum.gain.value=.02;hum.connect(hf);hf.connect(A.hum);A.hum.connect(A.m);hum.start();
+ const en=c.createOscillator();en.type='square';en.frequency.value=70;A.ef=c.createBiquadFilter();A.ef.type='lowpass';A.ef.frequency.value=300;A.eng=c.createGain();A.eng.gain.value=0;en.connect(A.ef);A.ef.connect(A.eng);A.eng.connect(A.m);en.start();A.en=en;
+ A.next=c.currentTime+.1;A.k=0;setInterval(seq,25)}
+const live=()=>A.ctx&&A.ctx.state==='running';
+function tone(type,f,t,d,v,f2,dest){const c=A.ctx,o=c.createOscillator(),g=c.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0005,t+d);o.connect(g);g.connect(dest||A.fx);o.start(t);o.stop(t+d+.02)}
+function hiss(t,d,v,f,f2,dest,type='lowpass'){const c=A.ctx,s=c.createBufferSource(),fl=c.createBiquadFilter(),g=c.createGain();s.buffer=A.nb;fl.type=type;fl.frequency.setValueAtTime(f,t);if(f2)fl.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0005,t+d);s.connect(fl);fl.connect(g);g.connect(dest||A.fx);s.start(t,rnd()*.5);s.stop(t+d+.02)}
+const mt=m=>440*Math.pow(2,(m-69)/12);
+// "Load Line": an original minimal synth loop, 120 bpm; the bass walks faster as packets close in
+const BASS=[36,36,48,36,39,36,46,36,34,34,46,34,41,39,36,34];
+function seq(){if(!live())return;const c=A.ctx;if(A.next<c.currentTime-.1)A.next=c.currentTime+.05;
+ const play=G.state==='play';A.mus.gain.setTargetAtTime(play?.5:G.state==='title'?.32:.12,c.currentTime,.3);
+ const danger=PK.reduce((m,p)=>Math.max(m,1-(p.r-90)/640),0);
+ while(A.next<c.currentTime+.15){const t=A.next,k=A.k%64,s=k&15,bar=k>>4;
+  tone('sawtooth',mt(BASS[s]+(bar===3?-2:0)),t,.11,.05,0,A.mus);
+  if(s%4===0)tone('sine',110,t,.16,.2,40,A.mus);
+  if(s%2===1)hiss(t,.03,.03,9000,0,A.mus,'highpass');
+  if((s===0||s===6||s===10)&&bar%2===0)[0,7,10].forEach(i=>tone('square',mt(60+i+(bar===2?-4:0)),t,.5,.012,0,A.mus));
+  if(danger>.6&&s%2===0)tone('square',mt(84),t,.04,.015*danger,0,A.mus);
+  A.next+=60/(120+danger*30)/4;A.k++}}
+const SFX={
+ shot(){if(!live())return;tone('square',1400,A.ctx.currentTime,.12,.04,300)},
+ boom(big){if(!live())return;const t=A.ctx.currentTime;hiss(t,big?.9:.5,big?.3:.2,big?2400:3200,80);tone('sine',big?90:140,t,.3,.2,30)},
+ ding(){if(!live())return;tone('triangle',700,A.ctx.currentTime,.08,.05,900)},
+ spawn(){if(!live())return;tone('sine',2200,A.ctx.currentTime,.15,.015,3000)},
+ breach(){if(!live())return;const t=A.ctx.currentTime;for(let i=0;i<4;i++)tone('sawtooth',i%2?440:330,t+i*.15,.14,.07);hiss(t,1,.15,600,80)},
+ wave(){if(!live())return;const t=A.ctx.currentTime;[60,67,72,79].forEach((m,i)=>tone('square',mt(m),t+i*.08,.18,.03))},
+ clear(){if(!live())return;const t=A.ctx.currentTime;[72,76,79,84,88].forEach((m,i)=>tone('triangle',mt(m),t+i*.07,.3,.06))},
+ bump(){if(!live())return;tone('square',120,A.ctx.currentTime,.08,.05,60)},
+ dark(){if(!live())return;const t=A.ctx.currentTime;tone('sawtooth',60,t,3,.15,20);hiss(t,3,.2,1200,60)}};
+$('snd').onclick=()=>{aInit();A.on=!A.on;if(A.ctx)A.m.gain.setTargetAtTime(A.on?.85:0,A.ctx.currentTime,.03);$('snd').textContent=A.on?'♪ ON':'♪ OFF';$('snd').setAttribute('aria-pressed',A.on)};
+addEventListener('keydown',aInit);
+document.addEventListener('visibilitychange',()=>{if(A.ctx)document.hidden?A.ctx.suspend():A.ctx.resume()});
+
+/* ---------- update ---------- */
+function update(dt){G.t+=dt;if(G.msgT>0)G.msgT-=dt;G.breachT=Math.max(0,G.breachT-dt);glitch=Math.max(0,glitch-dt*1.5);
+ for(let i=SHARDS.length-1;i>=0;i--){const s=SHARDS[i];s.l-=dt;if(s.l<=0){SHARDS.splice(i,1);continue}for(let j=0;j<3;j++)s.p[j]+=s.v[j]*dt;s.v[1]-=60*dt;s.a+=s.w*dt}
+ if(G.state==='title'){D.yaw+=dt*.25;return}
+ if(G.state==='over'){G.dark=Math.min(1,G.dark+dt*.5);BLD.forEach(b=>{if(rnd()<dt*1.5)b.lit=Math.max(0,b.lit-.5)});return}
+ // the drone
+ const turn=(IN.right?1:0)-(IN.left?1:0);D.yaw+=turn*2.5*dt;D.spin+=dt*30;
+ const fx=Math.cos(D.yaw),fz=Math.sin(D.yaw);if(IN.up){D.v[0]+=fx*420*dt;D.v[2]+=fz*420*dt}
+ const drag=Math.pow(IN.up?.55:.3,dt);D.v[0]*=drag;D.v[2]*=drag;const sp=Math.hypot(D.v[0],D.v[2]);if(sp>300){D.v[0]*=300/sp;D.v[2]*=300/sp}
+ D.p[0]+=D.v[0]*dt;D.p[2]+=D.v[2]*dt;const dr=Math.hypot(D.p[0],D.p[2]);if(dr>R-30){D.p[0]*=(R-30)/dr;D.p[2]*=(R-30)/dr}
+ if(dr<95){D.p[0]*=95/dr;D.p[2]*=95/dr}
+ for(const b of BLD){if(b.h<WIRE_H-14)continue;const dx=D.p[0]-b.x,dz=D.p[2]-b.z,ox=b.w+10-Math.abs(dx),oz=b.d+10-Math.abs(dz);if(ox>0&&oz>0){if(ox<oz){D.p[0]+=Math.sign(dx)*ox;D.v[0]*=-.4}else{D.p[2]+=Math.sign(dz)*oz;D.v[2]*=-.4}if(sp>60)SFX.bump()}}
+ if(A.eng){A.eng.gain.setTargetAtTime(IN.up?.05:.018,A.ctx.currentTime,.05);A.en.frequency.setTargetAtTime(70+sp*.3,A.ctx.currentTime,.1)}
+ D.cool-=dt;if(IN.fire&&D.cool<=0){D.cool=.17;SH_.push({p:[D.p[0]+fx*14,D.p[1],D.p[2]+fz*14],v:[fx*760+D.v[0],0,fz*760+D.v[2]],l:.9});SFX.shot()}
+ for(let i=SH_.length-1;i>=0;i--){const s=SH_[i];s.l-=dt;for(const j of [0,2])s.p[j]+=s.v[j]*dt;let dead=s.l<=0;
+  for(const b of BLD)if(!dead&&b.h>WIRE_H-14&&Math.abs(s.p[0]-b.x)<b.w&&Math.abs(s.p[2]-b.z)<b.d)dead=true;
+  for(const p of PK){if(dead)break;const q=wirePos(p.k,p.r);if(Math.hypot(q[0]-s.p[0],q[2]-s.p[2])<(p.type==='armor'?26:20)){dead=true;p.hp--;if(p.hp<=0){p.dead=1;kill(p,q)}else{SFX.ding();burst(q,'armor',5)}}}
+  if(dead)SH_.splice(i,1)}
+ PK=PK.filter(p=>!p.dead);
+ // packets race inward along the wires
+ if(G.toSpawn>0){G.spawnT-=dt;if(G.spawnT<=0){spawn();G.toSpawn--;G.spawnT=Math.max(.55,2.3-G.wave*.2)*rr(.6,1.3)}}
+ for(const p of PK){p.r-=p.v*dt;p.spin+=dt*4;const q=wirePos(p.k,p.r);p.trail.unshift(q);if(p.trail.length>7)p.trail.pop();
+  if(p.r<92){p.dead=1;G.integrity--;glitch=1;G.breachT=.6;SFX.breach();burst(q,'warn',14);say(G.integrity>0?'BREACH':'BLACKOUT',1.6);
+   if(G.integrity<=0){G.state='over';G.t=0;G.best=Math.max(G.best,G.score);SFX.dark();PK=[]}}}
+ PK=PK.filter(p=>!p.dead);
+ if(G.state==='play'&&G.toSpawn===0&&PK.length===0&&G.msg!=='GRID SECURE'){G.integrity=Math.min(6,G.integrity+1);G.score+=500*G.wave;say('GRID SECURE',2.4);SFX.clear();setTimeout(()=>{if(G.state==='play')nextWave()},2600)}}
+function kill(p,q){G.score+=p.type==='armor'?250:p.type==='fast'?150:100;burst(q,p.type,12);SFX.boom(p.type==='armor')}
+function burst(q,col,n){for(let i=0;i<n;i++){const a=rnd()*Math.PI*2,e=rr(-.4,1);SHARDS.push({p:[...q],v:[Math.cos(a)*rr(60,200),e*150,Math.sin(a)*rr(60,200)],l:rr(.4,.9),a:rnd()*6,w:rr(-12,12),len:rr(6,14),col})}}
+
+/* ---------- draw ---------- */
+function draw(){X.globalCompositeOperation='source-over';X.fillStyle=`rgba(0,0,0,${G.state==='title'?.5:.42})`;X.fillRect(0,0,SW,SH);
+ if(G.breachT>0){X.fillStyle=`rgba(255,30,30,${G.breachT*.18})`;X.fillRect(0,0,SW,SH)}
+ const t=G.t,lit=(1-G.dark*.85)*(G.state==='title'?.38:1);
+ // chase camera behind and above the drone
+ const fx=Math.cos(D.yaw),fz=Math.sin(D.yaw),narrow=SW/SH<1,back=narrow?230:170,up=narrow?150:95;
+ if(G.state==='title'){look([Math.cos(t*.12)*760,340,Math.sin(t*.12)*760],[0,40,0])}
+ else look([D.p[0]-fx*back,D.p[1]+up,D.p[2]-fz*back],[D.p[0]+fx*140,D.p[1]-10,D.p[2]+fz*140]);
+ // ground grid, faded with distance
+ const cx=CAM.p[0],cz=CAM.p[2];for(let i=-15;i<=15;i++){const v=i*60;seg([v,0,-R],[v,0,R],'grid',.55*lit);seg([-R,0,v],[R,0,v],'grid',.55*lit)}
+ ring(0,0,0,R,64,'grid',.9*lit);
+ // buildings
+ for(const b of BLD){const d=Math.hypot(b.x-cx,b.z-cz);if(d>FAR)continue;const bb=b.lit*.85*(G.state==='title'?.38:1);if(bb<.05)continue;boxW(b.x,b.z,b.w,b.d,b.h,'city',bb);if(b.h>90&&b.lit>.5&&Math.sin(t*3+b.x)>.6)seg([b.x,b.h,b.z],[b.x,b.h+14,b.z],'warn',.9)}
+ // transmission lines and pylons
+ for(let k=0;k<RAYS;k++){for(const r of PYL)pylon(k,r,lit);const P=[];for(let r=90;r<=PYL[3];r+=18)P.push(wirePos(k,r));poly(P,'wire',.75*lit);
+  // current flowing to the substation
+  if(G.state!=='over'){const u=((t*140)%(PYL[3]-90));seg(wirePos(k,PYL[3]-u),wirePos(k,PYL[3]-u-14),'wire',1)}}
+ // the substation
+ const pulse=.6+.4*Math.sin(t*4);const hex=[];for(let i=0;i<6;i++){const a=i/6*Math.PI*2;hex.push([Math.cos(a)*78,0,Math.sin(a)*78])}
+ const hexT=hex.map(p=>[p[0],34,p[2]]);poly(hex,'sub',lit,1);poly(hexT,'sub',lit,1);hex.forEach((p,i)=>seg(p,hexT[i],'sub',lit));
+ for(let i=0;i<3;i++){const a=i/3*Math.PI*2+.5,x=Math.cos(a)*38,z=Math.sin(a)*38;const B=ring(x,34,z,13,10,'sub',lit),T=ring(x,80,z,13,10,'sub',lit);for(let j=0;j<10;j+=2)seg(B[j],T[j],'sub',lit*.7);ring(x,62,z,17,10,'sub',lit*.8)}
+ for(let i=0;i<G.integrity;i++){const a0=i/6*Math.PI*2-Math.PI/2+.08,a1=(i+1)/6*Math.PI*2-Math.PI/2-.08;const P=[];for(let j=0;j<=6;j++){const a=a0+(a1-a0)*j/6;P.push([Math.cos(a)*60,98+pulse*6,Math.sin(a)*60])}poly(P,G.integrity<=2?'warn':'sub',1)}
+ // packets
+ for(const p of PK){const q=wirePos(p.k,p.r),s=p.type==='armor'?15:p.type==='fast'?8:11,col=p.type;const a=p.spin,c=Math.cos(a)*s,sn=Math.sin(a)*s;
+  const V=[[q[0]+c,q[1],q[2]+sn],[q[0]-sn,q[1],q[2]+c],[q[0]-c,q[1],q[2]-sn],[q[0]+sn,q[1],q[2]-c]],top=[q[0],q[1]+s,q[2]],bot=[q[0],q[1]-s,q[2]];
+  poly(V,col,1,1);V.forEach(v=>{seg(v,top,col,1);seg(v,bot,col,1)});if(p.hp>1)ring(q[0],q[1],q[2],s*1.5,8,col,.8);
+  for(let i=0;i<p.trail.length-1;i++)seg(p.trail[i],p.trail[i+1],col,.6-i*.08)}
+ // shots and shards
+ for(const s of SH_){const n=norm(s.v);seg(s.p,[s.p[0]-n[0]*22,s.p[1],s.p[2]-n[2]*22],'shot',1)}
+ for(const s of SHARDS){const c=Math.cos(s.a)*s.len,sn=Math.sin(s.a)*s.len;seg([s.p[0]-c,s.p[1]-sn*.5,s.p[2]-sn],[s.p[0]+c,s.p[1]+sn*.5,s.p[2]+sn],s.col,clamp(s.l*1.6))}
+ // the drone: four rotors and a body
+ if(G.state!=='title'){const rx=-fz,rz=fx,p=D.p;for(const [u,v] of [[1,1],[1,-1],[-1,1],[-1,-1]]){const cxp=p[0]+fx*u*11+rx*v*11,czp=p[2]+fz*u*11+rz*v*11;ring(cxp,p[1]+4,czp,7,8,'drone',.9);const a=D.spin+u+v;seg([cxp+Math.cos(a)*7,p[1]+4,czp+Math.sin(a)*7],[cxp-Math.cos(a)*7,p[1]+4,czp-Math.sin(a)*7],'drone',1);seg([p[0],p[1],p[2]],[cxp,p[1]+4,czp],'drone',.8)}
+  const nose=[p[0]+fx*16,p[1],p[2]+fz*16];seg([p[0]-fx*8+rx*6,p[1]-2,p[2]-fz*8+rz*6],nose,'drone',1);seg([p[0]-fx*8-rx*6,p[1]-2,p[2]-fz*8-rz*6],nose,'drone',1);seg([p[0]-fx*8+rx*6,p[1]-2,p[2]-fz*8+rz*6],[p[0]-fx*8-rx*6,p[1]-2,p[2]-fz*8-rz*6],'drone',1);
+  // aim line
+  seg([p[0]+fx*24,p[1],p[2]+fz*24],[p[0]+fx*60,p[1],p[2]+fz*60],'shot',.25)}
+ // HUD in the stroke font
+ const u=SW/SH<1?11:13,m=18*DPR,top=(SW/SH<1?64:16)*DPR;
+ vtext('SCORE '+String(G.score).padStart(6,'0'),SW-m,top,u,'txt','right');
+ if(G.state!=='title'){vtext('WAVE '+G.wave,SW-m,top+u*1.9*DPR,u,'sub','right');vtext('GRID',SW-m-86*DPR,top+u*3.8*DPR,u,G.integrity<=2?'warn':'sub','right');for(let i=0;i<6;i++){const x=SW-m-(6-i)*13*DPR,y=top+u*3.8*DPR;const on=i<G.integrity;add2(x,y,x+9*DPR,y,on?(G.integrity<=2?'warn':'sub'):'grid',on?1:.4);add2(x,y+u*DPR,x+9*DPR,y+u*DPR,on?(G.integrity<=2?'warn':'sub'):'grid',on?1:.4);if(on){add2(x,y,x,y+u*DPR,'sub',.8);add2(x+9*DPR,y,x+9*DPR,y+u*DPR,'sub',.8)}}}
+ radar();
+ if(G.msgT>0&&(G.msgT>1||(G.msgT*6|0)%2)){vtext(G.msg,SW/2,SH*.3,SW/SH<1?22:34,G.msg==='BREACH'||G.msg==='BLACKOUT'?'warn':'txt','center')}
+ if(G.state==='title'){const big=Math.min(SW/DPR/11.5,96);vtext('GRID WATCH',SW/2,SH*.3,big,'txt','center');if(SW/SH<1){vtext('STOP THE PACKETS',SW/2,SH*.3+big*1.6*DPR,12,'sub','center');vtext('BEFORE THEY REACH THE SUBSTATION',SW/2,SH*.3+big*1.6*DPR+22*DPR,Math.min(12,SW/DPR/36),'sub','center')}else vtext('STOP THE PACKETS BEFORE THEY REACH THE SUBSTATION',SW/2,SH*.3+big*1.6*DPR,Math.min(15,SW/DPR/54),'sub','center');
+  vtext(document.body.classList.contains('touch')?'TAP TO START':'PRESS ENTER',SW/2,SH*.62,18,'txt','center',(t*2|0)%2?1:.35);
+  if(!document.body.classList.contains('touch'))vtext('< > TURN   ^ THRUST   SPACE FIRE',SW/2,SH*.62+34*DPR,12,'grid','center');if(G.best)vtext('BEST '+G.best,SW/2,SH*.62+58*DPR,12,'sub','center')}
+ if(G.state==='over'&&G.t>1.2){vtext('THE CITY IS DARK',SW/2,SH*.42,SW/SH<1?18:28,'warn','center');vtext('SCORE '+G.score+'   WAVE '+G.wave,SW/2,SH*.42+44*DPR,14,'txt','center');if(G.t>2.5)vtext(document.body.classList.contains('touch')?'TAP TO RESTORE POWER':'PRESS ENTER TO RESTORE POWER',SW/2,SH*.42+76*DPR,13,'sub','center',(G.t*2|0)%2?1:.4)}
+ flush()}
+function radar(){if(G.state==='title')return;const narrow=SW/SH<1,r=(narrow?48:62)*DPR,cx=narrow?SW/2:SW-r-22*DPR,cy=narrow?SH-r-110*DPR:SH-r-22*DPR,s=r/R;
+ const rot=-D.yaw-Math.PI/2,co=Math.cos(rot),sn=Math.sin(rot),P=(x,z)=>{const dx=(x-D.p[0])*s*.55,dz=(z-D.p[2])*s*.55;return[cx+dx*co-dz*sn,cy+dx*sn+dz*co]};
+ for(let i=0;i<32;i++){const a=i/32*Math.PI*2,b=(i+1)/32*Math.PI*2;add2(cx+Math.cos(a)*r,cy+Math.sin(a)*r,cx+Math.cos(b)*r,cy+Math.sin(b)*r,'grid',.9)}
+ const inR=(p)=>Math.hypot(p[0]-cx,p[1]-cy)<r-2;
+ for(let k=0;k<RAYS;k++){const a=rayA(k);const p0=P(Math.cos(a)*90,Math.sin(a)*90),p1=P(Math.cos(a)*PYL[3],Math.sin(a)*PYL[3]);if(inR(p0)||inR(p1)){const steps=12;for(let i=0;i<steps;i++){const u0=i/steps,u1=(i+1)/steps;const a0=[p0[0]+(p1[0]-p0[0])*u0,p0[1]+(p1[1]-p0[1])*u0],a1=[p0[0]+(p1[0]-p0[0])*u1,p0[1]+(p1[1]-p0[1])*u1];if(inR(a0)&&inR(a1))add2(...a0,...a1,'wire',.35)}}}
+ const sb=P(0,0);if(inR(sb))for(let i=0;i<6;i++){const a=i/6*Math.PI*2,b=(i+1)/6*Math.PI*2,q=5*DPR;add2(sb[0]+Math.cos(a)*q,sb[1]+Math.sin(a)*q,sb[0]+Math.cos(b)*q,sb[1]+Math.sin(b)*q,'sub',1)}
+ for(const p of PK){const q=wirePos(p.k,p.r),c=P(q[0],q[2]);let [x,y]=c;const d=Math.hypot(x-cx,y-cy);if(d>r-4){x=cx+(x-cx)*(r-4)/d;y=cy+(y-cy)*(r-4)/d}const z=3*DPR;add2(x-z,y,x+z,y,p.type,1);add2(x,y-z,x,y+z,p.type,1)}
+ const z=6*DPR;add2(cx,cy-z,cx-z*.7,cy+z*.7,'drone',1);add2(cx,cy-z,cx+z*.7,cy+z*.7,'drone',1);add2(cx-z*.7,cy+z*.7,cx+z*.7,cy+z*.7,'drone',1)}
+
+let last=performance.now();
+function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last)/1000);last=now;update(dt);draw()}
+requestAnimationFrame(frame);
+window.GW={G,D,IN,PK,get pk(){return PK},newGame,spawn,BLD};
+</script>
+</body>
+</html>
