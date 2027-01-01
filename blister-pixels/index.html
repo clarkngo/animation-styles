@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Hot Spot · how a blister forms, in pixel cells</title>
+<meta name="description" content="A pixel-art cross-section of the skin on your heel, with cells that have faces: a new shoe rubs, the layers shear, a split opens under the top layers, fluid fills it, the roof protects it and new cells rebuild from the bottom. Drawn in code on a small canvas.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#3b2a5a;color:#fff;font-family:'Pixelify Sans',system-ui,sans-serif;overflow:hidden}
+body{display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 40%,#5a3f86,#2c1f45 75%)}
+#box{position:relative;height:min(100dvh,100vh);aspect-ratio:4/5;max-width:100vw;container-type:inline-size}
+@media (max-aspect-ratio:4/5){#box{width:100vw;height:auto}}
+canvas{position:absolute;left:0;top:0;width:100%;height:100%;image-rendering:pixelated;image-rendering:crisp-edges}
+#cap{position:absolute;left:4cqw;right:4cqw;top:5cqw;text-align:center;font-weight:700;font-size:7cqw;line-height:1.08;color:#ffd84a;text-transform:uppercase;letter-spacing:.02em;
+ text-shadow:.6cqw 0 0 #241436,-.6cqw 0 0 #241436,0 .6cqw 0 #241436,0 -.6cqw 0 #241436,.6cqw .6cqw 0 #241436,-.6cqw .6cqw 0 #241436,.6cqw -.6cqw 0 #241436,-.6cqw -.6cqw 0 #241436,0 1.4cqw 0 #241436;transition:opacity .25s;min-height:16cqw}
+#sub{position:absolute;left:8cqw;right:8cqw;top:23cqw;text-align:center;font-size:3.6cqw;color:#f1e6ff;text-shadow:0 .5cqw 0 #241436;font-weight:500;transition:opacity .25s}
+.ui{position:absolute;left:0;right:0;bottom:3cqw;display:flex;justify-content:center;align-items:center;gap:1.6cqw;z-index:3}
+.ui button{font:inherit;font-weight:700;font-size:3.8cqw;color:#241436;background:#ffd84a;border:.7cqw solid #241436;box-shadow:0 .9cqw 0 #241436;padding:1cqw 2.6cqw;min-height:40px;min-width:40px;cursor:pointer}
+.ui button:active{transform:translateY(.7cqw);box-shadow:0 .2cqw 0 #241436}
+.ui button.off{background:#cfc3e6}
+#dots{display:flex;gap:1cqw}#dots button{min-width:5.4cqw;min-height:40px;padding:0;background:none;border:0;box-shadow:none;display:flex;align-items:center;justify-content:center}
+#dots button i{display:block;width:2.6cqw;height:2.6cqw;background:#ffffff55;border:.4cqw solid #241436}#dots button.on i{background:#ffd84a}
+.back{position:fixed;left:12px;top:calc(12px + env(safe-area-inset-top));z-index:9;display:flex;gap:8px}
+.back a,.back button{font:inherit;font-weight:700;font-size:14px;color:#241436;background:#ffd84a;border:2px solid #241436;padding:8px 12px;min-height:40px;display:inline-flex;align-items:center;text-decoration:none;cursor:pointer}
+a:focus-visible,button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+#lab{position:absolute;inset:0;pointer-events:none;z-index:2}
+#lab div{position:absolute;right:2cqw;transform:translateY(-50%);font-size:3cqw;font-weight:700;color:#fff;background:#241436d8;padding:.4cqw 1.6cqw;border-left:.8cqw solid var(--c);white-space:nowrap;transition:opacity .3s}
+@media (max-width:560px){#box{margin-top:40px}}
+</style>
+</head>
+<body>
+<div class="back"><a href="../" aria-label="Back to all styles">← Styles</a><button id="snd" type="button" aria-pressed="true">♪ On</button></div>
+<div id="box">
+ <canvas id="c" width="240" height="300" role="img" aria-label="Pixel cross-section of heel skin forming a blister"></canvas>
+ <div id="lab" aria-hidden="true"></div>
+ <div id="cap" aria-live="polite"></div><div id="sub"></div>
+ <div class="ui"><button id="prev" type="button" aria-label="Previous step">◀</button><div id="dots" role="group" aria-label="Steps"></div><button id="next" type="button" aria-label="Next step">▶</button><button id="pp" type="button" aria-label="Pause">❚❚</button><button id="lb" type="button" aria-pressed="false" class="off" title="Label the layers">Labels</button></div>
+</div>
+<script>
+'use strict';
+const $=id=>document.getElementById(id),W=240,H=300,c=$('c').getContext('2d');
+const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),ease=x=>{x=clamp(x);return x*x*(3-2*x)},lerp=(a,b,k)=>a+(b-a)*k;
+let sd=5;const rnd=()=>(sd=(sd*16807)%2147483647)/2147483647;
+const R=(x,y,w,h,col)=>{c.fillStyle=col;c.fillRect(Math.round(x),Math.round(y),Math.max(1,Math.round(w)),Math.max(1,Math.round(h)))};
+
+/* the story: seven beats */
+const STEPS=[
+ {cap:'New shoes. Same old skin.',sub:'A cross-section of the skin on your heel, a few millimetres deep.'},
+ {cap:'Every step, the shoe drags the top layers.',sub:'Skin grips the sock. The outer layers slide; the deep ones stay put.'},
+ {cap:'The cells hold on... until they don\'t.',sub:'Rub after rub, the living cells just under the tough top layers stretch and strain.'},
+ {cap:'A split opens under the top layers.',sub:'The weak point is inside the epidermis, below the dead outer layers.'},
+ {cap:'Fluid seeps in and fills the gap.',sub:'Clear fluid from the tissue below pools in the split. That bubble is the blister.'},
+ {cap:'The roof is a free bandage.',sub:'Leave it on if you can. It keeps germs out while the floor heals.'},
+ {cap:'New cells rebuild from the bottom up.',sub:'The bottom layer makes new cells and the fluid is reabsorbed. Dry socks and a snug fit help stop the next one.'}];
+const DUR=[4.5,5,5,4.6,5,5,7];
+
+/* layers, top to bottom (y in canvas pixels) */
+const Y={top:150,cor:10,gra:6,spi:26,bas:9,der:34};
+/* the camera: a 2x zoom on the heel, below the captions */
+const VX=60,VY=124,TOP=86,toC=y=>TOP+(y-VY)*2;
+const yCor=Y.top,yGra=yCor+Y.cor,ySpi=yGra+Y.gra,yBas=ySpi+Y.spi,yDer=yBas+Y.bas,yFat=yDer+Y.der;
+const SPLIT=[70,168];// where the blister forms
+// cells
+const cells=[];
+function addRow(layer,y,h,w,col,row,jit=0){for(let x=-10;x<W+10;x+=w){cells.push({layer,x0:x+(row%2?w/2:0)+(rnd()-.5)*jit,y0:y,w:w-1,h,col,row,ph:rnd()*9,blink:rnd()*5})}}
+for(let r=0;r<3;r++)addRow('cor',yCor+r*3.3,3,22,'#f2e2c8',r);
+addRow('gra',yGra,5,16,'#e9c9a9',0,2);
+for(let r=0;r<3;r++)addRow('spi',ySpi+r*8.6+.5,8,12,'#f0b9a4',r,1.5);
+addRow('bas',yBas+.5,8,7,'#c98fb8',0);
+const fat=[];for(let x=-6;x<W+10;x+=17)for(let r=0;r<3;r++)fat.push({x:x+(r%2?8:0),y:yFat+4+r*14,r:8+rnd()*1.5});
+const caps=[[40,18],[96,14],[150,20],[206,15]];
+const drops=[];
+
+/* what changes over the story */
+let step=0,t=0,paused=false,labels=false,T=0;
+function state(){// values for the current moment
+ const k=t/DUR[step];const S={rub:0,strain:0,split:0,fluid:0,roof:0,heal:0,dry:0};
+ if(step>=1&&step<=3)S.rub=1;if(step===1)S.rub=ease(k*3);if(step===3)S.rub=1-ease(k*2);
+ S.strain=step<2?0:step===2?ease(k):step===3?1-ease(k*1.4)*.4:0;
+ S.split=step<3?0:step===3?ease((k-.2)/.6):1;
+ S.fluid=step<4?0:step===4?ease(k/.9):step<6?1:1-ease((k-.15)/.7)*.85;
+ S.heal=step<6?0:ease(k/.8);S.dry=step<6?0:ease((k-.4)/.5);
+ return S}
+const inSplit=x=>x>SPLIT[0]&&x<SPLIT[1];
+const dome=(x,S)=>{if(!inSplit(x))return 0;const u=(x-SPLIT[0])/(SPLIT[1]-SPLIT[0]);return Math.pow(Math.sin(Math.PI*u),.8)*(S.split*2+S.fluid*20)};
+
+function face(x,y,w,h,mood,blink){// tiny faces: eyes and a mouth
+ const ex=Math.round(x+w/2),ey=Math.round(y+h*.35);if(h<4)return;
+ const sq=mood==='strain',sleepy=mood==='sleepy';
+ if(blink||sleepy){R(ex-3,ey+1,2,1,'#241436');R(ex+1,ey+1,2,1,'#241436')}
+ else if(sq){R(ex-3,ey,1,1,'#241436');R(ex-2,ey+1,1,1,'#241436');R(ex-3,ey+2,1,1,'#241436');R(ex+2,ey,1,1,'#241436');R(ex+1,ey+1,1,1,'#241436');R(ex+2,ey+2,1,1,'#241436')}
+ else{R(ex-3,ey,2,2,'#fff');R(ex+1,ey,2,2,'#fff');R(ex-2,ey+1,1,1,'#241436');R(ex+2,ey+1,1,1,'#241436')}
+ if(h>=7){if(sq)R(ex-1,ey+4,3,1,'#241436');else if(mood==='happy'){R(ex-2,ey+3,1,1,'#241436');R(ex-1,ey+4,3,1,'#241436');R(ex+2,ey+3,1,1,'#241436')}else R(ex,ey+4,1,1,'#241436')}}
+
+function draw(S){
+ c.fillStyle='#3b2a5a';c.fillRect(0,0,W,H);
+ // background dither
+ for(let y=0;y<H;y+=4)for(let x=(y/4)%2*2;x<W;x+=4)R(x,y,1,1,'#44316a');
+ c.save();c.beginPath();c.rect(0,TOP,W,H-TOP);c.clip();c.setTransform(2,0,0,2,-VX*2,TOP-VY*2);
+ const rub=S.rub*Math.sin(T*7)*5,sh=k=>rub*k;// shear falls off with depth
+ // fat
+ R(0,yFat,W,H-yFat,'#e6b43c');for(const f of fat){R(f.x-f.r+1,f.y-f.r+2,f.r*2-2,f.r*2-4,'#f6cf52');R(f.x-f.r+2,f.y-f.r+3,3,2,'#fff1a4');R(f.x-f.r+1,f.y+f.r-3,f.r*2-2,1,'#c9962a')}
+ // dermis with collagen waves, capillary loops and a nerve
+ R(0,yDer,W,Y.der,'#d9667a');for(let r=0;r<6;r++)for(let x=0;x<W;x+=2){const y=yDer+8+r*8+Math.round(Math.sin(x*.12+r)*2);R(x,y,2,1,'#c2506a')}
+ for(const [x,hh] of caps){for(let y=yDer+2;y<yDer+2+hh;y++){R(x-3,y,2,1,'#b3203e');R(x+2,y,2,1,'#5b6bd4')}R(x-3,yDer+1,7,2,'#9b2a62');if(S.fluid>0&&S.fluid<1&&Math.random()<.05)drops.push({x:x+(Math.random()-.5)*4,y:yDer+2,tx:lerp(SPLIT[0]+14,SPLIT[1]-14,Math.random())})}
+ for(let x=0;x<W;x++){const y=yDer+38+Math.round(Math.sin(x*.05)*3);R(x,y,1,2,'#ffe07a')}
+ // wavy basement membrane
+ for(let x=0;x<W;x++)R(x,yDer-1+Math.round(Math.sin(x*.3)),1,1,'#7a2a4e');
+ // living cells: basal row, spinous rows, granular row, then the dead cornified scales
+ const roofCells=[];
+ for(const ce of cells){const depthK={cor:1,gra:.85,spi:ce.row===0?.62:ce.row===1?.35:.16,bas:.04}[ce.layer];
+  const isRoof=ce.layer==='cor'||ce.layer==='gra'||(ce.layer==='spi'&&ce.row===0);let x=ce.x0+sh(depthK),y=ce.y0,w=ce.w,h=ce.h;const mid=x+w/2;
+  // strain: the upper spinous cells stretch sideways in the rub zone
+  if(ce.layer==='spi'&&ce.row<=1&&inSplit(mid)){w+=S.strain*2*(ce.row===0?1:.5)*Math.abs(Math.sin(T*7+ce.ph));}
+  if(isRoof){y-=dome(mid,S);if(S.heal>0&&inSplit(mid))y+=0}
+  // the floor of the blister: rows below the split that healing rebuilds
+  if(ce.layer==='spi'&&ce.row===1&&inSplit(mid)&&S.split>.5){h=ce.h*(S.fluid>0?lerp(.8,1,S.heal):1)}
+  if(isRoof){roofCells.push([ce,x,y,w,h]);continue}
+  drawCell(ce,x,y,w,h,S)}
+ // fluid in the split
+ if(S.split>0){for(let x=SPLIT[0];x<SPLIT[1];x++){const d=dome(x,S),top=ySpi+8.6-d,bot=ySpi+8.6+.5;if(d<.6)continue;
+   R(x,top,1,bot-top,S.fluid>.05?'#cfe9ff':'#7a2a4e');if(S.fluid>.05&&(x+Math.round(T*12))%9===0)R(x,top+1,1,1,'#ffffff')}
+  if(S.fluid>.2){const mx=lerp(SPLIT[0],SPLIT[1],.36),my=ySpi+8-dome(mx,S)*.6;R(mx,my,3,2,'#fff');R(mx+4,my+2,1,1,'#fff')}}
+ // drops rising from the capillaries into the blister
+ for(let i=drops.length-1;i>=0;i--){const d=drops[i];d.y-=.6;d.x+=(d.tx-d.x)*.02;if(d.y<ySpi+9){drops.splice(i,1);continue}R(d.x,d.y,2,2,'#cfe9ff');R(d.x,d.y,1,1,'#fff')}
+ // the roof on top of everything
+ for(const [ce,x,y,w,h] of roofCells)drawCell(ce,x,y,w,h,S,true);
+ // sock and shoe
+ // sock and shoe, column by column so they bulge over the blister
+ const sx=rub*1.15,shoeY=yCor-40;
+ for(let x=VX-4;x<VX+124;x++){const d=Math.round(dome(x,S)),k=Math.round(x-sx);
+  R(x,yCor-9-d,1,8,'#8f8fa8');for(let y=0;y<8;y+=2)if((k+(y%4?2:0))%4<2)R(x,yCor-9-d+y,1,1,'#a9a9c2');R(x,yCor-2-d,1,1,'#6d6d86');
+  const k2=Math.round(x-sx*1.2);R(x,shoeY-d,1,30,'#5b3a2a');R(x,shoeY+26-d,1,5,'#3f271b');if(((k2%10)+10)%10<5)R(x,shoeY+20-d,1,1,'#e8c98a');R(x,shoeY+30-d,1,1,'#2e1c14')}
+ // motion lines while rubbing
+ if(S.rub>.3){const a=Math.sin(T*7)>0?1:-1;for(let k=0;k<3;k++)R(a>0?VX+104:VX+4,VY+1+k*0,12,1,'#fff8')}
+ c.restore();R(0,TOP-2,W,2,'#241436')}
+function drawCell(ce,x,y,w,h,S,roof){let col=ce.col,out='#241436';
+ const mid=x+w/2;if(roof&&S.dry>0&&inSplit(mid)){col=mix(col,'#b89a74',S.dry)}
+ if(ce.layer==='cor'){R(x,y,w,h,col);R(x,y+h-1,w,1,'#c9b28f');if(ce.row===0&&S.dry>.6&&inSplit(mid)&&((x|0)%3===0))R(x,y-1,w*.6,1,'#e8d6b6');return}
+ if(ce.layer==='gra'){R(x,y,w,h,col);R(x,y,w,1,out);R(x,y+h-1,w,1,out);R(x,y,1,h,out);R(x+w-1,y,1,h,out);for(let k=2;k<w-2;k+=3)R(x+k,y+2,1,1,'#8a5a4a');return}
+ R(x+1,y,w-2,h,col);R(x,y+1,w,h-2,col);R(x+1,y,w-2,1,out);R(x+1,y+h-1,w-2,1,out);R(x,y+1,1,h-2,out);R(x+w-1,y+1,1,h-2,out);
+ R(x+2,y+1,2,1,'#ffffff88');
+ let mood='calm';const stretch=ce.layer==='spi'&&ce.row<=1&&inSplit(mid);
+ if(stretch&&S.strain>.35)mood='strain';if(ce.layer==='bas'&&S.heal>.1)mood='happy';if(roof&&S.dry>.5)mood='sleepy';
+ const blink=((T+ce.blink)%5)<.12;face(x,y,w,h,mood,blink);
+ // healing: basal cells divide (a little bud on top)
+ if(ce.layer==='bas'&&S.heal>0&&inSplit(mid)&&Math.sin(T*3+ce.ph)>.6)R(x+w/2-1,y-2,3,2,'#e0a9d0')}
+function mix(a,b,k){const p=s=>[1,3,5].map(i=>parseInt(s.slice(i,i+2),16)),A=p(a),B=p(b);return'#'+A.map((v,i)=>Math.round(lerp(v,B[i],k)).toString(16).padStart(2,'0')).join('')}
+
+/* labels */
+const LABS=[['Sock',yCor-5,'#a9a9c2'],['Dead outer layer',yCor+5,'#f2e2c8'],['Granular layer',yGra+3,'#e9c9a9'],['Spiny layer',ySpi+13,'#f0b9a4'],['Basal layer',yBas+4,'#c98fb8'],['Dermis',yDer+24,'#d9667a'],['Fat',yFat+20,'#f6cf52']];
+$('lab').innerHTML=LABS.filter(l=>toC(l[1])<H-24).map(([n,y,col])=>`<div style="top:${toC(y)/H*100}%;--c:${col};opacity:0">${n}</div>`).join('');
+/* sound */
+const A={ctx:null,on:true};
+function aInit(){if(A.ctx)return;try{A.ctx=new (window.AudioContext||window.webkitAudioContext)()}catch(e){return}A.m=A.ctx.createGain();A.m.gain.value=A.on?.7:0;A.m.connect(A.ctx.destination);const b=A.ctx.createBuffer(1,A.ctx.sampleRate,A.ctx.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;A.nb=b}
+function nz(d,v,f,type='bandpass'){if(!A.ctx||A.ctx.state!=='running')return;const c=A.ctx,t=c.currentTime,s=c.createBufferSource(),fl=c.createBiquadFilter(),g=c.createGain();s.buffer=A.nb;fl.type=type;fl.frequency.value=f;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);s.connect(fl);fl.connect(g);g.connect(A.m);s.start(t,Math.random()*.5);s.stop(t+d+.02)}
+function tn(f,d,v,type='square',f2){if(!A.ctx||A.ctx.state!=='running')return;const c=A.ctx,t=c.currentTime,o=c.createOscillator(),g=c.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(A.m);o.start(t);o.stop(t+d+.02)}
+let lastSide=0,popped=false;
+/* flow */
+const dotsEl=$('dots');STEPS.forEach((s,i)=>{const b=document.createElement('button');b.type='button';b.setAttribute('aria-label',`Step ${i+1}: ${s.cap}`);b.innerHTML='<i></i>';b.onclick=()=>go(i);dotsEl.appendChild(b)});
+function go(i){step=(i+STEPS.length)%STEPS.length;t=0;popped=false;drops.length=0;$('cap').textContent=STEPS[step].cap;$('sub').textContent=STEPS[step].sub;[...dotsEl.children].forEach((b,k)=>b.classList.toggle('on',k===step));if(A.ctx)A.ctx.resume()}
+$('prev').onclick=()=>{aInit();go(step-1)};$('next').onclick=()=>{aInit();go(step+1)};
+$('pp').onclick=()=>{aInit();paused=!paused;$('pp').textContent=paused?'▶':'❚❚';$('pp').setAttribute('aria-label',paused?'Play':'Pause')};
+$('lb').onclick=()=>{labels=!labels;$('lb').classList.toggle('off',!labels);$('lb').setAttribute('aria-pressed',labels);[...$('lab').children].forEach(d=>d.style.opacity=labels?1:0)};
+$('snd').onclick=()=>{A.on=!A.on;if(A.ctx)A.m.gain.value=A.on?.7:0;$('snd').textContent=A.on?'♪ On':'♪ Off';$('snd').setAttribute('aria-pressed',A.on)};
+addEventListener('pointerdown',()=>{aInit();if(A.ctx)A.ctx.resume()},{passive:true});
+addEventListener('keydown',e=>{if(e.code==='ArrowRight')$('next').click();else if(e.code==='ArrowLeft')$('prev').click();else if(e.code==='Space'){e.preventDefault();$('pp').click()}else if(e.code==='KeyL')$('lb').click()});
+let last=performance.now()/1000;
+function frame(){requestAnimationFrame(frame);const now=performance.now()/1000,dt=Math.min(.05,now-last);last=now;if(!paused){t+=dt;T+=dt;if(t>DUR[step]+.6)go(step+1)}
+ const S=state();draw(S);
+ const side=Math.sign(Math.sin(T*7));if(S.rub>.3&&side!==lastSide){nz(.12,.05*S.rub,1400)}lastSide=side;
+ if(step===3&&S.split>.3&&!popped){popped=true;tn(180,.15,.12,'square',90);nz(.08,.12,3000,'highpass')}
+ if(S.fluid>0&&S.fluid<1&&Math.random()<.02)tn(900+Math.random()*500,.08,.03,'sine',1600)}
+go(0);frame();
+window.HS={go,get step(){return step},state};
+</script>
+</body>
+</html>
