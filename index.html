@@ -22,6 +22,18 @@ header p{margin:0;max-width:62ch;color:var(--mute);font-size:18px}
 .views button:focus-visible{outline:3px solid var(--acc);outline-offset:3px}
 .new{position:absolute;top:10px;left:10px;font:700 12px Outfit,sans-serif;letter-spacing:.06em;text-transform:uppercase;background:var(--acc);color:#17151a;padding:3px 9px;border-radius:999px}
 .date{float:right;font-size:12px;color:#8f877c;font-weight:500}
+.clusters{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.clusters button{font:600 14px Outfit,system-ui,sans-serif;color:var(--mute);background:transparent;border:1px solid #ffffff2a;border-radius:999px;padding:6px 12px;min-height:38px;cursor:pointer}
+.clusters button b{font-weight:600;color:#8f877c;margin-left:5px}
+.clusters button[aria-pressed=true]{color:#17151a;background:var(--ink);border-color:var(--ink)}
+.clusters button[aria-pressed=true] b{color:#17151a99}
+.clusters button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+@media(max-width:640px){.clusters{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-right:-16px;padding-right:16px}.clusters::-webkit-scrollbar{display:none}.clusters button{flex:0 0 auto}}
+.cl{grid-column:1/-1;margin:22px 0 -2px;display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;border-top:1px solid #ffffff1a;padding-top:18px}
+.cl:first-child{border-top:0;padding-top:0;margin-top:4px}
+.cl h3{margin:0;font:800 26px/1.1 Outfit,sans-serif}
+.cl span{color:var(--acc);font-weight:600;font-size:14px}
+.cl p{margin:0;flex-basis:100%;color:var(--mute);font-size:15px;max-width:70ch}
 .day{grid-column:1/-1;margin:14px 0 -4px;font:700 14px Outfit,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px;padding:24px max(5vw,16px) 40px;max-width:1300px;margin:0 auto}
 a.card{display:grid;grid-template-rows:170px auto;border-radius:16px;overflow:hidden;text-decoration:none;color:inherit;background:#211e25;transition:transform .2s}
@@ -42,7 +54,8 @@ footer{padding:0 max(5vw,16px) 40px;max-width:1300px;margin:0 auto;color:var(--m
 <header>
   <h1>Animation styles</h1>
   <p>Forty-six prototypes, each one built in a different illustration style, and all but twenty tied to an existing project: a research paper, a course, a novel, a dataset. Everything is drawn live in the browser with SVG, canvas or Three.js.</p>
-  <div class="views" role="group" aria-label="Order"><button type="button" id="vAll" aria-pressed="true">All styles</button><button type="button" id="vNew" aria-pressed="false">✦ Recently added</button></div>
+  <div class="views" role="group" aria-label="Order"><button type="button" id="vAll" aria-pressed="true">All styles</button><button type="button" id="vNew" aria-pressed="false">✦ Recently added</button><button type="button" id="vStyle" aria-pressed="false">▦ By style</button></div>
+  <div class="clusters" id="clusters" role="group" aria-label="Style clusters" hidden></div>
 </header>
 <main class="grid" id="grid" aria-live="polite"></main>
 <footer>Narration in Shadow Theater and Felt Office Hours is generated with Kokoro TTS. Fonts from Google Fonts, Three.js from cdnjs and jsDelivr.</footer>
@@ -103,14 +116,34 @@ const ADDED={'voltage/':'2027-01-01','night-train-n5/':'2027-01-01','blister-pix
 const added=p=>ADDED[p.href]||'2026-12-23',NEWEST=P.map(added).sort().pop();
 const fmt=d=>new Date(d+'T12:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
 const card=(p,showDate)=>`<a class="card" href="${p.href}"><div class="art" style="background:${p.bg}"><svg viewBox="0 0 420 180" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${p.art}</svg>${added(p)===NEWEST?'<span class="new">New</span>':''}</div><div class="body"><span class="st">${p.st}</span>${showDate?`<span class="date">${fmt(added(p))}</span>`:''}<h2>${p.t}</h2><p>${p.d}</p><div class="from">${p.from}</div></div></a>`;
-const grid=document.getElementById('grid'),vAll=document.getElementById('vAll'),vNew=document.getElementById('vNew');
-function show(recent){vAll.setAttribute('aria-pressed',!recent);vNew.setAttribute('aria-pressed',recent);
+// style clusters: every prototype sits in exactly one
+const SCR='https://clarkngo.github.io/scripted-ot/replays/';
+const CL=[
+ {id:'pixel',n:'Pixel art',b:'Low-resolution sprites on a tiny canvas, scaled up crisp: games, quizzes and cross-sections.',h:['escape-room/','pixel-quest/','pixel-cauldron/','pixel-vigil/','night-train-n5/','blister-pixels/','pixel-con-save/']},
+ {id:'hd2d',n:'HD-2D and pop-up books',b:'Pixel sprites standing in lit, layered 3D-feeling dioramas, and paper books that fold up out of the page.',h:['pixel-town/','pixel-outbreak/','pixel-station/','pixel-overtime/','pixel-popup/','pixel-postbook/','pixel-poke/']},
+ {id:'anime',n:'Anime and cel-shaded',b:'Flat bands of light, ink outlines and painted skies.',h:['lithoi-opening/','cel-spike/','lake-crossing/']},
+ {id:'toy',n:'Toy and miniature 3D',b:'Voxels, low-poly, bricks, clay and toy cars: small worlds that look handmade.',h:['voxel-port/','polygon-pop/','brick-town/','clay-dim-sum/','tape-track/']},
+ {id:'cine',n:'Realistic and cinematic 3D',b:'Physically based lighting, atmosphere and narrated camera work.',h:['feature-3d/','quad-bloom/','voltage/']},
+ {id:'comics',n:'Comics and cartoons',b:'Panels, speech balloons, halftone, Sunday strips and rubber-hose animation.',h:['rally-comics/',SCR,'sunday-toon/','rubber-hose-harness/']},
+ {id:'puppet',n:'Puppets and theater',b:'Shadow puppets and felt puppets performing a script.',h:['shadow-theater/','felt-office-hours/']},
+ {id:'paint',n:'Painterly and hand-drawn',b:'Watercolor, sumi-e ink, woodblock prints, pencil and single-line drawing.',h:['watercolor-tale/','ink-wash/','woodblock-markets/','pencil-troll/','one-line/','rally-sketch/']},
+ {id:'tech',n:'Technical diagrams',b:'Isometric infographics, blueprints, schematics, process mimics and tactics boards.',h:['iso-cdn/','pump-blueprint/','calcium-jump/','bilge-separator/','rotations-51/']},
+ {id:'motion',n:'Motion explainers',b:'Clean vector, kinetic type and math-style animation that teaches one idea, plus the lab that draws one loop seventeen ways.',h:['clean-vector/','kinetic-type/','manim-garch/','style-lab/']}];
+const BYH=Object.fromEntries(P.map(p=>[p.href,p]));
+const grid=document.getElementById('grid'),vAll=document.getElementById('vAll'),vNew=document.getElementById('vNew'),vStyle=document.getElementById('vStyle'),clEl=document.getElementById('clusters');
+clEl.innerHTML=`<button type="button" data-c="" aria-pressed="true">All clusters<b>${P.length}</b></button>`+CL.map(c=>`<button type="button" data-c="${c.id}" aria-pressed="false">${c.n}<b>${c.h.length}</b></button>`).join('');
+function showStyle(id){clEl.hidden=false;[...clEl.children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.c===(id||'')));
+ grid.innerHTML=CL.filter(c=>!id||c.id===id).map(c=>`<div class="cl" id="cl-${c.id}"><h3>${c.n}</h3><span>${c.h.length} prototype${c.h.length>1?'s':''}</span><p>${c.b}</p></div>`+c.h.map(h=>BYH[h]).filter(Boolean).map(p=>card(p)).join('')).join('')}
+clEl.onclick=e=>{const b=e.target.closest('button');if(!b)return;const id=b.dataset.c;history.replaceState(null,'',id?'#style/'+id:'#style');showStyle(id);if(id)grid.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})};
+function show(recent,style){vAll.setAttribute('aria-pressed',!recent&&!style);vNew.setAttribute('aria-pressed',!!recent);vStyle.setAttribute('aria-pressed',!!style);clEl.hidden=!style;
+ if(style){showStyle(style===true?'':style);return}
  if(!recent){grid.innerHTML=P.map(p=>card(p)).join('');return}
  // newest first, grouped by the day they were added; the launch batch from the first day stays in All styles
  const list=P.map((p,i)=>({p,i,d:added(p)})).filter(x=>x.d>'2026-12-23').sort((a,b)=>b.d.localeCompare(a.d)||b.i-a.i);let h='',day='';
  for(const x of list){if(x.d!==day){day=x.d;h+=`<h3 class="day">Added ${fmt(day)}</h3>`}h+=card(x.p,true)}grid.innerHTML=h}
 vAll.onclick=()=>{history.replaceState(null,'',location.pathname);show(false)};vNew.onclick=()=>{history.replaceState(null,'','#recent');show(true)};
-show(location.hash==='#recent');
+vStyle.onclick=()=>{history.replaceState(null,'','#style');show(false,true)};
+{const h=location.hash,m=h.match(/^#style(?:\/([a-z0-9]+))?$/);m?show(false,m[1]&&CL.some(c=>c.id===m[1])?m[1]:true):show(h==='#recent')}
 }
 </script>
 </body>
