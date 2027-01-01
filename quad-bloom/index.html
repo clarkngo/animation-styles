@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Quad Bloom · thirteen "make it realistic" keywords, one at a time</title>
+<meta name="description" content="A college quad in cherry-blossom season, built in Three.js: brick Collegiate Gothic halls, rows of old Yoshino cherries, falling petals. Thirteen rendering keywords switch on one at a time, from procedural modeling to aerial perspective. Everything made in code.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Inter:wght@500;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#20162a;color:#fff;font-family:Inter,system-ui,sans-serif;overflow:hidden}
+canvas{display:block;width:100vw;height:100vh;height:100dvh}
+.tl{position:fixed;left:12px;top:calc(12px + env(safe-area-inset-top));display:flex;gap:8px;z-index:5}
+.chip{font:inherit;font-weight:700;font-size:13px;color:#fff;background:#20162aa8;border:1px solid #ffffff3a;border-radius:999px;padding:8px 14px;min-height:40px;display:inline-flex;align-items:center;gap:6px;text-decoration:none;cursor:pointer;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+a:focus-visible,button:focus-visible{outline:3px solid #ffc7d9;outline-offset:2px}
+#head{position:fixed;right:18px;top:calc(12px + env(safe-area-inset-top));text-align:right;z-index:4;text-shadow:0 2px 14px #000a;pointer-events:none}
+#head h1{margin:0;font-family:'Cormorant Garamond',serif;font-weight:700;font-size:clamp(26px,3.6vw,44px);line-height:1}
+#head p{margin:4px 0 0;font-size:clamp(11px,1.1vw,13px);opacity:.85}
+#cap{position:fixed;left:50%;bottom:calc(122px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(560px,92vw);background:#20162ac4;border:1px solid #ffffff2a;border-radius:14px;padding:11px 16px;z-index:4;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+#cap b{display:block;font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:#ffc7d9;margin-bottom:3px}
+#cap span{font-size:14px;line-height:1.45}
+#bar{position:fixed;left:0;right:0;bottom:calc(12px + env(safe-area-inset-bottom));display:flex;flex-wrap:wrap;justify-content:center;gap:6px;padding:0 10px;z-index:5;max-width:1100px;margin:0 auto}
+.kw{font:inherit;font-weight:700;font-size:12px;color:#fff;background:#20162aa8;border:1px solid #ffffff3a;border-radius:999px;padding:6px 11px;min-height:34px;cursor:pointer;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.kw[aria-pressed=true]{background:#ffc7d9;color:#20162a;border-color:#ffc7d9}
+.kw .n{opacity:.55;margin-right:3px}
+#tour{background:#e2557e;border-color:#e2557e}
+@media (max-width:700px){#head{top:calc(62px + env(safe-area-inset-top))}#cap{bottom:calc(66px + env(safe-area-inset-bottom))}#cap span{font-size:13px}#bar{flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;scrollbar-width:none;padding:2px 10px}#bar::-webkit-scrollbar{display:none}.kw{flex:0 0 auto;font-size:12px;padding:6px 11px;min-height:40px}#tour{order:-1}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"}}</script>
+</head>
+<body>
+<canvas id="c" aria-label="A college quad with cherry trees in bloom and brick Gothic halls"></canvas>
+<div class="tl"><a class="chip" href="../" aria-label="Back to all styles">← Styles</a><button class="chip" id="snd" type="button" aria-pressed="true" title="Sound (M)">♪ On</button></div>
+<div id="head"><h1>Quad Bloom</h1><p>Cherry blossoms on a college quad · thirteen keywords, one at a time</p></div>
+<div id="cap" aria-live="polite"><b id="capK">Blockout</b><span id="capT">No keywords yet.</span></div>
+<div id="bar" role="group" aria-label="Realism keywords"></div>
+<script type="module">
+import * as THREE from 'three';
+import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
+import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
+import {ShaderPass} from 'three/addons/postprocessing/ShaderPass.js';
+import {GTAOPass} from 'three/addons/postprocessing/GTAOPass.js';
+import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+
+const $=id=>document.getElementById(id);
+let sd=21;const rnd=()=>(sd=(sd*16807)%2147483647)/2147483647,rr=(a,b)=>a+rnd()*(b-a);
+const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
+
+/* ---------- the thirteen keywords ---------- */
+const KW=[
+ ['proc','Procedural modeling','Halls, windows, buttresses, branches and blossoms are generated by rules and random seeds instead of simple blocks.'],
+ ['erosion','Hydraulic erosion','Virtual raindrops carve the lawn and the hill behind the halls, so water-worn channels and soft ridges appear.'],
+ ['foliage','Instanced foliage','Tens of thousands of blossom clusters, grass tufts and petals are drawn as copies of a few shapes in one call each.'],
+ ['pbr','PBR materials','Brick, stone, slate and bark respond to light by roughness and metalness, with an environment to reflect.'],
+ ['imperf','Surface imperfections','Grime streaks, moss, worn paths and uneven brick break up the too-clean surfaces.'],
+ ['golden','Golden hour lighting','A low, warm sun from the west and a cool sky fill, with long shadows across the lawn.'],
+ ['gi','Global illumination','Light bounced off the sunlit lawn and brick tints the shadows warm, instead of leaving them flat grey.'],
+ ['ao','Ambient occlusion','Corners, window reveals and the grass under each tree darken where ambient light cannot reach.'],
+ ['sss','Subsurface scattering','Petals glow when the sun is behind them, because light passes through thin, soft tissue.'],
+ ['fresnel','Fresnel reflections','Glass and wet paving reflect more of the sky at grazing angles than when seen straight on.'],
+ ['vol','Volumetric light','Sunbeams show through the haze between the trees and the halls.'],
+ ['wind','Wind animation','Branches sway, blossoms shiver and petals are carried off in gusts.'],
+ ['aerial','Aerial perspective','Distant halls and hills fade into blue haze, the way air scatters light over distance.']];
+const ON={};KW.forEach(k=>ON[k[0]]=false);
+
+/* ---------- renderer ---------- */
+const canvas=$('c'),renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(42,1,.3,3000);
+const pmrem=new THREE.PMREMGenerator(renderer),envTex=pmrem.fromScene(new RoomEnvironment(),.04).texture;
+const sun=new THREE.DirectionalLight(0xffffff,2),hemi=new THREE.HemisphereLight(0xffffff,0x888888,1),bounce=new THREE.DirectionalLight(0xffb27a,0);
+sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);const sc=sun.shadow.camera;sc.left=-90;sc.right=90;sc.top=90;sc.bottom=-90;sc.near=10;sc.far=400;sun.shadow.bias=-.0004;sun.shadow.normalBias=.04;
+scene.add(sun,sun.target,hemi,bounce);scene.fog=new THREE.Fog(0xb8c6dc,1e5,2e5);
+const SKY={top:new THREE.Color(),hor:new THREE.Color(),sunDir:new THREE.Vector3()};
+
+/* ---------- small canvas textures ---------- */
+function canvasTex(w,h,draw,rep=[1,1],srgb=true){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);if(srgb)t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(...rep);t.anisotropy=8;return t}
+const brickTex=canvasTex(256,256,(x,w,h)=>{x.fillStyle='#d9cfc4';x.fillRect(0,0,w,h);for(let r=0;r<16;r++)for(let c=0;c<8;c++){const o=r%2?16:0;const l=rr(32,44),hu=rr(8,18);x.fillStyle=`hsl(${hu},${rr(38,52)}%,${l}%)`;x.fillRect(c*32+o+1,r*16+1,30,14);x.fillRect(c*32+o-32+1,r*16+1,30,14)}});
+const brickRough=canvasTex(256,256,(x,w,h)=>{x.fillStyle='#fff';x.fillRect(0,0,w,h);for(let r=0;r<16;r++)for(let c=0;c<9;c++){const o=r%2?16:0;x.fillStyle=`rgb(${rr(170,230)|0},0,0)`;x.fillStyle=`hsl(0,0%,${rr(62,88)}%)`;x.fillRect(c*32+o-32+1,r*16+1,30,14)}},[1,1],false);
+const grimeTex=canvasTex(256,256,(x,w,h)=>{x.fillStyle='#fff';x.fillRect(0,0,w,h);for(let i=0;i<90;i++){const gx=rr(0,w),gw=rr(2,10);const g=x.createLinearGradient(0,0,0,h);g.addColorStop(0,'rgba(60,50,40,0)');g.addColorStop(rr(.3,.9),`rgba(60,55,45,${rr(.1,.35)})`);g.addColorStop(1,'rgba(60,50,40,.05)');x.fillStyle=g;x.fillRect(gx,0,gw,h)}
+ for(let i=0;i<70;i++){x.fillStyle=`rgba(70,100,50,${rr(.1,.3)})`;x.beginPath();x.ellipse(rr(0,w),h-rr(0,26),rr(6,26),rr(3,10),0,0,7);x.fill()}});
+const stoneTex=canvasTex(128,128,(x,w,h)=>{x.fillStyle='#cfc6b6';x.fillRect(0,0,w,h);for(let i=0;i<500;i++){x.fillStyle=`hsla(40,12%,${rr(65,85)}%,.35)`;x.fillRect(rr(0,w),rr(0,h),rr(1,4),rr(1,4))}});
+const slateTex=canvasTex(128,128,(x,w,h)=>{x.fillStyle='#4a4e5a';x.fillRect(0,0,w,h);for(let r=0;r<8;r++)for(let c=0;c<8;c++){x.fillStyle=`hsl(225,${rr(6,14)}%,${rr(26,38)}%)`;x.fillRect(c*16+(r%2)*8,r*16,15,15)}});
+const barkTex=canvasTex(64,256,(x,w,h)=>{x.fillStyle='#4a3730';x.fillRect(0,0,w,h);for(let i=0;i<120;i++){x.fillStyle=`hsla(15,${rr(10,25)}%,${rr(14,34)}%,.8)`;x.fillRect(rr(0,w),rr(0,h),rr(3,10),rr(1,3))}},[1,3]);
+const pavTex=canvasTex(256,256,(x,w,h)=>{x.fillStyle='#b9b0a4';x.fillRect(0,0,w,h);for(let r=0;r<8;r++)for(let c=0;c<8;c++){x.fillStyle=`hsl(${rr(20,40)},${rr(8,16)}%,${rr(58,72)}%)`;x.fillRect(c*32+1,r*32+1,30,30)}},[8,60]);
+
+/* ---------- materials with a flat twin ---------- */
+const MATS=[];
+function mat(o){const flat=new THREE.MeshLambertMaterial({color:o.flat??o.color,side:o.side||THREE.FrontSide,vertexColors:!!o.vc});
+ const pbr=new THREE.MeshStandardMaterial({color:o.color,map:o.map||null,roughness:o.rough??.85,roughnessMap:o.roughMap||null,metalness:o.metal??0,envMapIntensity:o.env??.5,side:o.side||THREE.FrontSide,vertexColors:!!o.vc,transparent:!!o.tr,alphaTest:o.at||0});
+ const m={flat,pbr,o,meshes:[]};MATS.push(m);if(o.grime)pbr.onBeforeCompile=s=>{s.uniforms.uGrime=GRIME;s.uniforms.gTex={value:grimeTex};
+  s.vertexShader='varying vec3 vWp;\n'+s.vertexShader.replace('#include <worldpos_vertex>','#include <worldpos_vertex>\nvWp=(modelMatrix*vec4(transformed,1.)).xyz;');
+  s.fragmentShader='uniform float uGrime;uniform sampler2D gTex;varying vec3 vWp;\n'+s.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\nif(uGrime>.5){vec3 g=texture2D(gTex,vec2(vWp.x*.045+vWp.z*.045,vWp.y*.05)).rgb;diffuseColor.rgb*=g;}')};
+ return m}
+const GRIME={value:0};
+function add(geo,m,parent=scene,shadow=true){const mesh=new THREE.Mesh(geo,m.flat);mesh.castShadow=shadow;mesh.receiveShadow=true;m.meshes.push(mesh);parent.add(mesh);return mesh}
+
+/* ---------- ground: a heightfield that erosion can carve ---------- */
+const GS=140,GW=520;const gGeo=new THREE.PlaneGeometry(GW,GW,GS,GS);gGeo.rotateX(-Math.PI/2);
+const H0=new Float32Array((GS+1)*(GS+1));
+function baseH(x,z){let h=0;// gentle quad bowl and a wooded hill behind the north hall
+ h+=Math.max(0,(-z-70))*.18;h+=Math.sin(x*.02)*1.2+Math.sin(z*.03+1)*.8;if(Math.abs(x)<34&&Math.abs(z)<120)h*=.15;
+ h+=Math.max(0,Math.abs(x)-150)*.12;return h}
+const gp=gGeo.attributes.position;for(let i=0;i<gp.count;i++){const x=gp.getX(i),z=gp.getZ(i);H0[i]=baseH(x,z)}
+const HE=new Float32Array(H0);
+// hydraulic erosion: droplets carry sediment downhill
+(function erode(){const N=GS+1,cell=GW/GS;const idx=(i,j)=>j*N+i;const h=HE;
+ const grad=(x,y)=>{const i=Math.floor(x),j=Math.floor(y),u=x-i,v=y-j;const a=h[idx(i,j)],b=h[idx(i+1,j)],c=h[idx(i,j+1)],d=h[idx(i+1,j+1)];return{gx:(b-a)*(1-v)+(d-c)*v,gy:(c-a)*(1-u)+(d-b)*u,ht:a*(1-u)*(1-v)+b*u*(1-v)+c*(1-u)*v+d*u*v}};
+ for(let n=0;n<26000;n++){let x=rr(2,N-3),y=rr(2,N-3),dx=0,dy=0,sp=1,w=1,sed=0;
+  for(let life=0;life<40;life++){const i=Math.floor(x),j=Math.floor(y);if(i<1||j<1||i>N-3||j>N-3)break;const u=x-i,v=y-j;const g=grad(x,y);
+   dx=dx*.05-g.gx*.95;dy=dy*.05-g.gy*.95;const l=Math.hypot(dx,dy);if(l<1e-6)break;dx/=l;dy/=l;const nx=x+dx,ny=y+dy;if(nx<1||ny<1||nx>N-3||ny>N-3)break;
+   const dh=grad(nx,ny).ht-g.ht;const cap=Math.max(-dh*sp*w*4,.01);
+   if(sed>cap||dh>0){const dep=dh>0?Math.min(dh,sed):(sed-cap)*.3;sed-=dep;h[idx(i,j)]+=dep*(1-u)*(1-v);h[idx(i+1,j)]+=dep*u*(1-v);h[idx(i,j+1)]+=dep*(1-u)*v;h[idx(i+1,j+1)]+=dep*u*v}
+   else{const er=Math.min((cap-sed)*.3,-dh);for(const [a,b,k] of [[i,j,(1-u)*(1-v)],[i+1,j,u*(1-v)],[i,j+1,(1-u)*v],[i+1,j+1,u*v]])h[idx(a,b)]-=er*k;sed+=er}
+   sp=Math.sqrt(Math.max(0,sp*sp+dh*4));w*=.98;x=nx;y=ny}}
+ // keep the flat quad flat
+ for(let i=0;i<gp.count;i++){const x=gp.getX(i),z=gp.getZ(i);if(Math.abs(x)<60&&Math.abs(z)<150)HE[i]=H0[i]}})();
+const gCol=new Float32Array(gp.count*3);
+const G0=new THREE.Color('#4f7a2e'),G1=new THREE.Color('#6b5a3c'),G2=new THREE.Color('#5f8636'),G3=new THREE.Color('#8a7656');
+function groundUpdate(){const src=ON.erosion?HE:H0;const c=new THREE.Color();
+ for(let i=0;i<gp.count;i++){gp.setY(i,src[i]);const x=gp.getX(i),z=gp.getZ(i);const carve=ON.erosion?clamp((H0[i]-HE[i])*1.5,-1,1):0;
+  c.copy(G0);if(carve>0)c.lerp(G1,carve*.8);if(carve<0)c.lerp(G2,-carve*.5);
+  if(ON.imperf){const path=Math.abs(x-(z*.35))<3.2&&Math.abs(z)<120&&Math.abs(x)>6;const wear=path?.45:0;c.lerp(G3,wear);const m=Math.sin(x*.31)*Math.sin(z*.27);c.multiplyScalar(.9+m*.08)}
+  gCol[i*3]=c.r;gCol[i*3+1]=c.g;gCol[i*3+2]=c.b}
+ gp.needsUpdate=true;gGeo.computeVertexNormals();gGeo.attributes.color.needsUpdate=true}
+gGeo.setAttribute('color',new THREE.BufferAttribute(gCol,3));
+const grassM=mat({color:0xffffff,flat:0xffffff,vc:true,rough:.95,env:.2});const ground=add(gGeo,grassM,scene,false);
+
+/* ---------- the central walk: a brick-paved path ---------- */
+const pavM=mat({color:0xffffff,flat:0xb5ab9d,map:pavTex,rough:.55,env:1});
+const walk=add(new THREE.PlaneGeometry(14,260).rotateX(-Math.PI/2),pavM,scene,false);walk.position.set(0,.06,0);
+// fresnel sheen on the paving (wet from a spring shower)
+pavM.pbr.onBeforeCompile=s=>{s.uniforms.uFres=FRES;s.fragmentShader='uniform float uFres;\n'+s.fragmentShader.replace('#include <lights_fragment_begin>','roughnessFactor=mix(roughnessFactor,.12,uFres*.75);\n#include <lights_fragment_begin>')};
+const FRES={value:0};
+
+/* ---------- Collegiate Gothic halls ---------- */
+const brickM=mat({color:0xffffff,flat:0x9c5a44,map:brickTex,roughMap:brickRough,rough:.9,env:.35,grime:true});
+const stoneM=mat({color:0xffffff,flat:0xd2c8b6,map:stoneTex,rough:.7,env:.5,grime:true});
+const slateM=mat({color:0xffffff,flat:0x4b4f5c,map:slateTex,rough:.6,metal:.05,env:.8});
+const glassM=mat({color:0x2a3346,flat:0x3a4258,rough:.08,metal:.0,env:1.4});
+glassM.pbr.onBeforeCompile=s=>{s.uniforms.uFres=FRES;s.fragmentShader='uniform float uFres;\n'+s.fragmentShader.replace('#include <lights_fragment_begin>','#include <lights_fragment_begin>').replace('#include <opaque_fragment>','float fz=pow(1.-clamp(dot(normalize(vViewPosition),-normal),0.,1.),3.);outgoingLight=mix(outgoingLight,outgoingLight+vec3(.55,.62,.8)*fz*1.4,uFres);\n#include <opaque_fragment>')};
+const PROC=new THREE.Group(),BLOCK=new THREE.Group();scene.add(PROC,BLOCK);
+function hall(x,z,len,dep,hgt,ry,seed){sd=seed;const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=ry;PROC.add(g);
+ const bl=new THREE.Group();bl.position.copy(g.position);bl.rotation.y=ry;BLOCK.add(bl);
+ // blockout: a plain box and a wedge
+ add(new THREE.BoxGeometry(len,hgt,dep),brickM,bl).position.y=hgt/2;const rb=add(new THREE.CylinderGeometry(dep*.62,dep*.62,len,4,1).rotateZ(Math.PI/2).rotateX(Math.PI/4),slateM,bl);rb.position.y=hgt;rb.scale.set(1,.9,1);
+ // procedural: walls, bays, tracery windows, buttresses, parapet, gables, pinnacles, a tower
+ add(new THREE.BoxGeometry(len,hgt,dep),brickM,g).position.y=hgt/2;
+ add(new THREE.BoxGeometry(len+.6,1.2,dep+.6),stoneM,g).position.y=.6;
+ const bays=Math.floor(len/7.5),bw=len/bays,floors=Math.max(2,Math.round(hgt/6.2));const wins=[],tr=[],bt=[];
+ for(let b=0;b<bays;b++){const bx=-len/2+bw*(b+.5);
+  for(let f=0;f<floors;f++){const wy=2.6+f*(hgt-3)/floors,wh=(hgt-3)/floors*.62;for(const s of [-1,1]){const w=new THREE.BoxGeometry(bw*.42,wh,.2);w.translate(bx,wy+wh/2,s*(dep/2+.02));wins.push(w);
+    const fr=new THREE.BoxGeometry(bw*.5,.35,.5);fr.translate(bx,wy-.1,s*dep/2);tr.push(fr);const fr2=new THREE.BoxGeometry(bw*.5,.3,.45);fr2.translate(bx,wy+wh+.15,s*dep/2);tr.push(fr2);const mu=new THREE.BoxGeometry(.18,wh,.32);mu.translate(bx,wy+wh/2,s*dep/2);tr.push(mu);
+    if(f===floors-1){const arch=new THREE.CylinderGeometry(bw*.22,bw*.22,.3,12,1,false,0,Math.PI);arch.rotateX(Math.PI/2);arch.rotateZ(Math.PI/2);arch.rotateZ(-Math.PI/2);arch.translate(bx,wy+wh,s*(dep/2+.05));tr.push(arch)}}}
+  if(b>0)for(const s of [-1,1]){const bu=new THREE.BoxGeometry(.9,hgt*.82,1.4);bu.translate(-len/2+bw*b,hgt*.41,s*(dep/2+.7));bt.push(bu);const cap=new THREE.ConeGeometry(.75,1.6,4);cap.rotateY(Math.PI/4);cap.translate(-len/2+bw*b,hgt*.82+.8,s*(dep/2+.7));bt.push(cap)}}
+ add(mergeGeometries(wins.map(w=>w.toNonIndexed())),glassM,g,false);add(mergeGeometries([...tr,...bt].map(w=>w.toNonIndexed())),stoneM,g);
+ const par=[];for(let i=0;i<Math.floor(len/1.6);i++)for(const s of [-1,1]){const p=new THREE.BoxGeometry(.9,.8,.5);p.translate(-len/2+.8+i*1.6,hgt+.4,s*(dep/2-.1));par.push(p)}add(mergeGeometries(par.map(p=>p.toNonIndexed())),stoneM,g);
+ const roof=new THREE.CylinderGeometry(dep*.6,dep*.6,len-.6,4,1).rotateZ(Math.PI/2).rotateX(Math.PI/4);const r=add(roof,slateM,g);r.position.y=hgt;r.scale.set(1,.92,1);
+ for(const s of [-1,1]){const gab=new THREE.Shape();gab.moveTo(-dep/2,0);gab.lineTo(0,dep*.62);gab.lineTo(dep/2,0);const gg=new THREE.ExtrudeGeometry(gab,{depth:.8,bevelEnabled:false});gg.rotateY(Math.PI/2);const gm=add(gg,brickM,g);gm.position.set(s*(len/2)-(s>0?.8:0),hgt,0);
+  for(const k of [-1,1]){const pin=add(new THREE.ConeGeometry(.5,3,4),stoneM,g);pin.position.set(s*len/2,hgt+1.5,k*dep/2)}}
+ if(rnd()>.35){const tw=add(new THREE.BoxGeometry(7,hgt+11,7),brickM,g);tw.position.set(rr(-len*.2,len*.2),(hgt+11)/2,-dep/2-2);const tcap=add(new THREE.ConeGeometry(5.6,8,4).rotateY(Math.PI/4),slateM,g);tcap.position.set(tw.position.x,hgt+15,tw.position.z);
+  for(let i=0;i<4;i++){const p=add(new THREE.ConeGeometry(.6,3.2,4),stoneM,g);p.position.set(tw.position.x+(i%2?3.3:-3.3),hgt+12.4,tw.position.z+(i>1?3.3:-3.3))}}
+ return g}
+hall(-58,-20,118,17,15,Math.PI/2,3);hall(58,-20,118,17,15,-Math.PI/2,5);hall(0,-128,96,20,19,0,9);hall(-74,110,60,16,13,Math.PI/2,13);hall(74,110,60,16,13,-Math.PI/2,17);
+// a domed library at the far end
+{const lib=new THREE.Group();lib.position.set(0,0,-128);PROC.add(lib);}
+
+/* ---------- cherry trees: procedural branches + instanced blossom ---------- */
+const barkM=mat({color:0xffffff,flat:0x4b3a33,map:barkTex,rough:.95,env:.2});
+const TREES=[];const bloomPos=[];
+function branch(list,p,dir,len,rad,depth,tree){const end=p.clone().addScaledVector(dir,len);const g=new THREE.CylinderGeometry(rad*.68,rad,len,6,1);g.translate(0,len/2,0);const q=new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0),dir);g.applyQuaternion(q);g.translate(p.x,p.y,p.z);list.push({g,d:depth});
+ if(depth>=4||len<1.2){for(let i=0;i<5;i++)bloomPos.push({p:end.clone().add(new THREE.Vector3(rr(-1.6,1.6),rr(-.8,1.2),rr(-1.6,1.6))),tree,d:depth});return}
+ const n=depth<1?3:2+(rnd()>.5?1:0);for(let i=0;i<n;i++){const a=rnd()*Math.PI*2;const nd=dir.clone().add(new THREE.Vector3(Math.cos(a)*rr(.5,1.1),rr(-.05,.45),Math.sin(a)*rr(.5,1.1))).normalize();branch(list,end,nd,len*rr(.62,.78),rad*.62,depth+1,tree)}}
+const treeSpots=[];for(let i=0;i<8;i++)for(const s of [-1,1])treeSpots.push([s*rr(18,26),-98+i*26+rr(-3,3)]);
+const trunkGeos=[],blockTrees=[];
+treeSpots.forEach(([x,z],ti)=>{const list=[];const tree={x,z,ph:rnd()*6,bl:[]};TREES.push(tree);branch(list,new THREE.Vector3(x,0,z),new THREE.Vector3(rr(-.2,.2),1,rr(-.2,.2)).normalize(),4.2,.75,0,ti);
+ const g=mergeGeometries(list.map(l=>l.g.toNonIndexed()));const m=add(g,barkM,PROC);tree.mesh=m;m.userData.tree=tree;
+ // the mesh pivots at the trunk base so wind can sway it
+ g.translate(-x,0,-z);m.position.set(x,0,z)});
+// blockout trees: a stick and a pink ball
+const ballM=mat({color:0xf2b8c8,flat:0xf2b8c8,rough:.9});
+treeSpots.forEach(([x,z])=>{add(new THREE.CylinderGeometry(.5,.6,5,6),barkM,BLOCK).position.set(x,2.5,z);const b=add(new THREE.SphereGeometry(7,16,10),ballM,BLOCK);b.position.set(x,9.5,z);b.scale.y=.7});
+// blossom clusters: one instanced mesh of small puffy shapes, with a petal shader that can glow from behind
+const puff=new THREE.IcosahedronGeometry(1,1);
+const bloomU={uSSS:{value:0},uSun:{value:new THREE.Vector3()},uTime:{value:0},uWind:{value:0}};
+const bloomMat=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.8,envMapIntensity:.4});
+bloomMat.onBeforeCompile=s=>{Object.assign(s.uniforms,bloomU);
+ s.vertexShader='uniform float uTime,uWind;attribute float aTree;varying vec3 vWn;varying vec3 vWp2;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nfloat ph=aTree*1.7;vec3 ip=vec3(instanceMatrix[3][0],instanceMatrix[3][1],instanceMatrix[3][2]);float sh=sin(uTime*7.+ip.x*3.+ip.z*2.)*.08*uWind;transformed+=vec3(sh,sh*.5,sh);')
+  .replace('#include <project_vertex>','#include <project_vertex>\nvWn=normalize(mat3(modelMatrix)*mat3(instanceMatrix)*objectNormal);vWp2=(modelMatrix*instanceMatrix*vec4(transformed,1.)).xyz;');
+ s.fragmentShader='uniform float uSSS;uniform vec3 uSun;varying vec3 vWn;varying vec3 vWp2;\n'+s.fragmentShader.replace('#include <opaque_fragment>',`vec3 V=normalize(cameraPosition-vWp2);float back=pow(clamp(dot(-V,uSun),0.,1.),3.)*.9+pow(clamp(dot(-vWn,uSun)*.5+.5,0.,1.),2.)*.35;
+  outgoingLight+=uSSS*diffuseColor.rgb*vec3(1.,.72,.78)*back*1.6;
+  #include <opaque_fragment>`)};
+let BN=0;const BLOOM=new THREE.InstancedMesh(puff,bloomMat,bloomPos.length);BLOOM.castShadow=true;BLOOM.receiveShadow=true;PROC.add(BLOOM);
+const aTree=new Float32Array(bloomPos.length);const bloomRest=[];
+{const o=new THREE.Object3D(),c=new THREE.Color();for(const b of bloomPos){const s=rr(.9,1.6);o.position.copy(b.p);o.scale.set(s,s*.8,s);o.rotation.set(rnd()*3,rnd()*3,0);o.updateMatrix();BLOOM.setMatrixAt(BN,o.matrix);bloomRest.push({p:b.p.clone(),s,t:TREES[b.tree]});
+  c.setHSL(rr(.93,.985),rr(.55,.85),rr(.8,.9),THREE.SRGBColorSpace);BLOOM.setColorAt(BN,c);aTree[BN]=b.tree;BN++}}
+puff.setAttribute('aTree',new THREE.InstancedBufferAttribute(aTree,1));
+// grass tufts
+const tuft=new THREE.ConeGeometry(.08,.6,3);tuft.translate(0,.3,0);const TN=24000;const tuftM=new THREE.MeshStandardMaterial({color:0x4f7a2a,roughness:1});const TUFT=new THREE.InstancedMesh(tuft,tuftM,TN);TUFT.receiveShadow=true;scene.add(TUFT);
+{const o=new THREE.Object3D(),c=new THREE.Color();let n=0;while(n<TN){const x=rr(-50,50),z=rr(-110,120);if(Math.abs(x)<8)continue;o.position.set(x,0,z);const s=rr(.6,1.5);o.scale.set(s,s,s);o.rotation.set(rr(-.3,.3),rnd()*6,rr(-.3,.3));o.updateMatrix();TUFT.setMatrixAt(n,o.matrix);c.setHSL(rr(.22,.3),rr(.4,.6),rr(.26,.4),THREE.SRGBColorSpace);TUFT.setColorAt(n,c);n++}}
+// falling petals
+const petalG=new THREE.PlaneGeometry(.22,.16);const PN=3500;const PET=new THREE.InstancedMesh(petalG,new THREE.MeshStandardMaterial({color:0xffd6e2,side:THREE.DoubleSide,roughness:.9}),PN);scene.add(PET);
+const PS=[];for(let i=0;i<PN;i++){const t=TREES[i%TREES.length];PS.push({x:t.x+rr(-6,6),y:rr(0,12),z:t.z+rr(-6,6),vx:0,vz:0,r:rnd()*6,rs:rr(1,3),fall:rr(.35,.8),home:t})}
+// far hills beyond the campus, for aerial perspective
+const farM=mat({color:0x3d5c3c,flat:0x3d5c3c,rough:1});
+for(let i=0;i<14;i++){const s=rr(40,90);const h=add(new THREE.SphereGeometry(s,20,10,0,Math.PI*2,0,Math.PI/2),farM,scene,false);h.position.set(rr(-400,400),-s*.35,-260-rr(0,200));h.scale.y=rr(.4,.7)}
+for(let i=0;i<30;i++){const h=add(new THREE.ConeGeometry(rr(5,8),rr(18,30),7),farM,scene,false);h.position.set(rr(-160,160),12,-170-rr(0,60))}
+// distant snowy peak
+{const g=new THREE.ConeGeometry(1100,240,48,6);const p=g.attributes.position,c=[];for(let i=0;i<p.count;i++){const y=p.getY(i);c.push(...(y>20?[.92,.92,.98]:[.3,.32,.4]))}g.setAttribute('color',new THREE.Float32BufferAttribute(c,3));const m=mat({color:0xffffff,flat:0xffffff,vc:true,rough:.9});const mm=add(g,m,scene,false);mm.position.set(-300,60,-2000)}
+
+/* ---------- sky dome ---------- */
+const skyU={top:{value:new THREE.Color()},hor:{value:new THREE.Color()},sunDir:{value:new THREE.Vector3()},sunCol:{value:new THREE.Color()}};
+const sky=new THREE.Mesh(new THREE.SphereGeometry(2500,32,16),new THREE.ShaderMaterial({uniforms:skyU,side:THREE.BackSide,depthWrite:false,fog:false,
+ vertexShader:`varying vec3 vD;void main(){vD=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+ fragmentShader:`uniform vec3 top,hor,sunDir,sunCol;varying vec3 vD;void main(){vec3 d=normalize(vD);vec3 c=mix(hor,top,smoothstep(-.02,.45,d.y));float s=max(dot(d,sunDir),0.);c+=sunCol*(pow(s,10.)*.5+pow(s,400.)*4.);gl_FragColor=vec4(c,1.);}`}));
+scene.add(sky);
+
+/* ---------- post: AO, volumetric light, aerial perspective ---------- */
+const composer=new EffectComposer(renderer);composer.addPass(new RenderPass(scene,camera));
+const gtao=new GTAOPass(scene,camera,1,1);gtao.enabled=false;gtao.blendIntensity=1.1;gtao.updateGtaoMaterial({radius:2.2,distanceExponent:1.6,thickness:2,scale:1.2,samples:12});composer.addPass(gtao);
+const post=new ShaderPass({uniforms:{tDiffuse:{value:null},tDepth:{value:null},sun:{value:new THREE.Vector2()},vol:{value:0},aer:{value:0},near:{value:.3},far:{value:3000},haze:{value:new THREE.Color(.62,.72,.9)},asp:{value:1}},
+ vertexShader:`varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+ fragmentShader:`uniform sampler2D tDiffuse,tDepth;uniform vec2 sun;uniform float vol,aer,near,far,asp;uniform vec3 haze;varying vec2 vUv;
+ float lin(float d){float z=d*2.-1.;return 2.*near*far/(far+near-z*(far-near));}
+ void main(){vec3 c=texture2D(tDiffuse,vUv).rgb;float dep=lin(texture2D(tDepth,vUv).r);
+  if(aer>0.){float f=1.-exp(-max(dep-55.,0.)*.003);float sky=step(2400.,dep);f*=1.-sky;c=mix(c,haze*(1.+.25*(1.-vUv.y)),f*.7*aer);}
+  if(vol>0.){vec2 dl=(vUv-sun)/56.*.8;float j=fract(sin(dot(vUv,vec2(12.9898,78.233)))*43758.5);vec2 uv=vUv-dl*j;float ill=1.,acc=0.;
+   for(int i=0;i<56;i++){uv-=dl;if(uv.x<0.||uv.y<0.||uv.x>1.||uv.y>1.)break;float d=texture2D(tDepth,uv).r;float skyS=step(.99999,d);vec2 q=(uv-sun)*vec2(asp,1.);acc+=skyS*exp(-dot(q,q)*4.)*ill;ill*=.97;}
+   c+=vec3(1.,.8,.55)*acc*vol*.055;}
+  gl_FragColor=vec4(c,1.);}`});
+composer.addPass(post);composer.addPass(new OutputPass());
+// depth texture for the post pass: render depth once per frame
+const depthRT=new THREE.WebGLRenderTarget(1,1,{depthTexture:new THREE.DepthTexture(1,1)});depthRT.depthTexture.type=THREE.UnsignedIntType;
+
+/* ---------- apply ---------- */
+function apply(){
+ PROC.visible=ON.proc;BLOCK.visible=!ON.proc;BLOOM.visible=ON.proc;
+ TUFT.visible=ON.foliage;PET.visible=ON.foliage;BLOOM.count=ON.foliage?BN:Math.floor(BN*.12);
+ for(const m of MATS){for(const mesh of m.meshes)mesh.material=ON.pbr?m.pbr:m.flat}
+ scene.environment=ON.pbr?envTex:null;GRIME.value=ON.imperf?1:0;groundUpdate();
+ bloomU.uSSS.value=ON.sss?1:0;FRES.value=ON.fresnel?1:0;gtao.enabled=ON.ao;post.uniforms.vol.value=ON.vol?1:0;post.uniforms.aer.value=ON.aerial?1:0;
+ // lighting: noon-ish neutral, or golden hour
+ const dir=ON.golden?new THREE.Vector3(-.75,.2,-.62):new THREE.Vector3(-.3,.9,-.3);dir.normalize();SKY.sunDir.copy(dir);sun.position.copy(dir).multiplyScalar(200);
+ sun.color.set(ON.golden?0xffb46a:0xffffff);sun.intensity=ON.golden?3.2:2.2;sun.castShadow=ON.golden||ON.pbr;
+ hemi.color.set(ON.golden?0x9bb3e0:0xdfe6f0);hemi.groundColor.set(ON.gi?(ON.golden?0x9a6a40:0x6a7a4a):0x777777);hemi.intensity=ON.gi?1.15:.8;
+ bounce.intensity=ON.gi?(ON.golden?.9:.5):0;bounce.position.copy(dir).multiply(new THREE.Vector3(1,-1,1)).multiplyScalar(-100);
+ skyU.top.value.set(ON.golden?0x4f73b8:0x6f9ad8);skyU.hor.value.set(ON.golden?0xffc9a0:0xcfe0f0);skyU.sunDir.value.copy(dir);skyU.sunCol.value.set(ON.golden?0xffa860:0xffffff);
+ post.uniforms.haze.value.set(ON.golden?0xc9b8c8:0xb8c8e0);bloomU.uSun.value.copy(dir);
+ renderer.toneMappingExposure=ON.golden?1.0:.9;
+ [...$('bar').querySelectorAll('.kw[data-k]')].forEach(b=>b.setAttribute('aria-pressed',ON[b.dataset.k]))}
+
+/* ---------- UI ---------- */
+KW.forEach(([k,n],i)=>{const b=document.createElement('button');b.type='button';b.className='kw';b.dataset.k=k;b.innerHTML=`<span class="n">${i+1}</span>${n}`;b.setAttribute('aria-pressed','false');b.onclick=()=>{stopTour();ON[k]=!ON[k];apply();caption(i+1,ON[k])};$('bar').appendChild(b)});
+const tb=document.createElement('button');tb.type='button';tb.className='kw';tb.id='tour';tb.textContent='▶ One at a time';$('bar').appendChild(tb);
+function caption(i,on=true){if(i===0){$('capK').textContent='Blockout';$('capT').textContent='No keywords yet: boxes, balls and flat colour under a plain noon light.'}else{const [,n,t]=KW[i-1];$('capK').textContent=`${String(i).padStart(2,'0')} · ${n}${on?'':' (off)'}`;$('capT').textContent=on?t:'Switched off. Compare the scene without it.'}}
+let tour=null;const STEP=4.6;
+function startTour(){tour={t0:clock,k:-1};tb.textContent='■ Stop';for(const k in ON)ON[k]=false;apply()}
+function stopTour(){if(!tour)return;tour=null;tb.textContent='▶ One at a time'}
+tb.onclick=()=>{aInit();tour?stopTour():startTour()};
+addEventListener('keydown',e=>{if(e.code==='KeyT')tb.click();else if(e.code==='KeyM')$('snd').click()});
+
+/* ---------- sound: breeze and birdsong ---------- */
+const A={ctx:null,on:true};
+function aInit(){if(A.ctx){A.ctx.resume();return}try{A.ctx=new (window.AudioContext||window.webkitAudioContext)()}catch(e){return}const c=A.ctx;A.m=c.createGain();A.m.gain.value=A.on?.7:0;A.m.connect(c.destination);
+ const nb=c.createBuffer(1,c.sampleRate*2,c.sampleRate),d=nb.getChannelData(0);let b=0;for(let i=0;i<d.length;i++){b=b*.97+(Math.random()*2-1)*.03;d[i]=b*5}
+ const s=c.createBufferSource();s.buffer=nb;s.loop=true;const f=c.createBiquadFilter();f.type='bandpass';f.frequency.value=700;f.Q.value=.5;A.wg=c.createGain();A.wg.gain.value=.05;s.connect(f);f.connect(A.wg);A.wg.connect(A.m);s.start();
+ setInterval(()=>{if(c.state!=='running'||Math.random()>.35)return;const t=c.currentTime,n=2+Math.floor(Math.random()*4),base=2400+Math.random()*1800;for(let k=0;k<n;k++){const o=c.createOscillator(),g=c.createGain(),tt=t+k*.11;o.type='sine';o.frequency.setValueAtTime(base,tt);o.frequency.exponentialRampToValueAtTime(base*(1.2+Math.random()*.4),tt+.07);g.gain.setValueAtTime(0,tt);g.gain.linearRampToValueAtTime(.03,tt+.01);g.gain.exponentialRampToValueAtTime(.0001,tt+.09);o.connect(g);g.connect(A.m);o.start(tt);o.stop(tt+.1)}},900)}
+$('snd').onclick=()=>{A.on=!A.on;if(A.ctx)A.m.gain.setTargetAtTime(A.on?.7:0,A.ctx.currentTime,.05);$('snd').textContent=A.on?'♪ On':'♪ Off';$('snd').setAttribute('aria-pressed',A.on)};
+addEventListener('pointerdown',aInit,{once:true});
+document.addEventListener('visibilitychange',()=>{if(A.ctx)document.hidden?A.ctx.suspend():A.ctx.resume()});
+
+/* ---------- loop ---------- */
+let clock=0,last=performance.now();const v3=new THREE.Vector3(),o3=new THREE.Object3D();
+function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);composer.setSize(w,h);depthRT.setSize(Math.floor(w*renderer.getPixelRatio()),Math.floor(h*renderer.getPixelRatio()));camera.aspect=w/h;camera.fov=w/h<.8?64:w/h<1.2?52:42;camera.updateProjectionMatrix();post.uniforms.asp.value=w/h}
+addEventListener('resize',resize);resize();
+const depthMat=new THREE.MeshDepthMaterial();
+function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last)/1000);last=now;clock+=dt;const t=clock;
+ if(tour){const k=Math.min(13,Math.floor((t-tour.t0)/STEP));if(k!==tour.k){tour.k=k;if(k>0){ON[KW[k-1][0]]=true;apply()}caption(k)}if(t-tour.t0>13*STEP+6)stopTour()}
+ // camera: a slow walk up the quad
+ const narrow=camera.aspect<.8,w=Math.sin(t*.05);camera.position.set(w*5+(narrow?2:0),5.5+Math.sin(t*.09)*.4,92-((t*1.6)%60));camera.lookAt(w*2-6,9.5,-110);
+ // wind
+ const gust=ON.wind?(.6+.4*Math.sin(t*.6)+.25*Math.sin(t*1.7)):0;bloomU.uWind.value=gust;bloomU.uTime.value=t;
+ for(const tr of TREES){tr.mesh.rotation.z=ON.wind?Math.sin(t*1.1+tr.ph)*.012*gust:0;tr.mesh.rotation.x=ON.wind?Math.cos(t*.9+tr.ph)*.008*gust:0}
+ if(ON.foliage){for(let i=0;i<PN;i++){const p=PS[i];p.y-=p.fall*dt;p.x+=(ON.wind?(1.2+gust*2.2):.1)*dt+Math.sin(t*2+i)*.2*dt;p.z+=Math.cos(t*1.3+i*.7)*.25*dt;p.r+=p.rs*dt;
+   if(p.y<.02){p.y=.02;if(rnd()<dt*.15){p.x=p.home.x+rr(-6,6);p.y=rr(5,11);p.z=p.home.z+rr(-6,6)}}
+   o3.position.set(p.x,p.y,p.z);o3.rotation.set(p.r,p.r*.7,p.r*.3);o3.updateMatrix();PET.setMatrixAt(i,o3.matrix)}PET.instanceMatrix.needsUpdate=true}
+ // post inputs
+ if(ON.vol||ON.aerial){const ov=scene.overrideMaterial;scene.overrideMaterial=depthMat;renderer.setRenderTarget(depthRT);renderer.render(scene,camera);renderer.setRenderTarget(null);scene.overrideMaterial=ov;post.uniforms.tDepth.value=depthRT.depthTexture}
+ v3.copy(SKY.sunDir).multiplyScalar(2000).add(camera.position).project(camera);post.uniforms.sun.value.set(v3.x*.5+.5,v3.y*.5+.5);if(v3.z>1)post.uniforms.vol.value=0;else post.uniforms.vol.value=ON.vol?1:0;
+ sun.target.position.set(camera.position.x,0,camera.position.z-40);sun.position.copy(SKY.sunDir).multiplyScalar(200).add(sun.target.position);
+ composer.render()}
+apply();caption(0);requestAnimationFrame(frame);
+setTimeout(()=>{if(!tour&&Object.values(ON).every(v=>!v))startTour()},1800);
+window.QB={ON,apply,startTour,stopTour,set(k,v){ON[k]=v;apply()},all(v){for(const k in ON)ON[k]=v;apply()},get tour(){return tour},renderer};
+</script>
+</body>
+</html>
