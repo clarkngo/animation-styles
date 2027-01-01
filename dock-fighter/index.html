@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Dockside '97 · a 90s low-poly fighting game</title>
+<meta name="description" content="A 90s-console-style 3D fighting game on a container dock at dusk: two original fighters, best of three rounds, punches, kicks, blocks and a special each. Rendered at 320×240 with vertex snapping, wobbly affine textures, Gouraud lighting, near fog and 15-bit dithering. Three.js; Kokoro announcer; synthesized music.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Chakra+Petch:wght@600;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#000;color:#fff;font-family:'Chakra Petch',system-ui,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:none}
+canvas{position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;image-rendering:pixelated}
+.tl{position:fixed;left:10px;bottom:calc(10px + env(safe-area-inset-bottom));display:flex;gap:8px;z-index:9}
+.chip{font:700 13px 'Chakra Petch',sans-serif;color:#fff;background:#000a;border:1px solid #fff5;padding:7px 12px;min-height:40px;display:inline-flex;align-items:center;text-decoration:none;cursor:pointer}
+a:focus-visible,button:focus-visible{outline:3px solid #ffd23a;outline-offset:2px}
+#hud{position:fixed;left:0;right:0;top:calc(8px + env(safe-area-inset-top));display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:start;padding:0 12px;z-index:5;pointer-events:none}
+.side .nm{font:400 clamp(13px,1.7vw,20px) Bungee,sans-serif;letter-spacing:.04em;text-shadow:2px 2px 0 #000}
+.side.r{text-align:right}
+.bar{height:clamp(14px,2vw,22px);background:#300;border:2px solid #fff;box-shadow:0 0 0 2px #000;position:relative;overflow:hidden}
+.bar i{position:absolute;inset:0;background:linear-gradient(#ffe15a,#f0a020);transform-origin:left;transition:transform .12s}
+.bar b{position:absolute;inset:0;background:#d02020;transform-origin:left;transition:transform .6s .25s}
+.r .bar i,.r .bar b{transform-origin:right}
+.pips{display:flex;gap:5px;margin-top:5px}.r .pips{justify-content:flex-end}
+.pips span{width:12px;height:12px;border:2px solid #fff;background:#0006;transform:rotate(45deg)}.pips span.on{background:#ffd23a}
+.meter{height:7px;margin-top:5px;background:#0008;border:1px solid #fff8;width:60%}.r .meter{margin-left:auto}.meter i{display:block;height:100%;background:#3ad0ff;transform-origin:left;transition:transform .2s}.r .meter i{transform-origin:right}
+.meter.full i{background:#fff;animation:fl .3s infinite alternate}@keyframes fl{to{background:#3ad0ff}}
+#clock{font:400 clamp(26px,4vw,44px)/1 Bungee,sans-serif;text-shadow:3px 3px 0 #000;min-width:2.2ch;text-align:center}
+#big{position:fixed;left:0;right:0;top:36%;text-align:center;font:400 clamp(44px,9vw,110px)/1 Bungee,sans-serif;color:#ffd23a;-webkit-text-stroke:3px #000;text-shadow:6px 6px 0 #b0201a;z-index:6;pointer-events:none;transform:scale(0);transition:transform .18s cubic-bezier(.3,1.6,.5,1)}
+#big.on{transform:scale(1)}
+#big small{display:block;font-size:.32em;color:#fff;-webkit-text-stroke:1.5px #000;text-shadow:3px 3px 0 #000;margin-top:.4em}
+#title{position:fixed;inset:0;z-index:8;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;background:linear-gradient(#0008,#000c);padding:20px}
+#title h1{margin:0;font:400 clamp(44px,9vw,104px)/.9 Bungee,sans-serif;color:#ffd23a;-webkit-text-stroke:3px #000;text-shadow:6px 6px 0 #b0201a}
+#title h2{margin:.5em 0 1.2em;font:700 clamp(14px,1.8vw,20px) 'Chakra Petch';letter-spacing:.25em;color:#fff}
+#title p{margin:.3em 0;max-width:62ch;color:#ddd;font-size:15px;line-height:1.45}
+.go{font:400 clamp(18px,2.4vw,26px) Bungee,sans-serif;color:#000;background:#ffd23a;border:3px solid #000;box-shadow:5px 5px 0 #b0201a;padding:12px 26px;margin:18px 0 10px;cursor:pointer;min-height:48px}
+.hidden{display:none!important}
+#pad{position:fixed;left:0;right:0;bottom:calc(58px + env(safe-area-inset-bottom));display:none;justify-content:space-between;padding:0 14px;z-index:7;pointer-events:none}
+body.touch #pad{display:flex}
+.grp{display:grid;gap:8px;pointer-events:auto}
+.grp.l{grid-template-columns:repeat(3,58px);grid-template-rows:58px 58px}
+.grp.r{grid-template-columns:repeat(2,64px);grid-template-rows:64px 64px}
+.grp button{font:400 15px Bungee,sans-serif;color:#fff;background:#ffffff26;border:2px solid #ffffff80;border-radius:50%;touch-action:none}
+.grp button.on{background:#ffd23a;color:#000}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"}}</script>
+</head>
+<body>
+<canvas id="c" aria-label="A low-poly 3D fighting game on a harbor dock at dusk"></canvas>
+<div id="hud" aria-live="polite">
+ <div class="side l"><div class="nm" id="n0">TIDE</div><div class="bar"><b id="hb0"></b><i id="h0"></i></div><div class="pips" id="p0"><span></span><span></span></div><div class="meter" id="m0"><i id="mi0"></i></div></div>
+ <div id="clock">60</div>
+ <div class="side r"><div class="nm" id="n1">ANCHOR</div><div class="bar"><b id="hb1"></b><i id="h1"></i></div><div class="pips" id="p1"><span></span><span></span></div><div class="meter" id="m1"><i id="mi1"></i></div></div>
+</div>
+<div id="big"></div>
+<div id="title">
+ <h1>DOCKSIDE '97</h1><h2>A 90s LOW-POLY FIGHTER</h2>
+ <p>You are <b>Tide</b>, a crane operator with a fast palm strike. Your rival <b>Anchor</b> is a deckhand who hits like a dropped hook. Best of three rounds on the container dock at dusk.</p>
+ <p><b>Keys:</b> ← → move · ↑ jump · ↓ block · <b>J</b> punch · <b>K</b> kick · <b>L</b> special when the blue meter is full</p>
+ <button class="go" id="start" type="button">PRESS START</button>
+ <p style="font-size:13px;color:#aaa">Rendered at 320×240 with snapped vertices, affine textures and dithering. Announcer voiced with Kokoro TTS; music and effects synthesized.</p>
+</div>
+<div id="pad" aria-hidden="true">
+ <div class="grp l"><span></span><button data-k="up">▲</button><span></span><button data-k="left">◀</button><button data-k="down">■</button><button data-k="right">▶</button></div>
+ <div class="grp r"><button data-k="p">P</button><button data-k="k">K</button><button data-k="sp" style="grid-column:span 2;border-radius:32px">SPECIAL</button></div>
+</div>
+<div class="tl"><a class="chip" href="../" aria-label="Back to all styles">← Styles</a><button class="chip" id="snd" type="button" aria-pressed="true">♪ On</button></div>
+<script type="module">
+import * as THREE from 'three';
+THREE.ColorManagement.enabled=false;
+const $=id=>document.getElementById(id);
+let sd=9;const rnd=()=>(sd=(sd*16807)%2147483647)/2147483647,rr=(a,b)=>a+rnd()*(b-a);
+const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),lerp=(a,b,k)=>a+(b-a)*k;
+
+/* ---------------- renderer: draw small, then upscale with dithering ---------------- */
+const canvas=$('c'),renderer=new THREE.WebGLRenderer({canvas,antialias:false});renderer.outputColorSpace=THREE.LinearSRGBColorSpace;renderer.setPixelRatio(1);
+let RW=320,RH=240;const rt=new THREE.WebGLRenderTarget(RW,RH,{minFilter:THREE.NearestFilter,magFilter:THREE.NearestFilter,depthBuffer:true});
+const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(42,4/3,.1,200);
+const SNAP={value:new THREE.Vector2(RW,RH)};
+const post=new THREE.Mesh(new THREE.PlaneGeometry(2,2),new THREE.ShaderMaterial({uniforms:{tex:{value:rt.texture},res:{value:new THREE.Vector2(RW,RH)},flash:{value:0}},depthTest:false,
+ vertexShader:`varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}`,
+ fragmentShader:`uniform sampler2D tex;uniform vec2 res;uniform float flash;varying vec2 vUv;
+ float bayer(vec2 p){int x=int(mod(p.x,4.)),y=int(mod(p.y,4.));int i=x+y*4;float m[16];m[0]=0.;m[1]=8.;m[2]=2.;m[3]=10.;m[4]=12.;m[5]=4.;m[6]=14.;m[7]=6.;m[8]=3.;m[9]=11.;m[10]=1.;m[11]=9.;m[12]=15.;m[13]=7.;m[14]=13.;m[15]=5.;
+  for(int k=0;k<16;k++)if(k==i)return m[k]/16.;return 0.;}
+ void main(){vec3 c=texture2D(tex,vUv).rgb;c=mix(c,vec3(1.),flash);vec2 px=floor(vUv*res);float d=bayer(px)-.5;c=floor(c*31.+.5+d)/31.;gl_FragColor=vec4(clamp(c,0.,1.),1.);}`}));
+const postScene=new THREE.Scene(),postCam=new THREE.OrthographicCamera(-1,1,1,-1,0,1);postScene.add(post);
+
+/* ---------------- the 90s console material: snapped vertices, per-vertex light, affine UVs, near fog ---------------- */
+const LIGHT={dir:{value:new THREE.Vector3(-.5,.55,-.6).normalize()},col:{value:new THREE.Color(1.05,.62,.38)},amb:{value:new THREE.Color(.34,.27,.42)},fogCol:{value:new THREE.Color(.66,.38,.36)},fogNear:{value:16},fogFar:{value:62}};
+const VS=`uniform vec2 snap;uniform vec3 dir,col,amb;uniform float fogNear,fogFar;varying vec3 vUvw;varying vec3 vL;varying float vF;
+ void main(){vec4 mv=modelViewMatrix*vec4(position,1.);vec4 cp=projectionMatrix*mv;vec2 g=snap*.5;cp.xy=floor(cp.xy/cp.w*g+.5)/g*cp.w;gl_Position=cp;
+  vec3 n=normalize(mat3(modelMatrix)*normal);vL=amb+col*max(dot(n,dir),0.);vUvw=vec3(uv*cp.w,cp.w);vF=clamp((-mv.z-fogNear)/(fogFar-fogNear),0.,1.);}`;
+const FS=`uniform sampler2D map;uniform float useMap,unlit;uniform vec3 color,emis,fogCol;varying vec3 vUvw;varying vec3 vL;varying float vF;
+ void main(){vec2 uv=vUvw.xy/vUvw.z;vec4 t=useMap>.5?texture2D(map,uv):vec4(1.);if(t.a<.5)discard;vec3 c=color*t.rgb*(unlit>.5?vec3(1.):vL)+emis;c=mix(c,fogCol,vF);gl_FragColor=vec4(c,1.);}`;
+function ps1(color,map=null,o={}){return new THREE.ShaderMaterial({uniforms:{snap:SNAP,dir:LIGHT.dir,col:LIGHT.col,amb:LIGHT.amb,fogCol:LIGHT.fogCol,fogNear:o.noFog?{value:999}:LIGHT.fogNear,fogFar:o.noFog?{value:1000}:LIGHT.fogFar,
+ map:{value:map},useMap:{value:map?1:0},unlit:{value:o.unlit?1:0},color:{value:new THREE.Color(color)},emis:{value:new THREE.Color(o.emis||0)}},vertexShader:VS,fragmentShader:FS,side:o.side||THREE.FrontSide,transparent:false})}
+function tex(w,h,draw,rep=[1,1]){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.magFilter=t.minFilter=THREE.NearestFilter;t.generateMipmaps=false;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(...rep);return t}
+const mesh=(g,m,p=scene)=>{const x=new THREE.Mesh(g,m);p.add(x);return x};
+
+/* ---------------- the dock at dusk ---------------- */
+const concrete=tex(64,64,(x,w,h)=>{x.fillStyle='#8a8276';x.fillRect(0,0,w,h);for(let i=0;i<260;i++){x.fillStyle=`rgba(${rr(40,90)|0},${rr(40,80)|0},${rr(40,70)|0},${rr(.15,.4)})`;x.fillRect(rr(0,w)|0,rr(0,h)|0,rr(1,4)|0,rr(1,3)|0)}x.fillStyle='#6a645c';x.fillRect(0,0,w,1);x.fillRect(0,0,1,h)});
+const ground=mesh(new THREE.PlaneGeometry(80,26,40,13),ps1(0xffffff,concrete));ground.rotation.x=-Math.PI/2;ground.position.z=-3;concrete.repeat.set(20,7);
+const lineTex=tex(32,8,(x)=>{x.fillStyle='#e0b020';x.fillRect(0,0,20,8)},[30,1]);
+const stripe=mesh(new THREE.PlaneGeometry(60,.3),ps1(0xffffff,lineTex));stripe.rotation.x=-Math.PI/2;stripe.position.set(0,.01,1.6);
+// the dock edge and water in front
+const edge=mesh(new THREE.BoxGeometry(80,.6,.6),ps1(0xd8c838));edge.position.set(0,-.2,10);
+const waterTex=tex(64,64,(x,w,h)=>{x.fillStyle='#2a3858';x.fillRect(0,0,w,h);for(let i=0;i<60;i++){x.fillStyle=i%3?'#4a5a88':'#f0a070';x.fillRect(rr(0,w)|0,rr(0,h)|0,rr(4,14)|0,1)}},[30,30]);
+const waterG=new THREE.PlaneGeometry(400,400,40,40);const water=mesh(waterG,ps1(0xffffff,waterTex));water.rotation.x=-Math.PI/2;water.position.set(0,-1.2,-150);
+// sky: a painted cylinder with a low sun
+const skyTex=tex(8,128,(x,w,h)=>{const g=x.createLinearGradient(0,0,0,h);g.addColorStop(0,'#1a1a4a');g.addColorStop(.35,'#6a3a78');g.addColorStop(.62,'#e06848');g.addColorStop(.75,'#ffb060');g.addColorStop(1,'#ffd890');x.fillStyle=g;x.fillRect(0,0,w,h)});
+const sky=mesh(new THREE.CylinderGeometry(150,150,120,16,1,true),ps1(0xffffff,skyTex,{unlit:1,noFog:1,side:THREE.BackSide}));sky.position.y=30;
+const sun=mesh(new THREE.CircleGeometry(9,12),ps1(0xfff0b0,null,{unlit:1,noFog:1}));sun.position.set(-34,9,-140);
+const sunRef=mesh(new THREE.PlaneGeometry(6,60),ps1(0xffc070,null,{unlit:1,noFog:1}));sunRef.rotation.x=-Math.PI/2;sunRef.position.set(-34,-1.1,-100);
+// far skyline
+const cityM=ps1(0x3a2a48,null,{noFog:1});for(let i=0;i<30;i++){const h=rr(4,18),w=rr(3,7);const b=mesh(new THREE.BoxGeometry(w,h,3),cityM);b.position.set(-80+i*6+rr(-2,2),h/2-1.2,-120)}
+// containers: corrugated textures in four colours
+const contTex=c=>tex(32,32,(x,w,h)=>{x.fillStyle=c;x.fillRect(0,0,w,h);x.fillStyle='rgba(0,0,0,.25)';for(let i=0;i<w;i+=4)x.fillRect(i,0,1,h);x.fillStyle='rgba(255,255,255,.12)';for(let i=2;i<w;i+=4)x.fillRect(i,0,1,h);x.fillStyle='rgba(0,0,0,.35)';x.fillRect(0,0,w,2);x.fillRect(0,h-2,w,2)});
+const CT=['#b83a2a','#2a5a9a','#3a8a4a','#c88a2a','#6a6a72'].map(contTex);
+const contG=new THREE.BoxGeometry(6,2.6,2.5);
+[[-14,-6,0,0],[-8,-6,0,1],[-2,-7,0,2],[6,-6,0,3],[12,-6,0,4],[-14,-6,1,1],[-8,-6,1,3],[6,-6,1,0],[12,-6,1,2],[-11,-6,2,2],[9,-6,2,1],[-20,-4,0,2],[19,-4,0,1],[19,-4,1,3]].forEach(([x,z,l,c])=>{const m=mesh(contG,ps1(0xffffff,CT[c]));m.position.set(x,1.3+l*2.6,z);m.rotation.y=rr(-.05,.05)});
+// gantry crane
+const craneM=ps1(0xd84a30),craneW=ps1(0xe8e0d8);
+for(const x of [-4,4])for(const z of [-10,-3]){const leg=mesh(new THREE.BoxGeometry(.5,16,.5),craneM);leg.position.set(x*1.6+2,8,z)}
+const beam=mesh(new THREE.BoxGeometry(20,1,1),craneW);beam.position.set(2,16,-6.5);const boom=mesh(new THREE.BoxGeometry(1,1,22),craneM);boom.position.set(2,16.5,-8);
+const cab=mesh(new THREE.BoxGeometry(2,1.6,2),craneW);cab.position.set(2,15,-5);
+// bollards and a coil of rope at the edge
+for(const x of [-9,-3,3,9]){const b=mesh(new THREE.CylinderGeometry(.35,.42,.8,6),ps1(0x2a2a30));b.position.set(x,.4,8.6);const t=mesh(new THREE.CylinderGeometry(.5,.5,.18,6),ps1(0x2a2a30));t.position.set(x,.85,8.6)}
+// dock lamps, lit
+for(const x of [-12,12]){const p=mesh(new THREE.CylinderGeometry(.12,.12,6,5),ps1(0x303038));p.position.set(x,3,-2);const l=mesh(new THREE.BoxGeometry(.8,.4,.8),ps1(0xfff0a0,null,{unlit:1}));l.position.set(x,6,-2)}
+// gulls
+const GULLS=[];for(let i=0;i<6;i++){const g=new THREE.Group();scene.add(g);for(const s of [-1,1]){const w=mesh(new THREE.BufferGeometry().setAttribute('position',new THREE.Float32BufferAttribute([0,0,0,s*.9,0,-.2,s*.9,0,.2],3)).setAttribute('normal',new THREE.Float32BufferAttribute([0,1,0,0,1,0,0,1,0],3)).setAttribute('uv',new THREE.Float32BufferAttribute([0,0,1,0,1,1],2)),ps1(0xf0ece4,null,{unlit:1,side:THREE.DoubleSide}),g);w.userData.s=s}g.position.set(rr(-30,30),rr(9,15),rr(-30,-14));g.userData={v:rr(1.5,3)*(rnd()>.5?1:-1),ph:rnd()*6};GULLS.push(g)}
+
+/* ---------------- fighters: segmented low-poly bodies on a joint hierarchy ---------------- */
+function fighter(def){const root=new THREE.Group();scene.add(root);const J={};const M=c=>ps1(c);
+ const part=(parent,g,m,y=0)=>{const x=mesh(g,m,parent);x.position.y=y;return x};
+ const joint=(parent,name,x,y,z)=>{const j=new THREE.Group();j.position.set(x,y,z);parent.add(j);J[name]=j;return j};
+ const skin=M(def.skin),top=M(def.top),top2=M(def.top2),pants=M(def.pants),shoe=M(0x222226),hair=M(def.hair);
+ const hips=joint(root,'hips',0,1.0,0);part(hips,new THREE.BoxGeometry(.42,.26,.3),pants);
+ const torso=joint(hips,'torso',0,.12,0);part(torso,new THREE.CylinderGeometry(.27,.21,.62,6),top,.32);part(torso,new THREE.BoxGeometry(.5,.16,.32),top2,.58);
+ if(def.vest)part(torso,new THREE.BoxGeometry(.46,.36,.34),M(0xf07a18),.3);
+ const neck=joint(torso,'head',0,.66,0);part(neck,new THREE.BoxGeometry(.24,.28,.25),skin,.16);part(neck,new THREE.BoxGeometry(.27,def.hat?.1:.14,.28),hair,.33);
+ if(def.hat)part(neck,new THREE.CylinderGeometry(.18,.2,.14,6),M(def.hat),.38);
+ part(neck,new THREE.BoxGeometry(.05,.04,.02),M(0x111111),.2).position.set(.13,.2,.06);part(neck,new THREE.BoxGeometry(.05,.04,.02),M(0x111111),.2).position.set(.13,.2,-.06);
+ for(const s of ['L','R']){const z=s==='L'?-.33:.33;
+  const sh=joint(torso,'sh'+s,0,.54,z);part(sh,new THREE.BoxGeometry(.16,.36,.16),def.sleeves?top:skin,-.17);
+  const el=joint(sh,'el'+s,0,-.35,0);part(el,new THREE.BoxGeometry(.14,.32,.14),skin,-.15);part(el,new THREE.BoxGeometry(.16,.13,.16),M(def.glove),-.34);
+  const hp=joint(hips,'hp'+s,0,-.08,z*.45);part(hp,new THREE.BoxGeometry(.2,.46,.2),pants,-.23);
+  const kn=joint(hp,'kn'+s,0,-.46,0);part(kn,new THREE.BoxGeometry(.17,.44,.17),pants,-.22);part(kn,new THREE.BoxGeometry(.28,.12,.2),shoe,-.46).position.x=.05}
+ const shadow=mesh(new THREE.CircleGeometry(.5,8),ps1(0x000000,null,{unlit:1}));shadow.rotation.x=-Math.PI/2;shadow.position.y=.02;
+ return {root,J,shadow,def,x:0,y:0,vx:0,vy:0,face:1,hp:100,shown:100,meter:0,st:'idle',t:0,pose:null,hitDone:false,stun:0,wins:0,blocking:false,ground:true,dmgTaken:0}}
+const P0=fighter({name:'TIDE',skin:0xc08a62,top:0x2a6a8a,top2:0xe8e0d0,pants:0x3a3a48,hair:0x1a1010,glove:0xe8e0d0,vest:1,hat:0xf0d020,sleeves:0});
+const P1=fighter({name:'ANCHOR',skin:0xe0b090,top:0x1c2a48,top2:0x1c2a48,pants:0x4a3a2a,hair:0x8a3a1a,glove:0x3a2a20,hat:0x8a1a2a,sleeves:1});
+const F=[P0,P1];
+
+/* poses: joint angles about the z axis (forward is +x). sh/el = shoulder/elbow, hp/kn = hip/knee */
+const POSE={
+ idle:{tz:.06,hz:0,shL:[.7],elL:[1.9],shR:[.4],elR:[2.1],hpL:[.35],knL:[-.45],hpR:[-.25],knR:[-.25],y:-.08,tw:-.25},
+ walk1:{tz:.1,shL:[.7],elL:[1.9],shR:[.4],elR:[2.1],hpL:[.55],knL:[-.3],hpR:[-.35],knR:[-.6],y:-.05,tw:-.25},
+ walk2:{tz:.1,shL:[.7],elL:[1.9],shR:[.4],elR:[2.1],hpL:[-.2],knL:[-.7],hpR:[.45],knR:[-.2],y:-.1,tw:-.25},
+ jab0:{tz:.02,shL:[.7],elL:[1.9],shR:[.2],elR:[2.4],hpL:[.35],knL:[-.45],hpR:[-.25],knR:[-.25],y:-.1,tw:-.5},
+ jab1:{tz:.18,shL:[.6],elL:[2.0],shR:[1.55],elR:[.05],hpL:[.45],knL:[-.4],hpR:[-.35],knR:[-.2],y:-.12,tw:.35},
+ kick0:{tz:-.15,shL:[.9],elL:[2.0],shR:[.2],elR:[1.8],hpL:[-.1],knL:[-.2],hpR:[.9],knR:[-1.6],y:-.02,tw:-.2},
+ kick1:{tz:-.42,shL:[1.0],elL:[2.0],shR:[-.4],elR:[.6],hpL:[-.15],knL:[-.15],hpR:[1.75],knR:[-.05],y:0,tw:-.1},
+ block:{tz:-.12,hz:-.1,shL:[1.25],elL:[2.5],shR:[1.35],elR:[2.4],hpL:[.45],knL:[-.75],hpR:[-.3],knR:[-.5],y:-.18,tw:-.1},
+ hit:{tz:-.45,hz:-.35,shL:[-.5],elL:[.5],shR:[-.3],elR:[.6],hpL:[.2],knL:[-.3],hpR:[-.35],knR:[-.2],y:-.05,tw:.2},
+ jump:{tz:.1,shL:[1.2],elL:[1.6],shR:[.9],elR:[1.8],hpL:[1.2],knL:[-1.9],hpR:[.7],knR:[-1.6],y:0,tw:-.2},
+ sp0:{tz:-.3,shL:[-.6],elL:[.9],shR:[-.8],elR:[.9],hpL:[.5],knL:[-.9],hpR:[-.5],knR:[-.4],y:-.25,tw:-.6},
+ sp1:{tz:.35,shL:[1.6],elL:[.05],shR:[1.5],elR:[.05],hpL:[.7],knL:[-.3],hpR:[-.55],knR:[-.15],y:-.18,tw:0},
+ slam0:{tz:-.25,shL:[3.0],elL:[.3],shR:[3.0],elR:[.3],hpL:[1.1],knL:[-1.7],hpR:[.9],knR:[-1.5],y:0,tw:0},
+ slam1:{tz:.5,shL:[1.0],elL:[.1],shR:[1.0],elR:[.1],hpL:[.8],knL:[-1.2],hpR:[-.4],knR:[-.5],y:-.35,tw:0},
+ ko:{tz:-.2,hz:-.4,shL:[2.4],elL:[.2],shR:[2.0],elR:[.4],hpL:[.2],knL:[-.2],hpR:[.4],knR:[-.6],y:-.9,tw:0},
+ win:{tz:-.05,hz:.15,shL:[.5],elL:[1.8],shR:[2.9],elR:[.2],hpL:[.2],knL:[-.1],hpR:[-.2],knR:[-.1],y:0,tw:.3}};
+const KEYS=['tz','hz','y','tw'],LIMBS=['shL','elL','shR','elR','hpL','knL','hpR','knR'];
+function mix(a,b,k){const o={};for(const n of KEYS)o[n]=lerp(a[n]||0,b[n]||0,k);for(const n of LIMBS)o[n]=[lerp(a[n][0],b[n][0],k)];return o}
+function applyPose(f,p,t){const J=f.J;J.torso.rotation.z=p.tz;J.torso.rotation.y=p.tw;J.head.rotation.z=p.hz||0;for(const n of LIMBS)J[n].rotation.z=p[n][0];J.hips.position.y=1.0+p.y+(f.st==='idle'?Math.sin(t*5+f.def.name.length)*.025:0);
+ // keep the feet on the ground when crouching
+ if(f.st==='ko')J.hips.rotation.z=lerp(J.hips.rotation.z,-1.45,.12);else J.hips.rotation.z=lerp(J.hips.rotation.z,0,.3)}
+
+/* ---------------- moves ---------------- */
+const MOVES={
+ punch:{dur:.32,active:[.1,.18],range:1.25,dmg:6,stun:.28,push:2.5,keys:[['jab0',0],['jab1',.1],['jab1',.18],['idle',.32]],snd:'swish'},
+ kick:{dur:.5,active:[.18,.3],range:1.55,dmg:10,stun:.38,push:4,keys:[['kick0',0],['kick1',.18],['kick1',.3],['idle',.5]],snd:'swish2'},
+ special:{dur:.8,active:[.32,.52],range:2.3,dmg:20,stun:.7,push:8,keys:[['sp0',0],['sp0',.25],['sp1',.34],['sp1',.55],['idle',.8]],snd:'special',dash:7},
+ special1:{dur:.9,active:[.5,.62],range:2.2,dmg:22,stun:.75,push:7,keys:[['idle',0],['slam0',.25],['slam0',.42],['slam1',.52],['slam1',.7],['idle',.9]],snd:'special',hop:7.5}};
+function sampleKeys(keys,t){for(let i=0;i<keys.length-1;i++){const [a,ta]=keys[i],[b,tb]=keys[i+1];if(t<=tb){const k=clamp((t-ta)/Math.max(1e-4,tb-ta));return mix(POSE[a],POSE[b],k*k*(3-2*k))}}return POSE[keys[keys.length-1][0]]}
+
+/* ---------------- input ---------------- */
+const IN={left:0,right:0,up:0,down:0,p:0,k:0,sp:0};const PRESS={};
+const KM={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',ArrowUp:'up',KeyW:'up',ArrowDown:'down',KeyS:'down',KeyJ:'p',KeyZ:'p',KeyK:'k',KeyX:'k',KeyL:'sp',KeyC:'sp'};
+addEventListener('keydown',e=>{const k=KM[e.code];if(k){e.preventDefault();if(!IN[k])PRESS[k]=1;IN[k]=1}if(e.code==='KeyM')$('snd').click();if((e.code==='Enter'||e.code==='Space')&&!$('title').classList.contains('hidden'))start()});
+addEventListener('keyup',e=>{const k=KM[e.code];if(k)IN[k]=0});
+if(matchMedia('(pointer:coarse)').matches)document.body.classList.add('touch');
+document.querySelectorAll('#pad button').forEach(b=>{const k=b.dataset.k;const on=e=>{e.preventDefault();if(!IN[k])PRESS[k]=1;IN[k]=1;b.classList.add('on')},off=e=>{e.preventDefault();IN[k]=0;b.classList.remove('on')};b.addEventListener('pointerdown',on);b.addEventListener('pointerup',off);b.addEventListener('pointercancel',off);b.addEventListener('pointerleave',off)});
+
+/* ---------------- effects ---------------- */
+const SPARKS=[];const sparkG=new THREE.OctahedronGeometry(.12,0);
+function sparks(x,y,col,n){for(let i=0;i<n;i++){const m=mesh(sparkG,ps1(col,null,{unlit:1}));m.position.set(x,y,rr(-.3,.3));SPARKS.push({m,vx:rr(-5,5),vy:rr(-1,6),vz:rr(-2,2),l:rr(.25,.5)})}}
+const rings=[];function ring(x,col){const m=mesh(new THREE.RingGeometry(.3,.6,12),ps1(col,null,{unlit:1,side:THREE.DoubleSide}));m.rotation.x=-Math.PI/2;m.position.set(x,.05,0);rings.push({m,t:0})}
+let shake=0,hitstop=0,flash=0;
+
+/* ---------------- sound: synthesized music and effects, Kokoro announcer ---------------- */
+const A={ctx:null,on:true,voice:{}};
+function aInit(){if(A.ctx){if(A.ctx.state!=='running')A.ctx.resume();return}try{A.ctx=new (window.AudioContext||window.webkitAudioContext)()}catch(e){return}const c=A.ctx;
+ const comp=c.createDynamicsCompressor();comp.threshold.value=-12;comp.ratio.value=4;comp.connect(c.destination);A.m=c.createGain();A.m.gain.value=A.on?.85:0;A.m.connect(comp);
+ A.mus=c.createGain();A.mus.gain.value=.42;A.mus.connect(A.m);A.fx=c.createGain();A.fx.gain.value=1;A.fx.connect(A.m);
+ const b=c.createBuffer(1,c.sampleRate*2,c.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;A.nb=b;
+ // harbor ambience: waves
+ const w=c.createBufferSource();w.buffer=b;w.loop=true;const wf=c.createBiquadFilter();wf.type='lowpass';wf.frequency.value=420;A.wg=c.createGain();A.wg.gain.value=.05;w.connect(wf);wf.connect(A.wg);A.wg.connect(A.m);w.start();
+ for(const k of ['r1','r2','rf','fight','ko','perfect','win','lose','time','draw'])fetch(`voice/${k}.mp3`).then(r=>r.arrayBuffer()).then(x=>c.decodeAudioData(x)).then(buf=>A.voice[k]=buf).catch(()=>{});
+ A.next=c.currentTime+.1;A.k=0;setInterval(seq,25)}
+const live=()=>A.ctx&&A.ctx.state==='running';
+function say(k){if(!live()||!A.voice[k])return;const s=A.ctx.createBufferSource(),g=A.ctx.createGain();s.buffer=A.voice[k];g.gain.value=1.6;s.connect(g);g.connect(A.m);s.start()}
+function env(g,t,v,a,d){g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+a);g.gain.exponentialRampToValueAtTime(.0001,t+a+d)}
+function osc(type,f,t,d,v,dest,f2,q){const c=A.ctx,o=c.createOscillator(),g=c.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);env(g,t,v,.004,d);o.connect(g);g.connect(dest||A.fx);o.start(t);o.stop(t+d+.05);return o}
+function noise(t,d,v,f,type='bandpass',dest,f2,q=1){const c=A.ctx,s=c.createBufferSource(),fl=c.createBiquadFilter(),g=c.createGain();s.buffer=A.nb;fl.type=type;fl.frequency.setValueAtTime(f,t);if(f2)fl.frequency.exponentialRampToValueAtTime(f2,t+d);fl.Q.value=q;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);s.connect(fl);fl.connect(g);g.connect(dest||A.fx);s.start(t,Math.random());s.stop(t+d+.05)}
+const mt=m=>440*Math.pow(2,(m-69)/12);
+// "Dusk Cranes": an original 90s arcade rock loop in E minor, 140 bpm
+const ROOTS=[40,40,36,38,40,40,43,42],BL=[0,0,12,0,0,12,0,10,0,0,12,0,7,0,10,12];
+const LEAD=[[76,0,0,74,76,0,79,0,76,0,74,0,71,0,74,0],[76,0,0,0,0,0,0,0,71,0,74,0,76,0,79,0],[72,0,0,71,72,0,76,0,72,0,71,0,67,0,71,0],[74,0,0,0,0,0,0,0,74,0,76,0,78,0,81,0],[79,0,0,78,79,0,83,0,79,0,78,0,76,0,74,0],[76,0,0,0,0,0,0,0,71,0,74,0,76,0,0,0],[79,0,78,0,76,0,74,0,72,0,71,0,69,0,67,0],[66,0,0,0,69,0,0,0,71,0,0,0,0,0,0,0]];
+function seq(){if(!live())return;const c=A.ctx;if(A.next<c.currentTime-.1)A.next=c.currentTime+.05;
+ A.mus.gain.setTargetAtTime(G.state==='title'?.3:G.state==='fight'?.42:.25,c.currentTime,.3);
+ while(A.next<c.currentTime+.15){const t=A.next,k=A.k%128,bar=Math.floor(k/16),s=k%16,root=ROOTS[bar];
+  // bass: a saw through a filter, pumping eighths
+  const bn=root+BL[s];if(s%2===0||BL[s]){const o=c.createOscillator(),f=c.createBiquadFilter(),g=c.createGain();o.type='sawtooth';o.frequency.value=mt(bn);f.type='lowpass';f.frequency.setValueAtTime(1400,t);f.frequency.exponentialRampToValueAtTime(300,t+.12);env(g,t,.13,.004,.14);o.connect(f);f.connect(g);g.connect(A.mus);o.start(t);o.stop(t+.2)}
+  // drums
+  if(s===0||s===8||s===10&&bar%2)kick(t);if(s===4||s===12)snare(t);if(s%2===0)noise(t,.03,s%4===2?.09:.05,9000,'highpass',A.mus);
+  // power-chord stab at the top of every other bar
+  if(s===0&&bar%2===0)[0,7,12].forEach(i=>{const o=osc('sawtooth',mt(root+12+i),t,.5,.045,A.mus)});
+  // lead on the second pass
+  const m=LEAD[bar][s];if(m&&A.k%256>=128){const o=c.createOscillator(),v=c.createOscillator(),vg=c.createGain(),g=c.createGain(),fl=c.createBiquadFilter();o.type='square';o.frequency.value=mt(m);v.frequency.value=5.5;vg.gain.value=mt(m)*.01;v.connect(vg);vg.connect(o.frequency);fl.type='lowpass';fl.frequency.value=3000;env(g,t,.05,.01,.32);o.connect(fl);fl.connect(g);g.connect(A.mus);o.start(t);v.start(t);o.stop(t+.4);v.stop(t+.4)}
+  A.next+=60/140/4;A.k++}
+ if(Math.random()<.004&&live())gull()}
+function kick(t){const c=A.ctx,o=c.createOscillator(),g=c.createGain();o.frequency.setValueAtTime(150,t);o.frequency.exponentialRampToValueAtTime(40,t+.12);env(g,t,.5,.002,.18);o.connect(g);g.connect(A.mus);o.start(t);o.stop(t+.22)}
+function snare(t){noise(t,.15,.24,1800,'bandpass',A.mus,null,.7);osc('triangle',200,t,.08,.08,A.mus)}
+function gull(){const t=A.ctx.currentTime;for(let i=0;i<2;i++)osc('sine',1800,t+i*.22,.18,.012,A.fx,1300)}
+const SFX={
+ swish(){if(!live())return;noise(A.ctx.currentTime,.12,.12,1200,'bandpass',null,3200,1.5)},
+ swish2(){if(!live())return;noise(A.ctx.currentTime,.2,.16,700,'bandpass',null,2600,1.2)},
+ hit(heavy){if(!live())return;const t=A.ctx.currentTime;osc('sine',heavy?120:160,t,heavy?.25:.15,heavy?.5:.35,null,40);noise(t,heavy?.16:.09,heavy?.35:.25,heavy?900:1600,'bandpass');noise(t,.04,.2,5000,'highpass')},
+ block(){if(!live())return;const t=A.ctx.currentTime;osc('square',1240,t,.06,.05);osc('square',1870,t,.08,.04);noise(t,.05,.12,4000,'highpass')},
+ special(){if(!live())return;const t=A.ctx.currentTime;osc('sawtooth',180,t,.45,.08,null,900);noise(t,.5,.14,500,'bandpass',null,4000,2)},
+ jump(){if(!live())return;osc('square',300,A.ctx.currentTime,.1,.04,null,600)},
+ land(){if(!live())return;noise(A.ctx.currentTime,.08,.1,300,'lowpass')},
+ ko(){if(!live())return;const t=A.ctx.currentTime;osc('sine',90,t,1.2,.5,null,30);noise(t,1.2,.3,600,'lowpass',null,80)},
+ beep(){if(!live())return;osc('square',880,A.ctx.currentTime,.08,.05)},
+ meter(){if(!live())return;const t=A.ctx.currentTime;[72,76,79,84].forEach((m,i)=>osc('square',mt(m),t+i*.05,.1,.04))}};
+$('snd').onclick=()=>{aInit();A.on=!A.on;if(A.ctx)A.m.gain.setTargetAtTime(A.on?.85:0,A.ctx.currentTime,.05);$('snd').textContent=A.on?'♪ On':'♪ Off';$('snd').setAttribute('aria-pressed',A.on)};
+addEventListener('pointerdown',aInit);
+document.addEventListener('visibilitychange',()=>{if(A.ctx)document.hidden?A.ctx.suspend():A.ctx.resume()});
+
+/* ---------------- game flow ---------------- */
+const G={state:'title',round:1,timer:60,t:0,msgT:0};
+function big(html,ms=1100){const b=$('big');b.innerHTML=html;b.classList.add('on');clearTimeout(big.h);if(ms)big.h=setTimeout(()=>b.classList.remove('on'),ms)}
+function resetRound(){P0.x=-2.2;P1.x=2.2;for(const f of F){f.y=0;f.vy=0;f.vx=0;f.hp=100;f.shown=100;f.st='idle';f.t=0;f.stun=0;f.dmgTaken=0;f.J.hips.rotation.z=0}G.timer=60;hud()}
+function start(){aInit();$('title').classList.add('hidden');P0.wins=P1.wins=0;G.round=1;for(const f of F)f.meter=0;intro()}
+function intro(){resetRound();G.state='intro';const last=P0.wins===1&&P1.wins===1;big(last?'FINAL ROUND':`ROUND ${G.round}`,1300);say(last?'rf':G.round===1?'r1':'r2');setTimeout(()=>{big('FIGHT!',800);say('fight');G.state='fight'},1500)}
+function endRound(winner,why){G.state='ko';if(winner){winner.wins++;winner.st='win';winner.t=0}const loser=winner===P0?P1:P0;
+ if(why==='ko'){SFX.ko();say('ko');big('K.O.',1400);flash=.8;hitstop=.35}else{say(winner?'time':'draw');big(winner?'TIME':'DRAW',1400)}
+ const perfect=winner&&winner.dmgTaken===0;
+ setTimeout(()=>{if(perfect){say('perfect');big('PERFECT',1200)}},1600);
+ setTimeout(()=>{if(P0.wins>=2||P1.wins>=2){G.state='over';const you=P0.wins>=2;say(you?'win':'lose');big(`${you?'YOU WIN':'YOU LOSE'}<small>Tap or press Enter to fight again</small>`,0);P0.st=you?'win':'ko';P1.st=you?'ko':'win'}else{G.round++;intro()}},perfect?3200:2600);hud()}
+addEventListener('pointerdown',e=>{if(G.state==='over'&&!e.target.closest('.tl')&&!e.target.closest('#pad'))start()});
+addEventListener('keydown',e=>{if(G.state==='over'&&(e.code==='Enter'||e.code==='Space'))start()});
+function hud(){for(let i=0;i<2;i++){const f=F[i];$('h'+i).style.transform=`scaleX(${f.hp/100})`;$('hb'+i).style.transform=`scaleX(${f.hp/100})`;$('mi'+i).style.transform=`scaleX(${f.meter/100})`;$('m'+i).classList.toggle('full',f.meter>=100);[...$('p'+i).children].forEach((s,k)=>s.classList.toggle('on',k<f.wins))}$('clock').textContent=Math.ceil(G.timer)}
+
+/* ---------------- fighter logic ---------------- */
+function canAct(f){return f.ground&&(f.st==='idle'||f.st==='walk'||f.st==='block')}
+function startMove(f,m){const key=m==='special'&&f===P1?'special1':m;f.st=key;f.t=0;f.hitDone=false;SFX[MOVES[key].snd]();if(m==='special'){f.meter=0;hud()}if(MOVES[key].hop){f.vy=MOVES[key].hop;f.ground=false}}
+function control(f,o,dt,cmd){f.blocking=false;if(f.st==='ko'||f.st==='win')return;
+ if(f.st==='hit'){f.stun-=dt;if(f.stun<=0){f.st='idle';f.t=0}return}
+ if(MOVES[f.st]){const M=MOVES[f.st];if(M.dash&&f.t>.28&&f.t<.5)f.x+=f.face*M.dash*dt;
+  if(!f.hitDone&&f.t>=M.active[0]&&f.t<=M.active[1]){const d=Math.abs(o.x-f.x);if(d<M.range&&Math.abs(o.y-f.y)<1.2){f.hitDone=true;land(f,o,M)}}
+  if(f.t>=M.dur){f.st='idle';f.t=0}return}
+ if(!f.ground)return;
+ if(cmd.down){f.st='block';f.blocking=true;return}else if(f.st==='block'){f.st='idle';f.t=0}
+ if(cmd.up){f.vy=7.2;f.ground=false;f.vx=(cmd.right-cmd.left)*3.2;f.st='jump';SFX.jump();return}
+ if(cmd.sp&&f.meter>=100){startMove(f,'special');return}if(cmd.p){startMove(f,'punch');return}if(cmd.k){startMove(f,'kick');return}
+ const mv=(cmd.right?1:0)-(cmd.left?1:0);if(mv){f.x+=mv*(mv===f.face?2.8:2.1)*dt;f.st='walk';
+  // walking away from the opponent while not attacking counts as a standing block
+  if(mv===-f.face)f.blocking=true}else if(f.st==='walk'){f.st='idle';f.t=0}}
+function land(a,d,M){const blocked=(d.blocking||d.st==='block')&&d.ground&&M!==MOVES.special1;const hx=(a.x+d.x)/2,hy=1.35+a.y;
+ if(blocked){d.hp=Math.max(0,d.hp-M.dmg*.15);d.x+=a.face*M.push*.05;sparks(hx,hy,0xdfe8ff,6);SFX.block();d.meter=Math.min(100,d.meter+4);hitstop=.04}
+ else{d.hp=Math.max(0,d.hp-M.dmg);d.dmgTaken+=M.dmg;d.st='hit';d.t=0;d.stun=M.stun;d.vx=a.face*M.push;sparks(hx,hy,M.dmg>15?0x5ad8ff:0xffb030,M.dmg>15?16:9);SFX.hit(M.dmg>9);shake=M.dmg>15?.35:.15;hitstop=M.dmg>15?.12:.06;
+  if(M.dmg>15){ring(d.x,a===P0?0x5ad8ff:0xff5a3a);flash=.25}
+  const before=a.meter;a.meter=Math.min(100,a.meter+M.dmg*1.6);d.meter=Math.min(100,d.meter+M.dmg*.8);if(a===P0&&before<100&&a.meter>=100)SFX.meter()}
+ hud();if(d.hp<=0&&G.state==='fight'){d.st='ko';d.vx=a.face*5;d.vy=4;d.ground=false;endRound(a,'ko')}}
+// the CPU: keeps a distance, pokes, blocks some of your attacks, and spends meter
+const AI={cool:0,plan:null,hold:0};
+function cpu(dt){const f=P1,o=P0,d=Math.abs(o.x-f.x);const cmd={left:0,right:0,up:0,down:0,p:0,k:0,sp:0};AI.cool-=dt;
+ const toward=o.x<f.x?'left':'right',away=toward==='left'?'right':'left';
+ if(MOVES[o.st]&&o.t<.15&&d<2&&rnd()<.5*dt*30&&AI.hold<=0)AI.hold=.35;
+ if(AI.hold>0){AI.hold-=dt;cmd.down=1;return cmd}
+ if(AI.cool>0){if(d>1.9)cmd[toward]=1;return cmd}
+ if(f.meter>=100&&d<2.2&&rnd()<.04){cmd.sp=1;AI.cool=.8;return cmd}
+ if(d>1.5){cmd[toward]=1;if(rnd()<.004){cmd.up=1}}else{const r=rnd();if(r<.45){cmd.p=1;AI.cool=rr(.35,.8)}else if(r<.75){cmd.k=1;AI.cool=rr(.5,.9)}else if(r<.87){cmd[away]=1;AI.cool=.25}else AI.cool=rr(.2,.5)}
+ return cmd}
+function physics(f,o,dt){f.x+=f.vx*dt;f.vx*=Math.pow(.02,dt);if(!f.ground){f.vy-=20*dt;f.y+=f.vy*dt;if(f.y<=0){f.y=0;f.vy=0;f.ground=true;if(f.st==='jump'){f.st='idle';f.t=0}SFX.land();if(f.st==='special1'){ring(f.x,0xff5a3a);shake=.2}}}
+ f.x=clamp(f.x,-7,7);if(f.st!=='ko'&&f.ground&&!MOVES[f.st]&&f.st!=='hit')f.face=o.x>f.x?1:-1}
+
+/* ---------------- loop ---------------- */
+let last=performance.now();
+function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);RH=w/h<1?320:240;RW=Math.round(RH*w/h);rt.setSize(RW,RH);SNAP.value.set(RW,RH);post.material.uniforms.res.value.set(RW,RH);camera.aspect=w/h;camera.fov=w/h<1?62:42;camera.updateProjectionMatrix()}
+addEventListener('resize',resize);resize();
+function frame(now){requestAnimationFrame(frame);let dt=Math.min(.05,(now-last)/1000);last=now;G.t+=dt;const t=G.t;
+ if(hitstop>0){hitstop-=dt;dt=0}
+ if(G.state==='fight'){G.timer-=dt;if(Math.ceil(G.timer)!==Math.ceil(G.timer+dt)&&G.timer<5.5&&G.timer>0)SFX.beep();if(G.timer<=0){G.timer=0;const w=P0.hp>P1.hp?P0:P1.hp>P0.hp?P1:null;endRound(w,'time')}
+  const cmd={...IN};for(const k of ['p','k','sp','up'])cmd[k]=PRESS[k]?1:0;for(const k in PRESS)PRESS[k]=0;
+  control(P0,P1,dt,cmd);control(P1,P0,dt,cpu(dt))}else for(const k in PRESS)PRESS[k]=0;
+ if(G.state!=='title'){physics(P0,P1,dt);physics(P1,P0,dt);
+  // fighters can't pass through each other
+  const gap=Math.abs(P1.x-P0.x);if(gap<.7&&P0.ground&&P1.ground){const push=(.7-gap)/2,s=P0.x<P1.x?-1:1;P0.x+=s*push;P1.x-=s*push}}
+ else{P0.x=-2.2;P1.x=2.2;P0.face=1;P1.face=-1}
+ hud();
+ for(const f of F){f.t+=dt;let pose;const M=MOVES[f.st];
+  if(M)pose=sampleKeys(M.keys,f.t);else if(f.st==='walk'){const k=(Math.sin(f.t*9)+1)/2;pose=mix(POSE.walk1,POSE.walk2,k)}else if(POSE[f.st])pose=POSE[f.st];else pose=POSE.idle;
+  f.pose=f.pose?mix(f.pose,pose,M?.6:.25):pose;applyPose(f,f.pose,t);
+  f.root.position.set(f.x,f.y,0);f.root.rotation.y=f.face>0?0:Math.PI;f.shadow.position.x=f.x;f.shadow.scale.setScalar(1-f.y*.1)}
+ // effects
+ for(let i=SPARKS.length-1;i>=0;i--){const s=SPARKS[i];s.l-=dt;if(s.l<=0){scene.remove(s.m);SPARKS.splice(i,1);continue}s.vy-=14*dt;s.m.position.x+=s.vx*dt;s.m.position.y+=s.vy*dt;s.m.position.z+=s.vz*dt;s.m.rotation.x+=dt*9;s.m.scale.setScalar(s.l*2.4)}
+ for(let i=rings.length-1;i>=0;i--){const r=rings[i];r.t+=dt;r.m.scale.setScalar(1+r.t*9);if(r.t>.35){scene.remove(r.m);rings.splice(i,1)}}
+ for(const g of GULLS){g.position.x+=g.userData.v*dt;if(g.position.x>40)g.position.x=-40;if(g.position.x<-40)g.position.x=40;g.rotation.y=g.userData.v>0?0:Math.PI;g.children.forEach(w=>w.rotation.x=Math.sin(t*6+g.userData.ph)*.6*w.userData.s)}
+ const wp=waterG.attributes.position;for(let i=0;i<wp.count;i++){const x=wp.getX(i),y=wp.getY(i);wp.setZ(i,Math.sin(x*.15+t*1.2)*.25+Math.cos(y*.2+t)*.2)}wp.needsUpdate=true;waterG.computeVertexNormals();
+ // camera: tracks the pair, pulls back as they separate, shakes on heavy hits
+ const mid=(P0.x+P1.x)/2,spread=Math.abs(P1.x-P0.x),narrow=camera.aspect<1;shake=Math.max(0,shake-dt);
+ const sx=shake?(rnd()-.5)*shake*.6:0,sy=shake?(rnd()-.5)*shake*.4:0;
+ const cz=(narrow?7.2:6.2)+spread*(narrow?.6:.35)+(G.state==='title'?1.5:0),ang=G.state==='title'?Math.sin(t*.2)*.35:.12;
+ camera.position.set(mid+Math.sin(ang)*cz+sx,1.75+sy,Math.cos(ang)*cz);camera.lookAt(mid,1.15,0);
+ flash=Math.max(0,flash-dt*2.5);post.material.uniforms.flash.value=flash;
+ renderer.setRenderTarget(rt);renderer.render(scene,camera);renderer.setRenderTarget(null);renderer.render(postScene,postCam)}
+$('start').onclick=start;
+requestAnimationFrame(frame);
+window.DF={G,P0,P1,start,IN,PRESS,endRound,get state(){return G.state}};
+</script>
+</body>
+</html>

@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Deck Hand · an 8-bit console platformer</title>
+<meta name="description" content="An 8-bit console platformer built inside the real limits of the hardware: a 256×240 screen, 8×8 tiles, four background palettes and four sprite palettes of three colours each, palette attributes per 16×16 block, a split-scroll status bar and no more than eight sprites on a scanline, so crowded rows flicker. Cross a container ship in a storm to reach the bridge.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#0b0b10;color:#f8f8f8;font-family:'Press Start 2P',monospace;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:none}
+#wrap{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:10px 10px calc(10px + env(safe-area-inset-bottom))}
+#scr{position:relative;background:#000;box-shadow:0 0 0 4px #1d1d26,0 20px 60px #000}
+#c{display:block;width:100%;height:100%;image-rendering:pixelated;image-rendering:crisp-edges}
+#scr::after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(#0000 0 2px,#0000002a 2px 3px);mix-blend-mode:multiply}
+.bar{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;align-items:center}
+.chip{font:10px 'Press Start 2P',monospace;color:#f8f8f8;background:#1d1d26;border:2px solid #3c3c4c;padding:9px 11px;min-height:40px;display:inline-flex;align-items:center;text-decoration:none;cursor:pointer;line-height:1.3}
+.chip[aria-pressed=false]{color:#8a8a99}
+a:focus-visible,button:focus-visible{outline:3px solid #f8b800;outline-offset:2px}
+.note{font:9px/1.7 'Press Start 2P',monospace;color:#8a8a99;text-align:center;max-width:70ch}
+#pad{display:none;width:100%;max-width:520px;justify-content:space-between;align-items:center;padding:0 6px}
+body.touch #pad{display:flex}
+#pad .dp{display:flex;gap:10px}
+#pad button{font:14px 'Press Start 2P',monospace;color:#f8f8f8;background:#1d1d26;border:3px solid #3c3c4c;width:68px;height:68px;border-radius:12px;touch-action:none}
+#pad button.a{border-radius:50%;background:#a81000;border-color:#f83800;width:78px;height:78px}
+#pad button.on{background:#f8b800;color:#000}
+</style>
+</head>
+<body>
+<div id="wrap">
+ <div id="scr"><canvas id="c" width="256" height="240" aria-label="Deck Hand, an 8-bit platformer on a container ship in a storm"></canvas></div>
+ <div id="pad" aria-hidden="true"><div class="dp"><button data-k="left">◀</button><button data-k="right">▶</button></div><button class="a" data-k="jump">A</button></div>
+ <div class="bar"><a class="chip" href="../" aria-label="Back to all styles">← STYLES</a><button class="chip" id="lim" type="button" aria-pressed="true">8 SPRITES/LINE: ON</button><button class="chip" id="snd" type="button" aria-pressed="true">♪ ON</button></div>
+ <p class="note" id="note">← → MOVE · Z / SPACE JUMP · ENTER START<br>256×240 · 8×8 TILES · 4+4 PALETTES OF 3 COLOURS · 8 SPRITES PER SCANLINE</p>
+</div>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const C=$('c'),X=C.getContext('2d');X.imageSmoothingEnabled=false;
+/* ---------- the console's master palette (a subset) ---------- */
+const NES={'0F':'#000000','00':'#7c7c7c','10':'#bcbcbc','20':'#f8f8f8','30':'#fcfcfc','01':'#0000fc','11':'#0078f8','21':'#3cbcfc','06':'#a81000','16':'#f83800','26':'#f87858','36':'#f0d0b0','18':'#ac7c00','28':'#f8b800','38':'#f8d878','0C':'#004058','1C':'#008888','2C':'#00e8d8','3C':'#00fcfc','02':'#0000bc','17':'#e45c10'};
+/* four background palettes and four sprite palettes; colour 0 of every BG palette is the shared backdrop */
+const BGP=[['0F','00','20'],['0F','06','16'],['0F','01','11'],['0C','1C','2C']];   // 0 steel, 1 red, 2 blue, 3 sky & sea
+const SPP=[['0F','16','36'],['0F','18','38'],['0F','00','30'],['0F','28','30']];   // 0 deckhand, 1 crate, 2 gull & foam, 3 hook
+let BACKDROP='0F';
+const STEEL=0,RED=1,BLUE=2,SEA=3;
+const rgb=h=>[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)];
+
+/* ---------- tiles: 8×8, four colour indexes, generated from little rules ---------- */
+const TP={};let TID=0;const TILE=(name,fn,frames=1)=>{TP[name]={id:name,frames,fn}};
+const SOLID=new Set(['DECK','DSIDE','HULL','HULLR','CTL','CT','CTR','CBL','CB','CBR','GIRD','LEG','BWALL','BTOP','BWIN','FUN']);
+TILE('SKY',(x,y)=>1);
+TILE('RAIN',(x,y,f)=>((y+x*2-f*3)&7)===0&&(x&3)===1?2:1,4);
+TILE('RAIN2',(x,y,f)=>((y+x*2-f*3+4)&7)===0&&(x&3)===3?2:1,4);
+TILE('FAR',(x,y,f)=>{const w=((x+f*2)&7);return y===0&&w<3?3:y<3&&((x+y+f)&3)===0?3:2},4);
+TILE('SEA',(x,y,f)=>{const s=Math.round(Math.sin((x+f*2)/8*Math.PI*2)*1.5+2);return y<s?1:y===s?3:((x*3+y*5+f)&7)===0?3:2},4);
+TILE('RAIL',(x,y,f)=>y===1?3:y===2?2:x===0&&y>2?3:x===1&&y>2?1:((x+f*2)&7)<2&&y===7?3:2,4);
+TILE('WATER',(x,y,f)=>{const w=((x+f*2+y*3)&7);return y===0?2:w===0&&y<4?2:1},4);
+TILE('DECK',(x,y)=>y===0?3:y===7?1:((x+y*2)&3)===0&&y>1?3:2);
+TILE('DSIDE',(x,y)=>y===0||y===7?1:(x===2||x===6)&&y===4?3:2);
+TILE('HULL',(x,y)=>y<2?2:y===2?1:(x===3&&y===5)?2:1);
+TILE('HULLR',(x,y)=>y===7?0:(x===3&&y===2)?2:1);
+const cont=(top,bot,l,r)=>(x,y)=>{if(l&&x===0||r&&x===7)return 1;if(top&&y===0)return 3;if(top&&y===1||bot&&y===7)return 1;if(r&&(x===4||x===5)&&y>1&&y<7)return x===4?3:1;return (x&1)?1:2};
+TILE('CTL',cont(1,0,1,0));TILE('CT',cont(1,0,0,0));TILE('CTR',cont(1,0,0,1));TILE('CBL',cont(0,1,1,0));TILE('CB',cont(0,1,0,0));TILE('CBR',cont(0,1,0,1));
+TILE('HATCH',(x,y)=>0);
+TILE('GIRD',(x,y)=>y===0?3:y===7||y===1?1:(x===y||x===7-y)?1:2);
+TILE('GIRD2',(x,y)=>y===7?1:y===0?2:((x+y)&7)===0||((x-y)&7)===0?1:2);
+TILE('LEG',(x,y)=>x===0||x===7?1:(x===y)?1:2);
+TILE('BWALL',(x,y)=>y===7?2:x===0&&y===3?2:3);
+TILE('BTOP',(x,y)=>y<2?1:y===7?2:3);
+TILE('BWIN',(x,y)=>x===0||x===7||y===0||y===7?3:(x-y===-1||x-y===0)&&x<5?3:1);
+TILE('DOOR',(x,y)=>x===0||x===7?3:y===0?3:x===5&&y===4?2:1);
+TILE('FUN',(x,y)=>y===2||y===3?1:x===0||x===7?1:2);
+TILE('HEART',(x,y)=>{const H=['01100110','12211221','12222221','12222221','01222210','00122100','00011000','00000000'];return +H[y][x]});
+
+const W=170,H=30,DECK=24;
+const M=[...Array(H)].map(()=>Array(W).fill('SKY'));
+const ATTR=[...Array(H/2)].map(()=>Array(Math.ceil(W/2)).fill(SEA));   // one palette per 16×16 block, like the real attribute table
+function put(x,y,t,p){if(x<0||x>=W||y<0||y>=H)return;M[y][x]=t;if(p!==undefined)ATTR[y>>1][x>>1]=p}
+for(let x=0;x<W;x++){for(let y=7;y<20;y++)put(x,y,(x+y)&1?'RAIN':'RAIN2',SEA);put(x,20,'FAR',SEA);put(x,21,'FAR',SEA);put(x,22,'SEA',SEA);put(x,23,'RAIL',SEA);
+ put(x,24,'DECK',STEEL);put(x,25,'DSIDE',STEEL);put(x,26,'HULL',RED);put(x,27,'HULLR',RED);put(x,28,'WATER',SEA);put(x,29,'WATER',SEA)}
+function box(x,lvl,p){const r=DECK-2*(lvl+1);['CTL','CT','CT','CTR'].forEach((t,i)=>put(x+i,r,t,p));['CBL','CB','CB','CBR'].forEach((t,i)=>put(x+i,r+1,t,p))}
+function stack(x,h,p0){for(let l=0;l<h;l++)box(x,l,(l+(p0===RED?0:1))&1?BLUE:RED)}
+function hatch(x,w){for(let i=0;i<w;i++)for(let y=24;y<28;y++)put(x+i,y,'HATCH')}
+stack(12,1,BLUE);stack(18,2,RED);hatch(24,4);stack(30,3,BLUE);stack(34,2,RED);
+// the crane: every piece covers whole 16×16 attribute blocks, so no palette bleeds onto the sky around it
+stack(52,2,BLUE);for(let x=56;x<=83;x++){put(x,16,'GIRD',STEEL);put(x,17,'GIRD2',STEEL)}for(let y=18;y<24;y++)for(const x of [56,57,80,81])put(x,y,'LEG',STEEL);hatch(64,10);
+stack(86,1,RED);stack(90,2,BLUE);stack(94,3,RED);stack(98,4,BLUE);
+hatch(120,4);stack(126,2,BLUE);stack(130,1,RED);
+for(let x=150;x<164;x++){for(let y=10;y<24;y++)put(x,y,y===10?'BTOP':'BWALL',STEEL);if(x%2===0&&x>151&&x<163){put(x,12,'BWIN');put(x,13,'BWIN');put(x,18,'BWIN')}}
+for(let x=156;x<160;x++)for(let y=7;y<10;y++)put(x,y,'FUN',STEEL);
+put(150,22,'DOOR');put(150,23,'DOOR');
+for(let x=164;x<W;x++)for(let y=7;y<24;y++)put(x,y,'BWALL',STEEL);
+const solid=(tx,ty)=>tx<0||tx>=W?true:ty<0||ty>=H?false:SOLID.has(M[ty][tx]);
+
+/* ---------- tile cache per palette and animation frame ---------- */
+const TC=new Map();
+function tileCanvas(name,pal,f){const P=BGP[pal],k=name+pal+f+P.join()+BACKDROP;let c=TC.get(k);if(c)return c;c=document.createElement('canvas');c.width=c.height=8;const g=c.getContext('2d'),im=g.createImageData(8,8),T=TP[name];
+ const cols=[BACKDROP,...P].map(h=>rgb(NES[h]));for(let y=0;y<8;y++)for(let x=0;x<8;x++){const i=T.fn(x,y,f%T.frames),o=(y*8+x)*4,[r,gg,b]=cols[i];im.data[o]=r;im.data[o+1]=gg;im.data[o+2]=b;im.data[o+3]=255}g.putImageData(im,0,0);TC.set(k,c);return c}
+
+/* ---------- sprites: 16×16 metasprites split into 8×8 hardware sprites ---------- */
+const SPR={
+ stand:["0000011111000000","0000122222100000","0001222222210000","0011111111111000","0000133313100000","0000133333100000","0000013331000000","0000122222100000","0001222122210000","0013122122213100","0013122222213100","0001111111110000","0000110001100000","0000110001100000","0001110001110000","0011110001111000"],
+ run1:["0000011111000000","0000122222100000","0001222222210000","0011111111111000","0000133313100000","0000133333100000","0000013331000000","0000122222100000","0001222122210000","0031122122211300","0030122222210300","0001111111110000","0000111011100000","0001100000110000","0011000000011000","0111000000011100"],
+ run2:["0000000000000000","0000011111000000","0000122222100000","0001222222210000","0011111111111000","0000133313100000","0000133333100000","0000013331000000","0000122222100000","0001322122231000","0001322222231000","0001111111110000","0000011110000000","0000011110000000","0000111111000000","0000111011100000"],
+ jump:["0000011111000000","0000122222100000","0001222222210000","0011111111111000","0000133313103000","0000133333103000","0000013331013000","0000122222221000","0031222122210000","0030122122210000","0000122222210000","0001111111110000","0000110000111000","0001100000001100","0011000000000110","0000000000000000"],
+ hurt:["0000000000000000","0000011111000000","0000122222100000","0001222222210000","0011111111111000","0000131113100000","0000133333100000","0003013331030000","0000312222130000","0000122122210000","0000122222210000","0000111111110000","0001100000110000","0011000000011000","0000000000000000","0000000000000000"],
+ crate:["1111111111111111","1333333333333331","1322222222222231","1323222222223231","1322322222232231","1322232222322231","1322223223222231","1322222332222231","1322222332222231","1322223223222231","1322232222322231","1322322222232231","1323222222223231","1322222222222231","1333333333333331","1111111111111111"],
+ gull1:["2200000000000022","0220000000000220","0022200000022200","0002223333222000","0000233333320100","0000033333331110","0000003333300000","0000000110000000"],
+ gull2:["0000000000000000","0000000000000000","0000003333300100","0000033333331110","0002223333222000","0022200000022200","0220000000000220","2200000000000022"],
+ hook:["00333000","03222300","02000200","00000200","00000200","02000200","02222200","00222000"],
+ foam:["0000000033330000","0000003322223000","0000032200022300","0000322000002230","0003220000000230","0032200000000030","0322222000000000","3222222222000000","2222222222222000","2222222222222222","1222222222222222","1122222222222222","2112222222222222","2211222222222222","1222112222222221","2222221122222112"],
+ puff:["00222200","02333320","23333332","23333332","23333332","02333320","00222200","00000000"],
+ drop:["00030000","00030000","00333000","03333300","03333300","00333000","00000000","00000000"]};
+const SC=new Map();
+function sprCanvas(name,pal,flip){const k=name+pal+flip;let c=SC.get(k);if(c)return c;const S=SPR[name],h=S.length,w=S[0].length;c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d'),im=g.createImageData(w,h),cols=[null,...SPP[pal]].map(x=>x&&rgb(NES[x]));
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=+S[y][flip?w-1-x:x];if(!i)continue;const o=(y*w+x)*4,[r,gg,b]=cols[i];im.data[o]=r;im.data[o+1]=gg;im.data[o+2]=b;im.data[o+3]=255}g.putImageData(im,0,0);SC.set(k,c);return c}
+
+/* ---------- text through an 8×8 font, thresholded so it stays pixel sharp ---------- */
+const TXC=new Map();
+function text(s,x,y,col='20',scale=1){const k=s+col;let c=TXC.get(k);if(!c){c=document.createElement('canvas');c.width=s.length*8;c.height=8;const g=c.getContext('2d');g.font='8px "Press Start 2P", monospace';g.textBaseline='top';g.fillStyle='#fff';g.fillText(s,0,0);const im=g.getImageData(0,0,c.width,8),[r,gg,b]=rgb(NES[col]);
+  for(let i=0;i<im.data.length;i+=4){const on=im.data[i+3]>110;im.data[i]=r;im.data[i+1]=gg;im.data[i+2]=b;im.data[i+3]=on?255:0}g.putImageData(im,0,0);TXC.set(k,c)}
+ X.drawImage(c,x|0,y|0,c.width*scale,8*scale)}
+const ctext=(s,y,col,scale=1)=>text(s,128-s.length*4*scale,y,col,scale);
+
+/* ---------- storm clouds: a separate band that scrolls slower (a mid-frame scroll split) ---------- */
+function vnoise(x,y){const h=(a,b)=>{let n=Math.sin(a*127.1+b*311.7)*43758.5453;return n-Math.floor(n)};const xi=Math.floor(x),yi=Math.floor(y),xf=x-xi,yf=y-yi,s=t=>t*t*(3-2*t);
+ const a=h(xi,yi),b=h(xi+1,yi),c=h(xi,yi+1),d=h(xi+1,yi+1);return a+(b-a)*s(xf)+(c-a)*s(yf)+(a-b-c+d)*s(xf)*s(yf)}
+const CLW=512,CLH=40,CLI=new Uint8Array(CLW*CLH);const BAY=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5];
+for(let y=0;y<CLH;y++)for(let x=0;x<CLW;x++){const u=x/CLW*8;let v=0,a=.5,f=1;for(let o=0;o<4;o++){v+=a*(vnoise(((u*f)%(8*f))+o*13,y/18*f+o*7));a*=.5;f*=2}v=v*1.15-(y/CLH)*.35+.1;const d=BAY[(x&3)+(y&3)*4]/16*.12;
+ CLI[y*CLW+x]=v+d>.78?3:v+d>.55?2:1}
+const CLC=new Map();
+function cloudCanvas(){const P=BGP[SEA],k=P.join()+BACKDROP;let c=CLC.get(k);if(c)return c;c=document.createElement('canvas');c.width=CLW;c.height=CLH;const g=c.getContext('2d'),im=g.createImageData(CLW,CLH),cols=[BACKDROP,...P].map(h=>rgb(NES[h]));
+ for(let i=0;i<CLI.length;i++){const [r,gg,b]=cols[CLI[i]];im.data[i*4]=r;im.data[i*4+1]=gg;im.data[i*4+2]=b;im.data[i*4+3]=255}g.putImageData(im,0,0);CLC.set(k,c);return c}
+
+/* ---------- actors ---------- */
+const P={x:24,y:176,vx:0,vy:0,ground:false,face:1,inv:0,hearts:3,anim:0,onCrate:null};
+const CRATES=[44,50,106,112,140].map(t=>({home:t*8,x:t*8,y:176,vx:0,vy:0,gone:0}));
+const GULLS=[[60,12],[64,12],[68,12],[72,12],[76,12],[108,15],[136,14]].map(([tx,ty],i)=>({x0:tx*8,y0:ty*8,x:tx*8,y:ty*8,ph:i*1.3,alive:true,dead:0,dir:1,amp:i<5?14:40}));
+const HOOKS=[[13,22],[19,20],[26,20],[31,18],[66,16],[99,16],[110,22],[143,22]].map(([tx,r])=>({x:tx*8+4,y:r*8-12,got:false}));
+const CHECKS=[3,40,84,118];
+const PUFFS=[];
+const G={state:'title',frame:0,cam:0,score:0,lives:3,time:300,check:0,waveT:540,wave:null,roll:0,flash:0,nextBolt:300,bolt:null,msg:'',msgT:0,endT:0,limits:true,best:0};
+
+/* ---------- input ---------- */
+const IN={left:0,right:0,jump:0};let JP=0;
+const KM={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',KeyZ:'jump',Space:'jump',ArrowUp:'jump',KeyW:'jump',KeyX:'jump'};
+addEventListener('keydown',e=>{const k=KM[e.code];if(k){e.preventDefault();if(k==='jump'&&!IN.jump)JP=1;IN[k]=1}if(e.code==='Enter'||e.code==='Space')startPress();if(e.code==='KeyM')$('snd').click()});
+addEventListener('keyup',e=>{const k=KM[e.code];if(k)IN[k]=0});
+if(matchMedia('(pointer:coarse)').matches){document.body.classList.add('touch');$('note').innerHTML='TAP A TO START AND JUMP<br>4+4 PALETTES · 8 SPRITES PER SCANLINE'}
+document.querySelectorAll('#pad button').forEach(b=>{const k=b.dataset.k,on=e=>{e.preventDefault();aInit();if(k==='jump'){if(!IN.jump)JP=1;startPress()}IN[k]=1;b.classList.add('on')},off=e=>{e.preventDefault();IN[k]=0;b.classList.remove('on')};
+ b.addEventListener('pointerdown',on);b.addEventListener('pointerup',off);b.addEventListener('pointercancel',off);b.addEventListener('pointerleave',off)});
+$('scr').addEventListener('pointerdown',()=>{aInit();startPress()});
+$('lim').onclick=()=>{G.limits=!G.limits;$('lim').textContent='8 SPRITES/LINE: '+(G.limits?'ON':'OFF');$('lim').setAttribute('aria-pressed',G.limits)};
+
+/* ---------- sound: two pulse channels, a triangle and noise, like the console's sound chip ---------- */
+const A={ctx:null,on:true,waves:{}};
+function aInit(){if(A.ctx){if(A.ctx.state!=='running')A.ctx.resume();return}try{A.ctx=new (window.AudioContext||window.webkitAudioContext)()}catch(e){return}const c=A.ctx;
+ A.m=c.createGain();A.m.gain.value=A.on?.8:0;const hp=c.createBiquadFilter();hp.type='highpass';hp.frequency.value=40;A.m.connect(hp);hp.connect(c.destination);
+ A.mus=c.createGain();A.mus.gain.value=1;A.mus.connect(A.m);A.fx=c.createGain();A.fx.gain.value=1;A.fx.connect(A.m);
+ for(const d of [.125,.25,.5]){const n=32,re=new Float32Array(n),im=new Float32Array(n);for(let k=1;k<n;k++)im[k]=2/(k*Math.PI)*Math.sin(k*Math.PI*d);A.waves[d]=c.createPeriodicWave(re,im)}
+ // the triangle channel is a 4-bit staircase
+ {const n=32,re=new Float32Array(n),im=new Float32Array(n);for(let k=1;k<n;k+=2)im[k]=8/(Math.PI*Math.PI*k*k)*((k-1)/2%2?-1:1);A.waves.tri=c.createPeriodicWave(re,im)}
+ const b=c.createBuffer(1,c.sampleRate,c.sampleRate),d=b.getChannelData(0);let r=1;for(let i=0;i<d.length;i++){const bit=(r^(r>>1))&1;r=(r>>1)|(bit<<14);d[i]=(r&1)?.8:-.8}A.nb=b;
+ const s=c.createBuffer(1,c.sampleRate,c.sampleRate),sd=s.getChannelData(0);r=1;for(let i=0;i<sd.length;i++){if(i%20===0){const bit=(r^(r>>6))&1;r=(r>>1)|(bit<<14)}sd[i]=(r&1)?.6:-.6}A.metal=s;
+ // the storm: rain hiss under everything
+ const rn=c.createBufferSource();rn.buffer=b;rn.loop=true;rn.playbackRate.value=.7;const rf=c.createBiquadFilter();rf.type='bandpass';rf.frequency.value=3000;rf.Q.value=.5;A.rain=c.createGain();A.rain.gain.value=.025;rn.connect(rf);rf.connect(A.rain);A.rain.connect(A.m);rn.start();
+ A.next=c.currentTime+.1;A.k=0;setInterval(seq,25)}
+const live=()=>A.ctx&&A.ctx.state==='running';
+const mt=m=>440*Math.pow(2,(m-69)/12);
+function pulse(f,t,d,v,duty=.5,f2,dest){const c=A.ctx,o=c.createOscillator(),g=c.createGain();o.setPeriodicWave(A.waves[duty]);o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(v,t);g.gain.setValueAtTime(v,t+d*.7);g.gain.linearRampToValueAtTime(0,t+d);o.connect(g);g.connect(dest||A.fx);o.start(t);o.stop(t+d+.02)}
+function tri(f,t,d,v,dest,f2){const c=A.ctx,o=c.createOscillator(),g=c.createGain();o.setPeriodicWave(A.waves.tri);o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(v,t);g.gain.setValueAtTime(v,t+d-.01);g.gain.linearRampToValueAtTime(0,t+d);o.connect(g);g.connect(dest||A.fx);o.start(t);o.stop(t+d+.02)}
+function noise(t,d,v,metal,dest,rate=1,f){const c=A.ctx,s=c.createBufferSource(),g=c.createGain();s.buffer=metal?A.metal:A.nb;s.playbackRate.value=rate;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);let n=s;if(f){const fl=c.createBiquadFilter();fl.type='lowpass';fl.frequency.setValueAtTime(f[0],t);fl.frequency.exponentialRampToValueAtTime(f[1],t+d);s.connect(fl);n=fl}n.connect(g);g.connect(dest||A.fx);s.start(t,Math.random()*.5);s.stop(t+d+.02)}
+/* "Squall Line": an original tune in D minor, 150 bpm */
+const ROOT=[38,38,34,36,38,38,34,33];
+const MEL=[[[0,62,2],[2,65,2],[4,69,4],[8,67,2],[10,65,2],[12,64,2],[14,65,2]],[[0,62,6],[6,57,2],[8,60,2],[10,62,6]],[[0,65,2],[2,70,2],[4,69,4],[8,67,2],[10,65,2],[12,67,4]],[[0,64,2],[2,67,2],[4,72,4],[8,70,2],[10,69,2],[12,67,4]],
+ [[0,74,2],[2,72,2],[4,69,4],[8,72,2],[10,74,2],[12,77,4]],[[0,76,4],[4,74,4],[8,72,2],[10,69,6]],[[0,70,2],[2,69,2],[4,67,2],[6,65,2],[8,67,4],[12,70,4]],[[0,69,4],[4,73,4],[8,76,8]]];
+const CH={38:[62,65,69],34:[62,65,70],36:[60,64,67],33:[61,64,69]};
+function seq(){if(!live())return;const c=A.ctx;if(A.next<c.currentTime-.1)A.next=c.currentTime+.05;const on=G.state==='play'||G.state==='title';
+ A.mus.gain.setTargetAtTime(on?(G.state==='title'?.7:1):0,c.currentTime,.05);
+ while(A.next<c.currentTime+.15){const t=A.next,st=.1,k=A.k%128,bar=k>>4,s=k&15,root=ROOT[bar];
+  // triangle bass
+  if(s%2===0)tri(mt(root+(s%8===6?12:0)),t,st*1.7,.16,A.mus);
+  // pulse 1 melody (25% duty)
+  for(const [at,n,l] of MEL[bar])if(at===s)pulse(mt(n),t,st*l*.92,.055,.25,0,A.mus);
+  // pulse 2 arpeggio (12.5% duty)
+  if(s%2===1){const ch=CH[root];pulse(mt(ch[(s>>1)%3]+(bar>=4?12:0)),t,st*.8,.022,.125,0,A.mus)}
+  // noise drums
+  if(s===4||s===12)noise(t,.14,.12,false,A.mus,1.2);else if(s%2===0)noise(t,.03,.05,true,A.mus,2);
+  if(s===0||s===8||s===10)tri(140,t,.07,.2,A.mus,50);
+  A.next+=st;A.k++}}
+const SFX={
+ jump(){if(!live())return;pulse(300,A.ctx.currentTime,.13,.06,.5,760)},
+ hook(){if(!live())return;const t=A.ctx.currentTime;pulse(mt(88),t,.05,.05,.5);pulse(mt(93),t+.05,.12,.05,.5)},
+ stomp(){if(!live())return;const t=A.ctx.currentTime;pulse(700,t,.1,.06,.25,160);noise(t,.08,.1,false)},
+ hurt(){if(!live())return;const t=A.ctx.currentTime;for(let i=0;i<4;i++)pulse(900-i*160,t+i*.05,.05,.05,.125)},
+ splash(){if(!live())return;noise(A.ctx.currentTime,.7,.2,false,null,.5,[4000,200])},
+ warn(){if(!live())return;const t=A.ctx.currentTime;for(let i=0;i<3;i++){pulse(mt(84),t+i*.24,.1,.04,.5);pulse(mt(79),t+i*.24+.1,.1,.04,.5)}},
+ wave(){if(!live())return;noise(A.ctx.currentTime,1.4,.16,false,null,.6,[1500,300])},
+ thunder(){if(!live())return;const t=A.ctx.currentTime;noise(t,.15,.25,false,null,1);noise(t+.05,2.2,.22,false,null,.25,[900,60])},
+ check(){if(!live())return;const t=A.ctx.currentTime;[72,76,79].forEach((m,i)=>pulse(mt(m),t+i*.07,.07,.045,.25))},
+ clear(){if(!live())return;const t=A.ctx.currentTime;[[72,0],[76,.12],[79,.24],[84,.36],[79,.6],[84,.72]].forEach(([m,a])=>{pulse(mt(m),t+a,.11,.06,.5);pulse(mt(m-12),t+a,.11,.03,.25)});tri(mt(48),t+.84,.9,.18);pulse(mt(88),t+.84,.9,.06,.5);pulse(mt(84),t+.84,.9,.035,.25)},
+ die(){if(!live())return;const t=A.ctx.currentTime;[[71,0],[70,.15],[69,.3],[68,.45]].forEach(([m,a])=>pulse(mt(m),t+a,.14,.05,.5));tri(mt(40),t+.6,.6,.18)},
+ tick(){if(!live())return;pulse(mt(96),A.ctx.currentTime,.04,.03,.5)}};
+$('snd').onclick=()=>{aInit();A.on=!A.on;if(A.ctx)A.m.gain.setTargetAtTime(A.on?.8:0,A.ctx.currentTime,.03);$('snd').textContent=A.on?'♪ ON':'♪ OFF';$('snd').setAttribute('aria-pressed',A.on)};
+addEventListener('pointerdown',aInit);addEventListener('keydown',aInit);
+document.addEventListener('visibilitychange',()=>{if(A.ctx)document.hidden?A.ctx.suspend():A.ctx.resume()});
+
+/* ---------- game flow ---------- */
+function startPress(){if(G.state==='title'){newGame()}else if((G.state==='over'||G.state==='clear')&&G.endT>60){G.state='title';G.frame=0}}
+function newGame(){G.score=0;G.lives=3;G.check=0;HOOKS.forEach(h=>h.got=false);GULLS.forEach(g=>{g.alive=true;g.dead=0});spawn();G.state='play'}
+function spawn(){P.x=CHECKS[G.check]*8;P.y=150;P.vx=P.vy=0;P.hearts=3;P.inv=60;P.face=1;G.time=300;G.waveT=600;G.wave=null;CRATES.forEach(c=>{c.x=c.home;c.y=176;c.vx=c.vy=0;c.gone=0})}
+function say(m,t=90){G.msg=m;G.msgT=t}
+function hurt(kx){if(P.inv>0||G.state!=='play')return;P.hearts--;P.inv=100;P.vx=kx;P.vy=-2.6;P.ground=false;SFX.hurt();if(P.hearts<=0)die()}
+function die(fell){if(G.state!=='play')return;G.state='dead';G.endT=0;if(fell)SFX.splash();setTimeout(()=>SFX.die(),fell?300:0)}
+
+/* ---------- physics ---------- */
+const over=(a,b)=>a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y;
+function moveBody(o,w,h,ox=0,oy=0){// tile collisions, x then y
+ o.x+=o.vx;let l=Math.floor((o.x+ox)/8),r=Math.floor((o.x+ox+w-1)/8),t=Math.floor((o.y+oy)/8),b=Math.floor((o.y+oy+h-1)/8);
+ for(let ty=t;ty<=b;ty++){if(o.vx>0&&solid(r,ty)){o.x=r*8-w-ox;o.vx=0;o.hitX=1;break}if(o.vx<0&&solid(l,ty)){o.x=(l+1)*8-ox;o.vx=0;o.hitX=-1;break}}
+ o.y+=o.vy;o.ground=false;l=Math.floor((o.x+ox)/8);r=Math.floor((o.x+ox+w-1)/8);t=Math.floor((o.y+oy)/8);b=Math.floor((o.y+oy+h-1)/8);
+ for(let tx=l;tx<=r;tx++){if(o.vy>=0&&solid(tx,b)){o.y=b*8-h-oy;o.vy=0;o.ground=true;break}if(o.vy<0&&solid(tx,t)){o.y=(t+1)*8-oy;o.vy=0;break}}}
+function update(){G.frame++;const f=G.frame;
+ G.roll=Math.sin(f/60*Math.PI*2/7);
+ // lightning: flash the backdrop and the sky palette for a few frames, thunder after
+ if(--G.nextBolt<=0){G.nextBolt=360+Math.random()*420|0;G.flash=7;G.bolt={x:40+Math.random()*180|0,t:7};setTimeout(()=>SFX.thunder(),250+Math.random()*500)}
+ if(G.flash>0){G.flash--;BACKDROP=G.flash>3?'30':'0F';BGP[SEA]=G.flash>0?['3C','2C','30']:['0C','1C','2C']}else{BACKDROP='0F';BGP[SEA]=['0C','1C','2C']}
+ for(let i=PUFFS.length-1;i>=0;i--){const p=PUFFS[i];p.x+=p.vx;p.y+=p.vy;p.vy+=p.g||0;if(--p.l<=0)PUFFS.splice(i,1)}
+ if(f%14===0)PUFFS.push({x:157*8+Math.random()*12,y:6*8+4,vx:-.35-Math.random()*.2,vy:-.25,l:120,s:'puff',p:2});
+ if(G.state==='title'){G.cam=(Math.sin(f/600)*.5+.5)*(W*8-256);return}
+ if(G.state==='dead'||G.state==='over'||G.state==='clear'){G.endT++;if(G.state==='dead'&&G.endT>150){G.lives--;if(G.lives<0){G.state='over';G.endT=0;G.best=Math.max(G.best,G.score)}else{spawn();G.state='play'}}if(G.state==='clear'&&G.time>0&&G.endT>50&&f%2===0){G.time--;G.score+=10;if(f%6===0)SFX.tick()}return}
+ // timer
+ if(f%24===0){G.time--;if(G.time<=0){G.time=0;die()}}
+ // the deckhand
+ const acc=P.ground?.14:.09,max=1.55;let mv=(IN.right?1:0)-(IN.left?1:0);
+ if(mv){P.vx+=mv*acc;P.face=mv}else{P.vx*=P.ground?.78:.96;if(Math.abs(P.vx)<.05)P.vx=0}
+ P.vx=Math.max(-max,Math.min(max,P.vx));
+ if(P.onCrate&&P.ground)P.x+=P.onCrate.vx;
+ if(JP&&P.ground){P.vy=-4.6;P.ground=false;SFX.jump()}JP=0;
+ if(!IN.jump&&P.vy<-1.6)P.vy=-1.6;
+ P.vy=Math.min(4.5,P.vy+.25);
+ moveBody(P,10,14,3,2);P.onCrate=null;
+ P.anim=P.ground&&Math.abs(P.vx)>.2?P.anim+Math.abs(P.vx)*.09:0;if(P.inv>0)P.inv--;
+ const pb={x:P.x+3,y:P.y+2,w:10,h:14};
+ if(P.y>28*8){die(true);return}
+ // checkpoints
+ for(let i=G.check+1;i<CHECKS.length;i++)if(P.x>CHECKS[i]*8&&P.ground){G.check=i;SFX.check();say('CHECKPOINT',70)}
+ // loose crates slide with the roll of the ship
+ for(const c of CRATES){if(c.gone){if(--c.gone===0){c.x=c.home;c.y=150;c.vx=0}continue}
+  c.vx+=(G.roll*1.15-c.vx)*.04;c.vy=Math.min(4,c.vy+.25);moveBody(c,16,16);if(c.y>28*8){c.gone=90;SFX.splash()}
+  const cb={x:c.x,y:c.y,w:16,h:16};
+  if(over(pb,cb)){if(P.vy>=0&&P.y+16-c.y<7){P.y=c.y-16;P.vy=0;P.ground=true;P.onCrate=c}else if(Math.abs(c.vx)>.35)hurt(Math.sign(P.x-c.x)*2.2);else{P.x+=P.x<c.x?-1:1}}}
+ // gulls: stomp them, or get pecked
+ for(const g of GULLS){if(!g.alive){g.dead--;continue}const nx=g.x0+Math.sin(f*.018+g.ph)*g.amp;g.dir=nx>=g.x?1:-1;g.x=nx;g.y=g.y0+Math.sin(f*.05+g.ph)*5;
+  if(over(pb,{x:g.x+2,y:g.y+1,w:12,h:7})){if(P.vy>.5&&P.y+14<g.y+6){g.alive=false;g.dead=30;P.vy=-3.6;G.score+=200;SFX.stomp();PUFFS.push({x:g.x+4,y:g.y,vx:0,vy:-.3,l:20,s:'puff',p:2})}else hurt(Math.sign(P.x-g.x)*2)}}
+ // hooks
+ for(const h of HOOKS)if(!h.got&&over(pb,{x:h.x,y:h.y,w:8,h:8})){h.got=true;G.score+=500;SFX.hook();say(`HOOK ${HOOKS.filter(x=>x.got).length} OF 8`,60)}
+ // green water: a wave sweeps the deck every nine seconds; stand on cargo to stay dry
+ if(--G.waveT===100){say('WAVE! GET UP HIGH',100);SFX.warn()}
+ if(G.waveT<=0&&!G.wave){G.wave={x:G.cam-40};SFX.wave()}
+ if(G.wave){G.wave.x+=3.2;if(P.y+16>=DECK*8-1&&P.ground&&P.x+12>G.wave.x&&P.x+4<G.wave.x+32)hurt(2.8);
+  if(Math.random()<.5)PUFFS.push({x:G.wave.x+Math.random()*24,y:DECK*8-18,vx:1.5+Math.random(),vy:-1.5-Math.random(),g:.15,l:25,s:'drop',p:2});
+  if(G.wave.x>G.cam+290){G.wave=null;G.waveT=540}}
+ if(G.msgT>0)G.msgT--;
+ // the bridge door
+ if(P.x+13>150*8+2&&P.ground&&P.y>160){G.state='clear';G.endT=0;SFX.clear()}
+ G.cam=Math.max(0,Math.min(W*8-256,P.x-112))}
+
+/* ---------- drawing ---------- */
+let LINE=new Uint8Array(240);const OAM=[];
+function spr(name,pal,x,y,flip){OAM.push({name,pal,x:Math.round(x),y:Math.round(y),flip})}
+function flushOAM(){// decompose into 8×8 hardware sprites and enforce eight per scanline, rotating priority each frame so overflow flickers
+ const hw=[];for(const s of OAM){const S=SPR[s.name],h=S.length,w=S[0].length;for(let j=0;j<h;j+=8)for(let i=0;i<w;i+=8)hw.push({s,i,j})}
+ LINE.fill(0);const n=hw.length,rot=G.limits?(G.frame*3)%Math.max(1,n):0;
+ for(let q=0;q<n;q++){const {s,i,j}=hw[(q+rot)%n],c=sprCanvas(s.name,s.pal,s.flip),sx=s.flip?c.width-8-i:i,dx=s.x+i,dy=s.y+j;
+  for(let r=0;r<8;r++){const yy=dy+r;if(yy<56||yy>=240)continue;if(G.limits&&LINE[yy]>=8)continue;LINE[yy]++;X.drawImage(c,sx,j+r,8,1,dx,yy,8,1)}}
+ OAM.length=0}
+function draw(){const f=G.frame,anim=(f>>3)&3;
+ X.fillStyle=NES[BACKDROP];X.fillRect(0,0,256,240);
+ // cloud band: rows 2 to 6, scrolled at a quarter speed plus wind
+ const cc=cloudCanvas(),co=Math.floor(G.cam*.25+f*.15)%CLW;X.drawImage(cc,co,0,Math.min(256,CLW-co),40,0,16,Math.min(256,CLW-co),40);if(CLW-co<256)X.drawImage(cc,0,0,256-(CLW-co),40,CLW-co,16,256-(CLW-co),40);
+ if(G.bolt&&G.bolt.t-->0){X.fillStyle=NES['30'];let bx=G.bolt.x;for(let y=16;y<90;y+=4){bx+=(Math.random()*6-3)|0;X.fillRect(bx,y,2,4)}}
+ // the level: one background layer, scrolled by the camera, bobbing with the roll
+ const oy=Math.round(G.roll*2),cam=Math.floor(G.cam),tx0=cam>>3,sx=-(cam&7);
+ X.save();X.beginPath();X.rect(0,56,256,184);X.clip();
+ for(let ty=7;ty<H;ty++)for(let i=0;i<=32;i++){const tx=tx0+i;if(tx>=W)break;const t=M[ty][tx],p=ATTR[ty>>1][tx>>1];X.drawImage(tileCanvas(t,p,anim),sx+i*8,ty*8+oy)}
+ if(oy<0){X.fillStyle=NES[BGP[SEA][0]];X.fillRect(0,240+oy,256,-oy)}
+ // sprites
+ for(const h of HOOKS)if(!h.got)spr('hook',3,h.x-cam,h.y+oy+Math.sin(f*.1+h.x)*1.5);
+ for(const c of CRATES)if(!c.gone)spr('crate',1,c.x-cam,c.y+oy);
+ for(const g of GULLS)if(g.alive)spr((f>>3)&1?'gull1':'gull2',2,g.x-cam,g.y+oy,g.dir<0);
+ if(G.wave)for(let i=0;i<2;i++)spr('foam',2,G.wave.x-cam+i*16-16,DECK*8-16+oy,false);
+ for(const p of PUFFS)spr(p.s,p.p,p.x-cam,p.y+oy);
+ if(G.state!=='title'&&!(P.inv>0&&(f>>2)&1)){const fr=G.state==='dead'?'hurt':!P.ground?'jump':Math.abs(P.vx)>.2?(Math.floor(P.anim)&1?'run1':'run2'):'stand';spr(fr,0,P.x-cam,(G.state==='dead'?P.y-Math.min(40,G.endT*.8)+Math.max(0,G.endT-50)*1.6:P.y)+oy,P.face<0)}
+ flushOAM();X.restore();
+ // status bar: a fixed split at the top of the screen
+ X.fillStyle='#000';X.fillRect(0,0,256,16);
+ text('SCORE',8,4,'10');text(String(G.score).padStart(6,'0'),50,4,'20');
+ for(let i=0;i<3;i++){X.drawImage(tileCanvas('HEART',RED,0),108+i*9,4);if(i>=P.hearts){X.fillStyle='#000';X.fillRect(108+i*9,4,8,8);X.drawImage(tileCanvas('HEART',STEEL,0),108+i*9,4)}}
+ text('x'+Math.max(0,G.lives),138,4,'20');
+ const hk=HOOKS.filter(h=>h.got).length;X.drawImage(sprCanvas('hook',3,false),160,4);text(hk+'/8',170,4,'28');
+ text('T'+String(G.time).padStart(3,'0'),210,4,G.time<60&&(f>>4)&1?'16':'20');
+ // messages and screens
+ if(G.state==='play'&&G.msgT>0&&((G.msgT>>3)&1||G.msgT>40)){X.fillStyle='#000';const w=G.msg.length*8+8;X.fillRect(128-w/2,64,w,14);ctext(G.msg,67,G.msg.startsWith('WAVE')?'16':'20')}
+ if(G.state==='title'){X.fillStyle='#000';X.fillRect(20,70,216,108);X.fillStyle=NES['16'];X.fillRect(20,70,216,2);X.fillRect(20,176,216,2);
+  ctext('DECK HAND',82,'28',2);ctext('STORM ON A CONTAINER SHIP',106,'10');ctext('REACH THE BRIDGE',120,'20');ctext('GRAB 8 LASHING HOOKS',132,'28');
+  if((f>>5)&1)ctext(matchMedia('(pointer:coarse)').matches?'TAP A TO START':'PRESS ENTER',156,'20');if(G.best)ctext('BEST '+G.best,166,'00')}
+ if(G.state==='dead'&&G.endT>40){ctext(G.lives>0?'MAN OVERBOARD!':'',100,'16')}
+ if(G.state==='over'){X.fillStyle='#000';X.fillRect(40,90,176,60);ctext('GAME OVER',104,'16',2);ctext('SCORE '+G.score,130,'20')}
+ if(G.state==='clear'){X.fillStyle='#000';X.fillRect(24,76,208,96);ctext('CARGO SECURED',86,'28');ctext('THE CAPTAIN',104,'20');ctext('OWES YOU A COFFEE',116,'20');ctext('HOOKS '+hk+'/8   TIME BONUS',134,'10');ctext('SCORE '+G.score,148,'20');if(G.endT>60&&(f>>5)&1)ctext('START TO SAIL AGAIN',160,'00')}}
+
+/* ---------- screen size: whole-number scaling when it fits ---------- */
+function fit(){const touch=document.body.classList.contains('touch'),aw=innerWidth-20,ah=innerHeight-(touch?220:120);let s=Math.min(aw/256,ah/240);if(s>=2)s=Math.floor(s);s=Math.max(1,s);const el=$('scr');el.style.width=256*s+'px';el.style.height=240*s+'px'}
+addEventListener('resize',fit);fit();
+
+/* ---------- fixed 60 Hz loop ---------- */
+let acc=0,last=performance.now();
+function loop(now){requestAnimationFrame(loop);acc+=Math.min(100,now-last);last=now;let n=0;while(acc>=1000/60&&n<4){update();acc-=1000/60;n++}draw()}
+(document.fonts?document.fonts.load('8px "Press Start 2P"'):Promise.resolve()).catch(()=>{}).then(()=>{TXC.clear();requestAnimationFrame(loop)});
+window.DH={G,P,IN,HOOKS,GULLS,CRATES,newGame,get state(){return G.state},press:()=>{JP=1}};
+</script>
+</body>
+</html>
