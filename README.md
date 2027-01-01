@@ -2,7 +2,7 @@
 
 Forty-six browser prototypes, each built in a different illustration and animation style. All but twenty are tied to an existing project. Every page is a single static HTML file drawn live with SVG, canvas or Three.js. There is no build step.
 
-**Live:** https://clarkngo.github.io/animation-styles/ · [recently added](https://clarkngo.github.io/animation-styles/#recent)
+**Live:** https://clarkngo.github.io/animation-styles/ · [recently added](https://clarkngo.github.io/animation-styles/#recent) · [by style](https://clarkngo.github.io/animation-styles/#style)
 
 | Prototype | Style | Built from |
 |---|---|---|
